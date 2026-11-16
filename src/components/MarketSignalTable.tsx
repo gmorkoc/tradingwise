@@ -361,10 +361,11 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
   // # · Name · Trade · Price · …  Name gets 1.6 shares, Trade a fixed 72px.
   const fixed = [72, 72];
   const flex = [{ w: "200px", fr: 1.6 }, { w: "100px", fr: 1 }, ...visible.map((c) => ({ w: c.w, fr: 1 }))];
-  // Number columns keep fixed widths (packed close together); any spare
-  // width goes to the Name column, as on CoinMarketCap.
+  // Spare width (wide screens) is shared: Name takes 5 shares, each number
+  // column 1 — the number columns stay fairly close together, Name grows a
+  // bit more, and there's no empty space at the end.
   // Price sits close to Trade (88px, not the flex 112px).
-  const gridCols = ["72px", "minmax(200px, 1fr)", "72px", "88px", ...flex.slice(2).map((c) => `${parseInt(c.w, 10) + 12}px`)].join(" ");
+  const gridCols = ["72px", "minmax(200px, 5fr)", "72px", "88px", ...flex.slice(2).map((c) => `minmax(${parseInt(c.w, 10) + 12}px, 1fr)`)].join(" ");
   const GAP = 16;
   const minW = fixed.reduce((a, n) => a + n, 0) + flex.reduce((a, c) => a + parseInt(c.w, 10), 0) + GAP * (fixed.length + flex.length - 1) + 24;
   // Phones: same table, tighter fixed columns; it scrolls sideways with

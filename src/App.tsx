@@ -5440,7 +5440,9 @@ function AppGate() {
   const { user, profile, profileLoading, loading: authLoading, refreshProfile } = useAuth();
   const [minTimeElapsed, setMinTimeElapsed] = useState(false);
   useEffect(() => {
-    const t = setTimeout(() => setMinTimeElapsed(true), 1500);
+    // Long enough for the "Ink first" logo animation (C written, coin pops
+    // in, rim draws round — ~1.6s) to finish before the screen fades away.
+    const t = setTimeout(() => setMinTimeElapsed(true), 1650);
     return () => clearTimeout(t);
   }, []);
 

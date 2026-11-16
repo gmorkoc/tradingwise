@@ -97,11 +97,9 @@ html .app-boot-screen.app-boot-screen--brand {
 html .app-boot-screen.app-boot-screen--brand .st-logo-icon {
   width: 6.87vh;
   height: 6.87vh;
-  /* Spins super fast (like the header logo on hover) the whole time the
-     launch screen is up, until the app has loaded. */
-  animation: boot-logo-whirl 0.12s linear infinite; /* same speed as the header logo's hover spin */
+  /* "Ink first" (see .logo-disc / .logo-rim below): no spin. */
+  overflow: visible;
 }
-@keyframes boot-logo-whirl { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
   html .app-boot-screen.app-boot-screen--brand .st-logo-icon { animation: none; }
 }
@@ -131,6 +129,8 @@ html .app-boot-screen.app-boot-screen--brand.app-boot-screen--leaving {
   pointer-events: none;
   animation: boot-brand-out 0.5s ease forwards;
 }
+/* The fading copy: the logo already came to rest upright — keep it still. */
+html .app-boot-screen.app-boot-screen--brand.app-boot-screen--leaving .st-logo-icon { animation: none; }
 .app-boot-screen--leaving .boot-brand-word { opacity: 1; animation: none; }
 @keyframes boot-brand-out { from { opacity: 1; } to { opacity: 0; } }
 
@@ -248,6 +248,47 @@ html .app-boot-screen.app-boot-screen--brand.app-boot-screen--leaving {
 
 .logo-c-arc-2 {
   animation-delay: 0.36s;
+}
+/* Launch screen, "Ink first": the "C" is handwritten on the empty screen —
+   one continuous stroke from the top, round the left, down to the bottom
+   (green top arc, then the white bottom arc picks up where it ends) — then
+   the blue coin pops in behind it and its rim draws round. Plays once
+   (~1.6s) and stays. */
+html .app-boot-screen .logo-c-arc {
+  opacity: 1;
+  stroke-dashoffset: 1;
+  animation: logo-c-write 0.4s cubic-bezier(0.45, 0, 0.75, 1) 0.1s forwards;
+}
+html .app-boot-screen .logo-c-arc-2 {
+  animation: logo-c-write 0.42s cubic-bezier(0.25, 0, 0.4, 1) 0.5s forwards;
+}
+html .app-boot-screen .logo-disc {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0);
+  opacity: 0;
+  animation: logo-disc-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.95s forwards;
+}
+html .app-boot-screen .logo-rim {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: logo-c-write 0.7s ease-in-out 0.9s forwards;
+}
+/* No spinning ring or glow pulse on the empty screen: the glow fades in
+   with the coin. */
+html .app-boot-screen.app-boot-screen--brand .boot-spinner-ring { display: none; }
+html .app-boot-screen.app-boot-screen--brand .boot-glow { opacity: 0; animation: logo-disc-glow 0.6s ease 1s forwards; }
+@keyframes logo-c-write { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes logo-disc-in { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes logo-disc-glow { from { opacity: 0; } to { opacity: 1; } }
+/* The fading copy keeps the finished logo. */
+html .app-boot-screen.app-boot-screen--leaving :is(.logo-c-arc, .logo-rim) { animation: none; stroke-dashoffset: 0; }
+html .app-boot-screen.app-boot-screen--leaving .logo-disc { animation: none; transform: none; opacity: 1; }
+html .app-boot-screen.app-boot-screen--brand.app-boot-screen--leaving .boot-glow { animation: none; opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  html .app-boot-screen :is(.logo-c-arc, .logo-rim) { animation: none; stroke-dashoffset: 0; }
+  html .app-boot-screen .logo-disc { animation: none; transform: none; opacity: 1; }
+  html .app-boot-screen.app-boot-screen--brand .boot-glow { animation: none; opacity: 1; }
 }
 
 @keyframes logo-c-draw {
@@ -4086,23 +4127,33 @@ html[data-theme="light"] .top-nav-bar {
 }
 @keyframes top-nav-logo-spin { from { transform: rotate(-360deg); } to { transform: rotate(0deg); } }
 .top-nav-logo-hover { display: inline-flex; }
-.top-nav-logo:hover .top-nav-logo-hover { animation: top-nav-logo-loop 0.12s linear infinite; }
-/* Hover keeps growing the C the longer it's held — slowly, over 4s — and
-   stops at 1.6×; leaving shrinks it back quickly. `scale` (not transform,
-   which the spin animations own) never changes layout, so nothing around
-   it moves. */
+/* Hover replays the launch screen's "Ink first": the C is handwritten top
+   to bottom, the blue coin pops in behind it, its rim draws round. The
+   SVG's children: disc circle, green arc, white arc, rim circle. */
+.top-nav-logo:hover .top-nav-logo-hover .st-logo-icon > path {
+  stroke-dasharray: 1;
+  animation: logo-c-write 0.34s cubic-bezier(0.45, 0, 0.75, 1) both;
+}
+.top-nav-logo:hover .top-nav-logo-hover .st-logo-icon > path:last-of-type {
+  animation: logo-c-write 0.36s cubic-bezier(0.25, 0, 0.4, 1) 0.34s both;
+}
+.top-nav-logo:hover .top-nav-logo-hover .st-logo-icon > circle:first-of-type {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: logo-disc-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.72s both;
+}
+.top-nav-logo:hover .top-nav-logo-hover .st-logo-icon > circle:last-of-type {
+  stroke-dasharray: 1;
+  animation: logo-c-write 0.6s ease-in-out 0.68s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .top-nav-logo:hover .top-nav-logo-hover .st-logo-icon > * { animation: none !important; }
+}
+/* No grow on hover any more — hover only replays the "Ink first" draw. */
 .top-nav-logo-ic {
-  scale: 1;
-  transition: scale 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   position: relative;
   z-index: 1;
 }
-.top-nav-logo:hover .top-nav-logo-ic {
-  scale: 1.6;
-  transition: scale 4s cubic-bezier(0.25, 0.1, 0.25, 1);
-}
-@media (prefers-reduced-motion: reduce) { .top-nav-logo-ic { transition: none; } }
-@keyframes top-nav-logo-loop { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .top-nav-logo-ic, .top-nav-logo-ic.chart-tab-logo-spin { animation: none; } }
 /* Positioned off the whole wordmark's own top-right corner — not nested
    inside the "z" span, so it can never affect that letter's own layout.

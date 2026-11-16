@@ -19,7 +19,7 @@ export const LogoIcon = ({ size = 36, animated = false }: { size?: number; anima
         <stop offset="100%" stopColor="#2563eb" />
       </linearGradient>
     </defs>
-    <circle cx="18" cy="18" r="16" fill="url(#ch-grad)" />
+    <circle cx="18" cy="18" r="16" fill="url(#ch-grad)" className={animated ? "logo-disc" : undefined} />
     <path
       d="M 23.3 12.7 A 7.5 7.5 0 0 0 10.5 18"
       pathLength={1}
@@ -32,7 +32,11 @@ export const LogoIcon = ({ size = 36, animated = false }: { size?: number; anima
       className={animated ? "logo-c-arc logo-c-arc-2" : undefined}
       stroke="white" strokeWidth="4" strokeLinecap="round" fill="none"
     />
-    <circle cx="18" cy="18" r="16" stroke="#818cf8" strokeWidth="2" fill="none" />
+    <circle
+      cx="18" cy="18" r="16" stroke="#818cf8" strokeWidth="2" fill="none"
+      pathLength={1}
+      className={animated ? "logo-rim" : undefined}
+    />
   </svg>
 );
 
