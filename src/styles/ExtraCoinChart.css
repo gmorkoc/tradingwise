@@ -183,18 +183,5 @@ html:not([data-theme="light"]) .chart-add-warn { background: #1a1a1d; }
 }
 .chart-add-warn-btn:hover { background: #2f54e0; }
 
-/* "+ Add chart" in the main chart's toolbar. */
-.chart-add-btn {
-  all: unset;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  font-weight: 600;
-  padding: 5px 10px;
-  border-radius: 8px;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  white-space: nowrap;
-}
-.chart-add-btn:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+/* "+ Add chart" in the main chart's toolbar: styled by the toolbar's own
+   segmented classes (.cmct-seg / .cmct-btn--on), like line | TradingView. */

@@ -4458,9 +4458,11 @@ function AppDashboard({
                           const needsUpgrade = !!user && !isPaidTier && extraChartCoins.length >= extraChartsCap;
                           return (
                           <span className="chart-add-wrap">
+                            {/* Same segmented look as the line | TradingView switch. */}
+                            <span className="cmct-seg">
                             <button
                               type="button"
-                              className="chart-add-btn"
+                              className="cmct-btn chart-add-btn"
                               onClick={() => !user ? setAddChartWarn((v) => (v === "login" ? null : "login"))
                                 : needsUpgrade ? setAddChartWarn((v) => (v === "upgrade" ? null : "upgrade"))
                                 : setExtraChartCoins((arr) => {
@@ -4469,9 +4471,10 @@ function AppDashboard({
                                   return [...arr.slice(0, extraChartsCap - 1), next];
                                 })}
                             >
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
                               {t("extraChart.add")}
                             </button>
+                            </span>
                             {!user && addChartWarn === "login" && (
                               <span className="chart-add-warn" role="alert">
                                 <span className="chart-add-warn-text">{t("extraChart.loginWarn")}</span>
