@@ -582,7 +582,7 @@ function AppDashboard({
   theme,
   setTheme,
 }: DashboardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [activeSection, setActiveSection] = useState<SectionId>(() => {
     // /chart/<coin> or a #hash ("advance-chart" has no NAV_ITEMS entry but
     // is still reachable). Default landing is Markets (the home page).
@@ -4415,6 +4415,24 @@ function AppDashboard({
                       }}
                       onSelectCoin={(symbol) => { openChartCoin(symbol, { recent: true, navigate: true }); }}
                     />
+                    {/* Site footer — desktop website only (not phones, not
+                        the iOS app, whose bundle lacks those pages). Also
+                        gives search engines a link from the homepage to /about. */}
+                    {!Capacitor.isNativePlatform() && isDesktopWidth && (() => {
+                      const legal = ["es", "it", "tr"].includes(i18n.language) ? `.${i18n.language}` : "";
+                      return (
+                        <footer className="site-footer">
+                          <span className="site-footer-brand">© coinhintz.io</span>
+                          <nav className="site-footer-links" aria-label={t("siteFooter.aria")}>
+                            <a href="/about">{t("siteFooter.about")}</a>
+                            <a href="/support.html">{t("siteFooter.support")}</a>
+                            <a href={`/terms${legal}.html`}>{t("siteFooter.terms")}</a>
+                            <a href={`/privacy${legal}.html`}>{t("siteFooter.privacy")}</a>
+                            <a href="https://x.com/coinhintz" target="_blank" rel="noopener noreferrer">@coinhintz</a>
+                          </nav>
+                        </footer>
+                      );
+                    })()}
                   </div>
                   {/* Mobile Paper Trading/Order Flow for "orderbook" no
                       longer mounts here — moved to the same generic slot

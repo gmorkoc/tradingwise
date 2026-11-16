@@ -8820,3 +8820,22 @@ html.is-native-app [contenteditable="true"] * {
   .ios-close-btn-txt { display: none; }
   .ios-close-btn-ic { display: block; position: relative; }
 }
+
+/* ── Site footer (website, bottom of the Markets page) ── */
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 24px;
+  margin: 40px 16px 0;
+  /* Right padding keeps the links clear of the floating "Agent ready" button. */
+  padding: 22px 200px 28px 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+.site-footer-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.site-footer a { color: var(--color-text-muted); text-decoration: none; }
+.site-footer a:hover { color: var(--color-text); text-decoration: underline; }
+.site-footer a:focus-visible { outline: 2px solid #4f46e5; outline-offset: 3px; border-radius: 4px; }
