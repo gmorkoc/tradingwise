@@ -476,9 +476,10 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
     if (el) el.scrollBy({ left: dir * pageW(), behavior: "smooth" });
   };
 
-  // Auto-play toggle (remembered on this device). On: advances one step
+  // Auto-play toggle (remembered on this device). On by default; only an
+  // explicit switch-off ("0") is remembered as off. On: advances one step
   // every AUTO_MS, paused while hovered, with position dots underneath.
-  const [autoPick, setAuto] = useState(() => { try { return localStorage.getItem("mkst-auto") === "1"; } catch { return false; } });
+  const [autoPick, setAuto] = useState(() => { try { return localStorage.getItem("mkst-auto") !== "0"; } catch { return true; } });
   // Phones: always auto-playing (no switch). Desktop: the viewer's choice.
   const auto = isPhone || autoPick;
   const [hovered, setHovered] = useState(false);

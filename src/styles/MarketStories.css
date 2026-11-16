@@ -330,11 +330,9 @@ html:not([data-theme="light"]) .mkst-panel:hover { background: rgba(255, 255, 25
 .mkst-panel:has(> .mkst-coin) > .mkst-coin { position: relative; z-index: 1; }
 .mkst-panel:has(> .mkst-coin--up)::before {
   background: linear-gradient(180deg, color-mix(in srgb, #16a34a 6%, transparent), color-mix(in srgb, #16a34a 2%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #16a34a 12%, transparent);
 }
 .mkst-panel:has(> .mkst-coin--down)::before {
   background: linear-gradient(180deg, color-mix(in srgb, #dc2626 5.5%, transparent), color-mix(in srgb, #dc2626 1.5%, transparent));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, #dc2626 12%, transparent);
 }
 
 /* Desktop: chart-only cards (odds, coin — no photo) get 28px sides. */
@@ -575,6 +573,11 @@ html:not([data-theme="light"]) .hot { --hot-green: #22c55e; --hot-amber: #f59e0b
   -webkit-mask-image: linear-gradient(180deg, #000 78%, transparent);
   mask-image: linear-gradient(180deg, #000 78%, transparent);
 }
+/* Desktop card: only a light fade on the last item. */
+.hot:not(.hot--compact):not(.hot--block) .hot-window {
+  -webkit-mask-image: linear-gradient(180deg, #000 90%, rgba(0,0,0,0.35));
+  mask-image: linear-gradient(180deg, #000 90%, rgba(0,0,0,0.35));
+}
 .hot-list { list-style: none; margin: 0; padding: 0; transform: translateY(0); }
 .hot-list--shift { transform: translateY(calc(-1 * var(--hot-row))); transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 .hot-row { box-sizing: border-box; border-bottom: 1px solid var(--hot-line); }
@@ -613,6 +616,117 @@ html:not([data-theme="light"]) .hot { --hot-green: #22c55e; --hot-amber: #f59e0b
   100% { background: transparent; }
 }
 .hot-empty { display: grid; place-items: center; height: 100%; font-size: 13px; color: var(--hot-muted); }
+
+/* ── Desktop card: livelier look (phones' ticker/block keep the plain style) ── */
+/* Glow only — keeps the card's own position (it's pinned absolutely over
+   the carousel, see .mkst--has-hot > .hot) and its solid page background. */
+.mkst--has-hot > .hot:not(.hot--compact):not(.hot--block) {
+  /* Tighter sides so headlines get more room. */
+  padding-left: 14px;
+  padding-right: 14px;
+  /* Solid card with fixed soft glows — the carousel cards sliding underneath
+     must never tint it. */
+  background:
+    radial-gradient(260px 120px at 18% 0%, color-mix(in srgb, var(--hot-red) 14%, transparent), transparent 70%),
+    radial-gradient(240px 140px at 100% 100%, color-mix(in srgb, #6366f1 12%, transparent), transparent 70%),
+    var(--color-background);
+  border-right: 1px solid color-mix(in srgb, #ffffff 55%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #ffffff 70%, transparent),
+    inset -1px 0 0 color-mix(in srgb, #ffffff 35%, transparent),
+    12px 0 32px -12px rgba(15, 23, 42, 0.18);
+}
+/* Light theme: frosted white → light gray. Opaque on purpose (posts sliding
+   behind must not tint it); the frost comes from a diagonal sheen, a fine
+   grain and a bright inner edge. */
+html[data-theme="light"] .mkst--has-hot > .hot:not(.hot--compact):not(.hot--block) {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(125deg, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0) 38%, rgba(255,255,255,0) 62%, rgba(255,255,255,0.7) 100%),
+    linear-gradient(180deg, #fdfdfe 0%, #f7f8fa 100%);
+  border-right-color: #eceef1;
+  box-shadow:
+    inset 0 1px 0 #ffffff,
+    inset 1px 0 0 rgba(255,255,255,0.9),
+    inset -1px 0 0 rgba(255,255,255,0.9),
+    12px 0 32px -12px rgba(15, 23, 42, 0.14);
+}
+html:not([data-theme="light"]) .mkst--has-hot > .hot:not(.hot--compact):not(.hot--block) {
+  border-right-color: rgba(255, 255, 255, 0.10);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset -1px 0 0 rgba(255, 255, 255, 0.06),
+    12px 0 36px -12px rgba(0, 0, 0, 0.6);
+}
+/* Glassy items: frosted chip on hover, glass tags and icon tiles. */
+.mkst--has-hot > .hot:not(.hot--compact):not(.hot--block) .hot-btn:not(:disabled):hover {
+  background: color-mix(in srgb, var(--color-background) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #ffffff 45%, transparent), 0 6px 18px -8px rgba(15, 23, 42, 0.25);
+}
+html:not([data-theme="light"]) .mkst--has-hot > .hot:not(.hot--compact):not(.hot--block) .hot-btn:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.10), 0 6px 18px -8px rgba(0, 0, 0, 0.6);
+}
+.mkst--has-hot > .hot:not(.hot--compact):not(.hot--block) .hot-row { border-bottom-color: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.mkst--has-hot > .hot:not(.hot--compact):not(.hot--block) :is(.hot-tag--news, .hot-ic--news, .hot-live) {
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #ffffff 40%, transparent);
+}
+html:not([data-theme="light"]) .mkst--has-hot > .hot:not(.hot--compact):not(.hot--block) :is(.hot-tag--news, .hot-ic--news, .hot-live) {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+/* LIVE badge with its own blinking dot */
+.hot-live { display: inline-flex; align-items: center; gap: 5px; }
+.hot-live-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: hot-blink 1.2s ease-in-out infinite; }
+@keyframes hot-blink { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+/* Kind icons: rounded tiles instead of plain dots */
+.hot:not(.hot--compact):not(.hot--block) .hot-ic {
+  width: 32px; height: 32px; margin: 0; border-radius: 10px; display: grid; place-items: center;
+  color: var(--hot-muted); background: color-mix(in srgb, var(--color-text) 6%, transparent); box-shadow: none;
+}
+.hot:not(.hot--compact):not(.hot--block) .hot-ic svg { width: 17px; height: 17px; }
+.hot:not(.hot--compact):not(.hot--block) .hot-ic--breaking {
+  color: #fff; background: linear-gradient(135deg, #ff7a45, var(--hot-red));
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--hot-red) 40%, transparent);
+  animation: hot-flame 1.6s ease-in-out infinite;
+}
+@keyframes hot-flame { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.hot:not(.hot--compact):not(.hot--block) .hot-ic--macro { color: var(--hot-amber); background: color-mix(in srgb, var(--hot-amber) 15%, transparent); box-shadow: none; }
+/* News photo thumbnail (desktop card) */
+.hot-thumb {
+  position: relative; flex-shrink: 0; width: 44px; height: 44px; border-radius: 10px; overflow: hidden;
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-text) 8%, transparent);
+}
+.hot-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* Breaking photos get a red ring */
+.hot-thumb--breaking { box-shadow: 0 0 0 2px var(--hot-red), 0 4px 12px color-mix(in srgb, var(--hot-red) 30%, transparent); }
+/* Coin logo + ▲ / ▼ badge */
+.hot-coin-wrap { position: relative; flex-shrink: 0; display: inline-flex; }
+.hot-coin-badge {
+  position: absolute; right: -4px; bottom: -3px; width: 15px; height: 15px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 7.5px; line-height: 1; color: #fff;
+  border: 2px solid var(--color-background, #fff);
+}
+.hot-coin-wrap--pump .hot-coin-badge { background: var(--hot-green); }
+.hot-coin-wrap--drop .hot-coin-badge { background: var(--hot-red); }
+.hot:not(.hot--compact):not(.hot--block) .hot-coin-wrap--pump .hot-coin { box-shadow: 0 0 0 3px color-mix(in srgb, var(--hot-green) 22%, transparent); }
+.hot:not(.hot--compact):not(.hot--block) .hot-coin-wrap--drop .hot-coin { box-shadow: 0 0 0 3px color-mix(in srgb, var(--hot-red) 22%, transparent); }
+/* Coloured % in pump / drop lines */
+.hot-pct { font-weight: 800; font-variant-numeric: tabular-nums; }
+.hot-pct--up { color: var(--hot-green); }
+.hot-pct--down { color: var(--hot-red); }
+/* Breaking items get a red edge */
+.hot:not(.hot--compact):not(.hot--block) .hot-row--breaking .hot-btn { box-shadow: inset 3px 0 0 var(--hot-red); }
+/* Hover: nudge right and show › */
+.hot-go { margin-left: auto; padding-left: 6px; font-size: 20px; line-height: 1; color: var(--hot-muted); opacity: 0; transform: translateX(-4px); transition: opacity .2s, transform .2s; }
+.hot:not(.hot--compact):not(.hot--block) .hot-btn { transition: background .15s ease, transform .2s ease; padding: 0 4px; }
+.hot:not(.hot--compact):not(.hot--block) .hot-btn:not(:disabled):hover { transform: translateX(3px); }
+.hot-btn:not(:disabled):hover .hot-go { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .hot-live-dot, .hot:not(.hot--compact):not(.hot--block) .hot-ic--breaking { animation: none; }
+  .hot:not(.hot--compact):not(.hot--block) .hot-btn:not(:disabled):hover { transform: none; }
+}
 /* Phones: one-line ticker under the carousel — "HOT" label on the left,
    one item at a time flipping upward. */
 .hot.hot--compact {

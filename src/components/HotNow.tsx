@@ -15,7 +15,22 @@ export type HotCoin = {
 };
 
 type Kind = "breaking" | "news" | "drop" | "pump" | "macro";
-interface Hot { key: string; kind: Kind; title: string; sub: string; img?: string; open?: () => void }
+interface Hot { key: string; kind: Kind; title: string; sub: string; img?: string; open?: () => void; pct?: string; thumb?: string }
+
+// Small line icons for items without a coin logo.
+const KIND_ICON: Partial<Record<Kind, JSX.Element>> = {
+  breaking: <path d="M12 2c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 2 1.3 3 2.5 3.5C11 8 11 5 12 2z" />,
+  news: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M7 9h10M7 13h6M7 17h4" /></>,
+  macro: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+};
+
+// "ASTER +8.82% in 24 hours" → the % part coloured.
+function MoveLine({ title, pct, up }: { title: string; pct?: string; up: boolean }) {
+  const p = pct ? `${pct}%` : "";
+  const i = p ? title.indexOf(p) : -1;
+  if (i < 0) return <>{title}</>;
+  return <>{title.slice(0, i)}<b className={`hot-pct ${up ? "hot-pct--up" : "hot-pct--down"}`}>{p}</b>{title.slice(i + p.length)}</>;
+}
 
 const STEP_MS = 3800;   // one item scrolls up this often
 const ROW_H = 74;       // fixed row height so the scroll is exact
@@ -95,6 +110,7 @@ export function HotNow({ news, coins, onSelectCoin, openLink, phone }: {
           title: t(use1h ? "marketStories.hot.move1h" : "marketStories.hot.move24h", { sym, pct: p }),
           sub: t("marketStories.hot.price", { price: price(c.current_price) }),
           img: c.image,
+          pct: p,
           open: () => onSelectCoin(sym),
         };
       });
@@ -107,6 +123,7 @@ export function HotNow({ news, coins, onSelectCoin, openLink, phone }: {
         kind: now - n.pubDate < 90 * 60_000 ? "breaking" as const : "news" as const,
         title: n.title,
         sub: `${n.source} · ${ago(n.pubDate)}`,
+        thumb: n.thumbnail || undefined,
         open: () => openLink(n.url),
       }));
     // Interleave so the feed never runs one type for long: macro first,
@@ -120,6 +137,10 @@ export function HotNow({ news, coins, onSelectCoin, openLink, phone }: {
     }
     return out;
   }, [news, coins, macro, now, t, onSelectCoin, openLink]);
+
+  // Story photos that failed to load show the icon instead.
+  const [brokenThumbs, setBrokenThumbs] = useState<Set<string>>(() => new Set());
+  const markBroken = (src: string) => setBrokenThumbs((s) => (s.has(src) ? s : new Set(s).add(src)));
 
   // Upward ticker: shift by one row (animated), then rotate the list.
   const [offset, setOffset] = useState(0);
@@ -154,7 +175,7 @@ export function HotNow({ news, coins, onSelectCoin, openLink, phone }: {
       <div className="hot-head">
         <span className="hot-pulse" aria-hidden="true" />
         <span className="hot-title">{t("marketStories.hot.title")}</span>
-        {!compact && <span className="hot-live">{t("marketStories.live")}</span>}
+        {!compact && <span className="hot-live"><span className="hot-live-dot" aria-hidden="true" />{t("marketStories.live")}</span>}
       </div>
       <div className="hot-window" style={{ height: rowH * visible }}>
         {rows.length === 0 ? (
@@ -171,14 +192,32 @@ export function HotNow({ news, coins, onSelectCoin, openLink, phone }: {
                 style={{ height: rowH }}
               >
                 <button type="button" className="hot-btn" onClick={(e) => { e.stopPropagation(); it.open?.(); }} disabled={!it.open}>
-                  {it.img ? <img className="hot-coin" src={it.img} alt="" loading="lazy" /> : <span className={`hot-ic hot-ic--${it.kind}`} aria-hidden="true" />}
+                  {it.img ? (
+                    // Coin logo with a ▲ / ▼ badge for sudden moves.
+                    <span className={`hot-coin-wrap hot-coin-wrap--${it.kind}`}>
+                      <img className="hot-coin" src={it.img} alt="" loading="lazy" />
+                      {!phone && (it.kind === "pump" || it.kind === "drop") && <span className="hot-coin-badge" aria-hidden="true">{it.kind === "pump" ? "▲" : "▼"}</span>}
+                    </span>
+                  ) : !phone && it.thumb && !brokenThumbs.has(it.thumb) ? (
+                    // Desktop: the story's own photo (falls back to the icon if it fails to load).
+                    <span className={`hot-thumb hot-thumb--${it.kind}`}>
+                      <img src={it.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => markBroken(it.thumb!)} />
+                    </span>
+                  ) : (
+                    <span className={`hot-ic hot-ic--${it.kind}`} aria-hidden="true">
+                      {!phone && KIND_ICON[it.kind] && (
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{KIND_ICON[it.kind]}</svg>
+                      )}
+                    </span>
+                  )}
                   <span className="hot-text">
                     <span className="hot-meta">
                       <span className={`hot-tag hot-tag--${it.kind}`}>{t(`marketStories.hot.${it.kind}`)}</span>
                       <span className="hot-sub">{it.sub}</span>
                     </span>
-                    <span className="hot-line">{it.title}</span>
+                    <span className="hot-line">{phone ? it.title : <MoveLine title={it.title} pct={it.pct} up={it.kind === "pump"} />}</span>
                   </span>
+                  {!phone && it.open && <span className="hot-go" aria-hidden="true">›</span>}
                 </button>
               </li>
             ))}
