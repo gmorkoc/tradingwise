@@ -1,4 +1,7 @@
 {
+  "redirects": [
+    { "source": "/about.html", "destination": "/about", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/cc-api/:path*",      "destination": "https://min-api.cryptocompare.com/:path*" },
     { "source": "/okx-api/:path*",     "destination": "https://www.okx.com/:path*" },
@@ -7,6 +10,7 @@
     { "source": "/coinbase-api/:path*","destination": "https://api.international.coinbase.com/:path*" },
     { "source": "/gecko-api/:path*",  "destination": "https://api.coingecko.com/:path*" },
     { "source": "/fred-api/:path*",   "destination": "https://fred.stlouisfed.org/:path*" },
+    { "source": "/about",             "destination": "/about.html" },
     { "source": "/((?!.*\\.).*)",      "destination": "/index.html" }
   ],
   "headers": [
