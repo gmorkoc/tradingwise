@@ -1558,3 +1558,27 @@ html:not([data-theme="light"]) .upgrade-error { color: #ff6961; }
     border-color: rgba(167, 139, 250, 0.26);
   }
 }
+
+/* ProVision popup (desktop, ProVisionPaywall.tsx): the promo layout with a
+   single ProVision card spanning the full width. */
+html:root .upgrade-plans.upgrade-plans--single { grid-template-columns: minmax(0, 1fr); }
+html:root .upgrade-plans--single > .upgrade-plan.upgrade-plan--promoted { grid-column: 1; }
+html:root .upgrade-card--pv .upgrade-plan-pill {
+  color: #c4b5fd;
+  background: rgba(124, 58, 237, 0.18);
+}
+html[data-theme="light"] .upgrade-card--pv .upgrade-plan-pill { color: #6d28d9; background: rgba(124, 58, 237, 0.1); }
+html:root .upgrade-card--pv .upgrade-all-link { color: #a78bfa; }
+/* ProVision card: name + pitch left, price right, on one row. */
+html:root .upgrade-card--pv .upgrade-pv-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 6px;
+}
+/* A bit narrower than the Pro / Elite popup (one card, not two). */
+html:root .upgrade-card.upgrade-card--promo.upgrade-card--pv { max-width: 800px !important; }
+html:root .upgrade-card--pv .upgrade-pv-top .upgrade-plan-head,
+html:root .upgrade-card--pv .upgrade-pv-top .upgrade-plan-price { margin: 0 !important; min-height: 0 !important; }
+html:root .upgrade-card--pv .upgrade-pv-top .upgrade-plan-pill { margin: 0 10px 0 0; align-self: center; }

@@ -82,6 +82,7 @@ import { CoinNews } from "./components/CoinNews";
 import { MarketCycles } from "./components/MarketCycles";
 import { TradeInsights } from "./components/TradeInsights";
 import { PriceChart, formatLivePrice, PV_PROMO_STYLE } from "./components/PriceChart";
+import { ExtraCoinChart } from "./components/ExtraCoinChart";
 import { MobileSymbolSheet } from "./components/MobileSymbolSheet";
 // Static, not lazy, like PriceChart above — "markets" is the default
 // landing section now, needed immediately on load, same reasoning as the
@@ -692,6 +693,36 @@ function AppDashboard({
     mql.addEventListener("change", handler);
     return () => mql.removeEventListener("change", handler);
   }, []);
+  // Coin page, large desktops (website): extra coin charts beside the main
+  // one — 1 extra from 1600px, 2 from 1900px. Saved coins persist; ones
+  // that don't fit the current width just aren't shown.
+  const [maxExtraCharts, setMaxExtraCharts] = useState(() =>
+    Capacitor.isNativePlatform() ? 0 : window.matchMedia("(min-width: 1900px)").matches ? 2 : window.matchMedia("(min-width: 1600px)").matches ? 1 : 0);
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) return;
+    const a = window.matchMedia("(min-width: 1600px)");
+    const b = window.matchMedia("(min-width: 1900px)");
+    const upd = () => setMaxExtraCharts(b.matches ? 2 : a.matches ? 1 : 0);
+    a.addEventListener("change", upd); b.addEventListener("change", upd);
+    return () => { a.removeEventListener("change", upd); b.removeEventListener("change", upd); };
+  }, []);
+  const [extraChartCoins, setExtraChartCoins] = useState<string[]>(() => {
+    try { const v = JSON.parse(localStorage.getItem("extraChartCoins") ?? "[]"); return Array.isArray(v) ? v.filter((s) => typeof s === "string").slice(0, 5) : []; } catch { return []; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("extraChartCoins", JSON.stringify(extraChartCoins)); } catch { /* ignore */ }
+  }, [extraChartCoins]);
+  // Coin picker opened from an extra chart: where the picked coin goes
+  // (instead of switching the page's coin).
+  const pickerTargetRef = useRef<((symbol: string) => void) | null>(null);
+  // Signed-out "+ Add chart" click: a small "log in first" warning, which
+  // hides itself after a few seconds.
+  const [addChartWarn, setAddChartWarn] = useState<null | "login" | "upgrade">(null);
+  useEffect(() => {
+    if (!addChartWarn) return;
+    const id = window.setTimeout(() => setAddChartWarn(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [addChartWarn]);
   const [notificationsEnabled, setNotificationsEnabled] = useNotificationsEnabled();
   // The only switch that mutes alerts is the (hidden) Focus button, so a
   // "muted" left over from when it was visible would silence price toasts,
@@ -1205,6 +1236,12 @@ function AppDashboard({
 
   const { tier, user, profile, signOut, loading: authLoading } = useAuth();
   const { used: aiUsed, limit: aiLimit } = useAIQuota();
+  // Extra coin charts: one row beside the main chart (maxExtraCharts =
+  // 1 at 1600px+, 2 at 1900px+); Pro / Elite also get a second row of the
+  // same width — up to 4 charts (1600px+) or 6 (1900px+) in all.
+  const chartsPerRow = maxExtraCharts + 1;
+  const extraChartsCap = maxExtraCharts === 0 ? 0
+    : tier === "pro" || tier === "elite" ? chartsPerRow * 2 - 1 : maxExtraCharts;
   // ProVision: switch position + who may use it on which coin (plan /
   // trial / Pro's 3 coins a day). `proVision` = actually running here.
   const pvGate = useProVisionGate();
@@ -1942,7 +1979,9 @@ function AppDashboard({
   });
   // Desktop: the strip above the top bar. Phones: the same banner sits on
   // the Markets page, between the carousel and Market Status.
+  // Never on the Advance Chart page (it shows only the ProVision bar).
   const showPromo = !Capacitor.isNativePlatform() && !user && !promoHidden
+    && activeSection !== "advance-chart" && !/^\/advance-chart\/?$/.test(window.location.pathname)
     && (isDesktopWidth || activeSection === "markets");
   // Not closed within a minute → it hides itself for this visit (comes back
   // next visit; ✕ is still the 24-hour snooze).
@@ -2060,6 +2099,7 @@ function AppDashboard({
   }, [activeSection]);
 
   const openCoinPicker = (anchor?: HTMLElement | null) => {
+    pickerTargetRef.current = null;
     const anchorEl = anchor ?? coinPickerBtnRef.current;
     if (anchorEl) {
       const rect = anchorEl.getBoundingClientRect();
@@ -2082,6 +2122,7 @@ function AppDashboard({
     // gives iOS a cleaner dismiss, and the scroll reset (after the keyboard
     // dismiss animation finishes) corrects it if that alone isn't enough.
     (document.activeElement as HTMLElement | null)?.blur?.();
+    pickerTargetRef.current = null;
     setCoinPickerOpen(false);
     setCoinSearch("");
     setTimeout(() => {
@@ -3129,6 +3170,9 @@ function AppDashboard({
                 key={c.symbol}
                 className={`coin-picker-table-row coin-picker-table-data${c.symbol === coin ? " active" : ""}`}
                 onClick={() => {
+                  // Opened from an extra chart: only that chart changes coin.
+                  const target = pickerTargetRef.current;
+                  if (target) { target(c.symbol); closeCoinPicker(); return; }
                   setCoin(c.symbol);
                   clearCandleCache();
                   setRecentCoins(addRecentCoin(c.symbol));
@@ -3730,7 +3774,11 @@ function AppDashboard({
               mobile web on the Markets page only. */}
           {/* Desktop: above the top bar. Phones: first thing inside the
               scrolling page (below), so it scrolls under the glass header. */}
-          {isDesktopWidth && promoStripEl}
+          {/* Advance Chart (desktop website): only the ProVision bar, above
+              the header — PriceChart portals it into this slot. */}
+          {isDesktopWidth && !Capacitor.isNativePlatform() && activeSection === "advance-chart"
+            ? <div id="adv-pvbar-slot" />
+            : isDesktopWidth && promoStripEl}
           {!Capacitor.isNativePlatform() && isDesktopWidth && (
             <div className={`top-nav-bar top-nav-bar--guest${user ? " top-nav-bar--signed" : ""}`}>
               {/* Logo beside the search bar while the side menu is collapsed
@@ -4402,6 +4450,76 @@ function AppDashboard({
                         // Desktop CMC layout: these stats sit in the left info
                         // column (same compact row) instead of the chart header.
                         headerStats={isWideDesktop && !distractionFree && chartLayoutMode === "2col" && !isMidWide ? undefined : mchBodyEl}
+                        // "+ Add chart" shows for everyone until the absolute
+                        // limit: signed-out → "log in" note; a free account
+                        // with its row full → "upgrade to Pro" note.
+                        headerExtra={activeSection === "chart" && maxExtraCharts > 0 && (!user || extraChartCoins.length < chartsPerRow * 2 - 1) ? (() => {
+                          const isPaidTier = tier === "pro" || tier === "elite";
+                          const needsUpgrade = !!user && !isPaidTier && extraChartCoins.length >= extraChartsCap;
+                          return (
+                          <span className="chart-add-wrap">
+                            <button
+                              type="button"
+                              className="chart-add-btn"
+                              onClick={() => !user ? setAddChartWarn((v) => (v === "login" ? null : "login"))
+                                : needsUpgrade ? setAddChartWarn((v) => (v === "upgrade" ? null : "upgrade"))
+                                : setExtraChartCoins((arr) => {
+                                  const used = new Set([coin, ...arr]);
+                                  const next = ["ETH", "SOL", "BNB", "XRP", "BTC", "DOGE", "ADA", "AVAX"].find((s) => !used.has(s)) ?? "ETH";
+                                  return [...arr.slice(0, extraChartsCap - 1), next];
+                                })}
+                            >
+                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+                              {t("extraChart.add")}
+                            </button>
+                            {!user && addChartWarn === "login" && (
+                              <span className="chart-add-warn" role="alert">
+                                <span className="chart-add-warn-text">{t("extraChart.loginWarn")}</span>
+                                <button type="button" className="chart-add-warn-btn" onClick={() => { setAddChartWarn(null); onOpenAuth("login"); }}>
+                                  {t("extraChart.login")}
+                                </button>
+                              </span>
+                            )}
+                            {needsUpgrade && addChartWarn === "upgrade" && (
+                              <span className="chart-add-warn" role="alert">
+                                <span className="chart-add-warn-text">{t("extraChart.upgradeWarn", { n: chartsPerRow * 2 })}</span>
+                                <button type="button" className="chart-add-warn-btn" onClick={() => { setAddChartWarn(null); onOpenUpgrade(); }}>
+                                  {t("extraChart.upgrade")}
+                                </button>
+                              </span>
+                            )}
+                          </span>
+                          );
+                        })() : undefined}
+                        sideHeadIcon={{ glyph: COIN_ICONS[coin], color: coinAvatarColor(coin) }}
+                        {...(() => {
+                          // Row 1: beside the main chart. Row 2 (Pro / Elite):
+                          // the rest, under it, same number per row.
+                          if (activeSection !== "chart" || !user || maxExtraCharts === 0 || extraChartCoins.length === 0) return {};
+                          const shown = extraChartCoins.slice(0, extraChartsCap);
+                          const el = (sym: string, idx: number) => (
+                            <ExtraCoinChart
+                              key={`${idx}:${sym}`}
+                              slot={idx}
+                              coin={sym}
+                              theme={theme}
+                              icon={COIN_ICONS[sym]}
+                              iconColor={coinAvatarColor(sym)}
+                              onPickCoin={(anchor) => {
+                                openCoinPicker(anchor);
+                                pickerTargetRef.current = (s) => setExtraChartCoins((arr) => arr.map((x, i) => (i === idx ? s : x)));
+                              }}
+                              onClose={() => setExtraChartCoins((arr) => arr.filter((_, i) => i !== idx))}
+                              onOpenUpgrade={() => onOpenUpgrade()}
+                            />
+                          );
+                          const row2 = shown.slice(maxExtraCharts);
+                          return {
+                            sideCharts: <>{shown.slice(0, maxExtraCharts).map((s, i) => el(s, i))}</>,
+                            sideChartsRow2: row2.length ? <>{row2.map((s, i) => el(s, i + maxExtraCharts))}</> : undefined,
+                            sideChartsPerRow: chartsPerRow,
+                          };
+                        })()}
                         pageTabBar={activeSection !== "chart" ? undefined : isDesktopWidth
                           ? <CoinPageTabBar
                               tab={coinTab}

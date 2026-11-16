@@ -1,0 +1,11 @@
+{
+  "extraChart": {
+    "add": "Grafik ekle",
+    "close": "Grafiği kapat",
+    "loading": "Grafik yükleniyor…",
+    "loginWarn": "Grafikleri yan yana eklemek için giriş yap",
+    "login": "Giriş yap",
+    "upgradeWarn": "Aynı anda {{n}} grafiğe kadar görmek için Pro'ya yükselt",
+    "upgrade": "Yükselt"
+  }
+}

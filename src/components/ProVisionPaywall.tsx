@@ -18,23 +18,14 @@ import type { TFunction } from "i18next";
 import "../styles/MembershipGate.css";
 import "../styles/PaywallPromo.css";
 import { useAuthFirst } from "../hooks/useAuthFirst";
-import { BottomSheet } from "./BottomSheet";
-import { PlanSheet, usePhoneWidth, type PlanFeature } from "./PlanSheet";
+import { createPortal } from "react-dom";
+import { PlanSheet, usePhoneWidth, ICONS as PLAN_ICONS, type PlanFeature } from "./PlanSheet";
+import "../styles/UpgradeModal.css";
 
 // Terms / Privacy pages exist in these languages (same as UpgradeModal).
 const LOCALIZED_LEGAL_LANGS = ["es", "it", "tr"];
 
-// Desktop popup: title/text per key in the "pvPaywall.features" translations.
-const FEATURES: { key: string; icon: React.ReactNode }[] = [
-  { key: "chart", icon: <><path d="M3 17l5-5 4 3 8-8" /><path d="M15 7h5v5" /></> },
-  { key: "signals", icon: <><path d="M7 17V7M17 7v10" /><path d="m4 10 3-3 3 3M14 14l3 3 3-3" /></> },
-  { key: "invalidation", icon: <><rect x="3" y="8" width="18" height="8" rx="2" /><path d="M7 12h10" /></> },
-  { key: "signalCheck", icon: <><path d="M12 20a8 8 0 1 1 8-8" /><path d="M12 12l4-4" /></> },
-  { key: "safeguards", icon: <><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" /><path d="m9 12 2 2 4-4" /></> },
-  { key: "track", icon: <><path d="M4 20V10M10 20V4M16 20v-7M22 20H2" /></> },
-];
-
-// Phone plan screen: benefits list.
+// Benefits list (phone plan screen and the desktop popup).
 const PV_SHEET_FEATURES: [string, PlanFeature["icon"]][] = [
   ["pvChart", "trend"], ["pvSignals", "arrows"], ["pvStrong", "bolt"], ["pvTakeProfit", "target"],
   ["pvInvalidation", "band"], ["pvSignalCheck", "gauge"], ["pvTimeframes", "clock"],
@@ -76,6 +67,13 @@ export function ProVisionPaywall({
   const legalSuffix = LOCALIZED_LEGAL_LANGS.includes(i18n.language) ? `.${i18n.language}` : "";
   const iap = isIAPAvailable();
   const phone = usePhoneWidth();
+  // Desktop popup: Esc closes it (the phone sheet handles its own).
+  useEffect(() => {
+    if (!open || phone) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, phone, onClose]);
   // iOS: only promise the free trial when Apple will actually give it to
   // this Apple ID. Until the answer is in (and if it's no), the sheet
   // offers the yearly plan at its price instead.
@@ -148,81 +146,88 @@ export function ProVisionPaywall({
     );
   }
 
-  return (
-    // Desktop: same card as the Pro / Elite upgrade popup (BlurGate's
-    // .bg-elite-card, laid out by PaywallPromo.css), in ProVision purple.
-    <BottomSheet
-      open={open}
-      onClose={onClose}
-      ariaLabel="ProVision"
-      className="paywall-promo-sheet paywall-promo-sheet--pv"
-      desktopModal
-    >
-      <div className="bg-root bg-root--promo">
-        <div className="bg-overlay">
-          <div className="bg-elite-card bg-elite-card--pv">
-            {/* Top bar: badge + price */}
-            <div className="bg-elite-top">
-              <div className="bg-elite-badge">✦ PROVISION</div>
-              <div className="bg-elite-price-wrap">
-                <span className="bg-elite-price">{PV_PLAN_PRICE}</span>
-                <span className="bg-elite-per">{t("pvPaywall.perYear")}</span>
+  if (!open) return null;
+  const showsTrialDesk = reason === "signin" || (reason === "trial-available" && !appleNoTrial);
+  const deskCta =
+    reason === "signin"
+      ? { label: t("pvPaywall.ctaSignUp"), onClick: onSignIn }
+      : reason === "trial-available"
+        ? {
+            label: busy
+              ? t(iap ? "pvPaywall.opening" : "pvPaywall.starting")
+              : appleNoTrial
+                ? t("pvPaywall.ctaGetShort")
+                : t(iap ? "pvPaywall.ctaTryFree" : "pvPaywall.ctaStartTrial", { days: PV_TRIAL_DAYS }),
+            onClick: iap ? onBuyPlan : onStartTrial,
+          }
+        : {
+            // No price on the button: it's already beside the name.
+            label: busy ? t("pvPaywall.opening") : reason === "trial-ended" ? t("pvPaywall.ctaKeepShort") : t("pvPaywall.ctaGetShort"),
+            onClick: onBuyPlan,
+          };
+  return createPortal(
+    // Desktop: the same popup as Pro / Elite's "Choose your plan"
+    // (UpgradeModal's promo layout and classes), with one ProVision card.
+    <div className="upgrade-backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="upgrade-card upgrade-card--promo upgrade-card--pv" role="dialog" aria-modal="true" aria-label="ProVision">
+        <button type="button" className="upgrade-close" onClick={onClose} aria-label={t("upgradeModal2.close")}>✕</button>
+
+        <div className="upgrade-header">
+          <span className="upgrade-eyebrow" style={{ color: "#a78bfa" }}>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+            {head.kicker}
+          </span>
+          <h2 className="upgrade-title">{head.title}</h2>
+          <p className="upgrade-sub">{sub}</p>
+        </div>
+
+        <div className="upgrade-plans upgrade-plans--compare upgrade-plans--single">
+          <div className="upgrade-plan upgrade-plan--focus upgrade-plan--promoted" style={{ "--plan-color": "#8b5cf6" } as React.CSSProperties}>
+            <span className="upgrade-plan-sheen" aria-hidden="true" />
+            {/* Name + pitch on the left, price on the right. */}
+            <div className="upgrade-pv-top">
+              <div className="upgrade-plan-head">
+                <div className="upgrade-plan-label" style={{ color: "#a78bfa" }}>ProVision</div>
+                <p className="upgrade-plan-tagline">{t("pvPaywall.tagline")}</p>
+              </div>
+              <div className="upgrade-plan-price">
+                {showsTrialDesk && <span className="upgrade-plan-pill">{t("planSheet.daysFree", { days: PV_TRIAL_DAYS })}</span>}
+                <span className="upgrade-plan-amount">{PV_PLAN_PRICE}</span>
+                <span className="upgrade-plan-per">{t("pvPaywall.perYear")}</span>
               </div>
             </div>
-
-            {/* Headline */}
-            <div className="bg-elite-headline">
-              <span className="bg-elite-eyebrow">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <rect x="4" y="11" width="16" height="10" rx="2" />
-                  <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                </svg>
-                {head.kicker}
-              </span>
-              <h3>{head.title}</h3>
-              <p>{sub}</p>
-            </div>
-
-            {/* Feature grid */}
-            <div className="bg-elite-features">
-              {FEATURES.map((f) => (
-                <div key={f.key} className="bg-elite-feature">
-                  <span className="bg-elite-feat-icon">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{f.icon}</svg>
+            <button type="button" className="upgrade-plan-cta" onClick={deskCta.onClick} disabled={busy}>
+              {deskCta.label}
+            </button>
+            <div className="upgrade-plan-divider" aria-hidden="true" />
+            <p className="upgrade-plan-includes">{t("planSheet.benefitsPv")}:</p>
+            <ul className="upgrade-plan-features">
+              {PV_SHEET_FEATURES.map(([k, icon]) => (
+                <li key={k}>
+                  <span className="upgrade-plan-check">
+                    <svg className="upgrade-plan-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{PLAN_ICONS[icon]}</svg>
                   </span>
-                  <div>
-                    <p className="bg-elite-feat-title">{t(`pvPaywall.features.${f.key}.title`)}</p>
-                    <p className="bg-elite-feat-desc">{t(`pvPaywall.features.${f.key}.text`)}</p>
-                  </div>
-                </div>
+                  <span className="upgrade-plan-feature-text">{t(`planSheet.features.${k}`)}</span>
+                </li>
               ))}
-            </div>
+            </ul>
+          </div>
+        </div>
 
-            {/* CTA */}
-            {reason === "signin" && (
-              <button type="button" className="bg-elite-cta bg-elite-cta--pv" onClick={onSignIn} disabled={busy}>
-                {t("pvPaywall.ctaSignUp")}
-              </button>
-            )}
-            {reason === "trial-available" && (
-              <button type="button" className="bg-elite-cta bg-elite-cta--pv" onClick={iap ? onBuyPlan : onStartTrial} disabled={busy}>
-                {busy
-                  ? t(iap ? "pvPaywall.opening" : "pvPaywall.starting")
-                  : appleNoTrial
-                    ? t("pvPaywall.ctaGet", { price: PV_PLAN_PRICE })
-                    : t(iap ? "pvPaywall.ctaTryFree" : "pvPaywall.ctaStartTrial", { days: PV_TRIAL_DAYS })}
-              </button>
-            )}
-            {(reason === "trial-ended" || reason === "trial-active" || reason === "pro-limit") && (
-              <button type="button" className="bg-elite-cta bg-elite-cta--pv" onClick={onBuyPlan} disabled={busy}>
-                {busy ? t("pvPaywall.opening") : reason === "trial-ended" ? t("pvPaywall.ctaKeep", { price: PV_PLAN_PRICE }) : t("pvPaywall.ctaGet", { price: PV_PLAN_PRICE })}
-              </button>
-            )}
-            {error && <p className="bg-pv-error" role="alert">{error}</p>}
+        {error && <p className="upgrade-error" role="alert">{error}</p>}
 
-            <p className="bg-card-trust bg-card-trust--split">
-              <span>
-                {appleNoTrial
+        {/* Pro at the limit: Elite includes ProVision. */}
+        {reason === "pro-limit" && (
+          <button type="button" className="upgrade-all-link" onClick={onUpgradeElite} disabled={busy}>
+            {t("pvPaywall.orGo")} <span className="upgrade-all-link-word">Elite</span>{t("pvPaywall.eliteIncluded")}
+          </button>
+        )}
+
+        <p className="upgrade-footer">
+          {appleNoTrial
                   ? t("pvPaywall.trustApple", { price: PV_PLAN_PRICE })
                   : reason === "trial-available" && iap
                   ? t("pvPaywall.trustTrialApple", { days: PV_TRIAL_DAYS, price: PV_PLAN_PRICE })
@@ -232,31 +237,20 @@ export function ProVisionPaywall({
                     // App Store: Apple handles billing and refunds.
                     ? t("pvPaywall.trustApple", { price: PV_PLAN_PRICE })
                     : t("pvPaywall.trustWeb")}
-              </span>
-              {reason === "pro-limit" ? (
-                <button type="button" className="bg-elite-link" onClick={onUpgradeElite} disabled={busy}>
-                  {t("pvPaywall.orGo")} <span className="bg-elite-link-word">Elite</span>{t("pvPaywall.eliteIncluded")}
-                </button>
-              ) : (
-                <span>{t("pvPaywall.notAdvice")}</span>
-              )}
-            </p>
-            {/* Terms, Privacy, and on iOS a way to restore an earlier purchase. */}
-            <p className="bg-card-trust bg-pv-legal">
-              <a href={`https://coinhintz.io/terms${legalSuffix}.html`} target="_blank" rel="noopener noreferrer">{t("upgradeModal.footer.termsLink")}</a>
+          {" · "}{t("pvPaywall.notAdvice")}{" "}
+          <a href={`https://coinhintz.io/terms${legalSuffix}.html`} target="_blank" rel="noopener noreferrer" className="upgrade-manage-link">{t("upgradeModal.footer.termsLink")}</a>
+          {" · "}
+          <a href={`https://coinhintz.io/privacy${legalSuffix}.html`} target="_blank" rel="noopener noreferrer" className="upgrade-manage-link">{t("upgradeModal.footer.privacyLink")}</a>
+          {iap && onRestore && (
+            <>
               {" · "}
-              <a href={`https://coinhintz.io/privacy${legalSuffix}.html`} target="_blank" rel="noopener noreferrer">{t("upgradeModal.footer.privacyLink")}</a>
-              {iap && onRestore && (
-                <>
-                  {" · "}
-                  <button type="button" className="bg-pv-restore" onClick={onRestore} disabled={busy}>{t("pvPaywall.restore")}</button>
-                </>
-              )}
-            </p>
-          </div>
-        </div>
+              <button type="button" className="upgrade-manage-link" onClick={onRestore} disabled={busy}>{t("pvPaywall.restore")}</button>
+            </>
+          )}
+        </p>
       </div>
-    </BottomSheet>
+    </div>,
+    document.body,
   );
 }
 

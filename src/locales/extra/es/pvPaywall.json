@@ -1,6 +1,7 @@
 {
   "pvPaywall": {
     "perYear": "/año",
+    "tagline": "Cada señal, cada moneda: compras y ventas claras en cualquier temporalidad, verificadas en vivo por siete indicadores.",
     "kickerLimit": "{{n}} de {{n}} monedas usadas hoy",
     "kickerEnded": "Tu prueba gratuita ha terminado",
     "kickerRunning": "Prueba gratuita en curso",
@@ -29,7 +30,8 @@
     "opening": "Abriendo…",
     "ctaKeep": "Conservar ProVision — {{price}}/año",
     "ctaGet": "Obtener ProVision — {{price}}/año",
-    "trustTrial": "{{days}} días gratis · luego {{price}}/año",
+    "ctaKeepShort": "Conservar ProVision",
+    "ctaGetShort": "Obtener ProVision",    "trustTrial": "{{days}} días gratis · luego {{price}}/año",
     "ctaTryFree": "Prueba {{days}} días gratis",
     "kickerYearly": "Plan anual",
     "titleGet": "Consigue ProVision",

@@ -268,6 +268,16 @@ interface PriceChartProps {
   // that group's own chart-fs-header-group--empty modifier, so this never
   // needs its own pageMode check here.
   headerStats?: React.ReactNode;
+  /** Desktop: extra control at the end of the toolbar (coin page "+ Add chart"). */
+  headerExtra?: React.ReactNode;
+  /** Coin page, large desktops: extra coin charts shown beside the chart. */
+  sideCharts?: React.ReactNode;
+  /** Pro / Elite: a second row of extra charts under the chart row. */
+  sideChartsRow2?: React.ReactNode;
+  /** Charts per row (main + extras in row 1) — row 2 uses the same columns. */
+  sideChartsPerRow?: number;
+  /** Icon for the main chart's header beside them (matches the extra charts'). */
+  sideHeadIcon?: { glyph?: string; color: string };
   /** Trade page: section tab bar under the coin header, and the active
    *  tab's panel (non-null = a tab other than Overview, chart hidden). */
   pageTabBar?: React.ReactNode;
@@ -326,17 +336,19 @@ export const INTERVAL_SHORT: Record<TimeInterval, string> = {
 };
 
 // Intervals that require at least Pro
-const PRO_INTERVALS = new Set<TimeInterval>(["1sec", "all"]);
+export const PRO_INTERVALS = new Set<TimeInterval>(["1sec", "all"]);
 // Desktop chart page toolbar (CMC): main interval buttons + the rest in a ⌄ menu.
-const TV_MAIN_INTERVALS: TimeInterval[] = ["15min", "1h", "4h", "1day"];
-const TV_MORE_INTERVALS: TimeInterval[] = ["1sec", "1min", "5min", "6h", "1week", "1month", "all"];
+export const TV_MAIN_INTERVALS: TimeInterval[] = ["15min", "1h", "4h", "1day"];
+export const TV_MORE_INTERVALS: TimeInterval[] =["1sec", "1min", "5min", "6h", "1week", "1month", "all"];
 // Phones (CMC app row): six in the row, the rest in Chart tools (⚙).
 const PHONE_IVS: TimeInterval[] = ["15min", "1h", "4h", "1day", "1week", "1month"];
 const TV_INTERVAL_LABEL: Record<TimeInterval, string> = {
   "1sec": "1s", "1min": "1m", "5min": "5m", "15min": "15m", "1h": "1h", "4h": "4h", "6h": "6h",
   "1day": "24h", "1week": "1W", "1month": "1M", "all": "All",
 };
-const TV_INTERVAL_NAME: Record<TimeInterval, string> = {
+// Desktop chart toolbar: the daily interval reads "1D" (phones keep "24h").
+export const DESK_IV_LABEL = (iv: TimeInterval) => (iv === "1day" ? "1D" : TV_INTERVAL_LABEL[iv]);
+export const TV_INTERVAL_NAME: Record<TimeInterval, string> = {
   "1sec": "1 second", "1min": "1 minute", "5min": "5 minutes", "15min": "15 minutes", "1h": "1 hour",
   "4h": "4 hours", "6h": "6 hours", "1day": "1 day", "1week": "1 week", "1month": "1 month", "all": "All time",
 };
@@ -1342,6 +1354,11 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   children,
   sideColumn,
   headerStats,
+  headerExtra,
+  sideCharts,
+  sideChartsRow2,
+  sideChartsPerRow = 3,
+  sideHeadIcon,
   pageTabBar,
   pageTabContent,
 }) => {
@@ -2422,6 +2439,12 @@ export const PriceChart: React.FC<PriceChartProps> = ({
       </button>
     );
   })();
+  // Advance Chart on the desktop website: App.tsx renders an empty
+  // #adv-pvbar-slot above the site header; the ProVision bar portals there.
+  const [pvBarSlot, setPvBarSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    setPvBarSlot(pageMode && isDesktopWidth ? document.getElementById("adv-pvbar-slot") : null);
+  }, [pageMode, isDesktopWidth]);
   // Desktop promo card over the chart: dismissed for the rest of the session.
   const [pvPromoDismissed, setPvPromoDismissed] = useState(() => {
     try { return sessionStorage.getItem("pvPromoDismissed") === "1"; } catch { return false; }
@@ -5239,7 +5262,18 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   // Desktop TradingView view: drawing tools rail on the chart's left edge.
   // Desktop TradingView view and the phone chart page's candle view (CMC app).
   const tvDrawRail = (tradeDesktopLean || phoneCmc) && !cmcHidesCandles && !pageTabContent && !isFullscreen;
-  // Desktop chart page: floating "Analyze this chart with ProVision" prompt
+  // Coin page extra charts: only beside the visible candle chart (not the
+  // line view, another page tab, or fullscreen).
+  const showSideCharts = !!sideCharts && !isFullscreen && !cmcHidesCandles && !pageTabContent;
+  // Main chart's own header (while side charts show): interval dropdown.
+  const [mainIvMenu, setMainIvMenu] = useState<{ top: number; left: number } | null>(null);
+  useEffect(() => {
+    if (!mainIvMenu) return;
+    const close = () => setMainIvMenu(null);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => { window.removeEventListener("scroll", close, true); window.removeEventListener("resize", close); };
+  }, [mainIvMenu]);  // Desktop chart page: floating "Analyze this chart with ProVision" prompt
   // over the chart on load (CMC's "Agentic Charts" pill) — the way into
   // ProVision (Advance Chart) from here; ✕ dismisses it for good.
   const [pvPillGone, setPvPillGone] = useState(() => {
@@ -7080,7 +7114,9 @@ export const PriceChart: React.FC<PriceChartProps> = ({
             so there's no duplicate-ref/duplicate-menu collision). */}
         {/* Advance Chart (desktop): ProVision trial / lock notice — a
             full-width bar above the toolbar that slides down on load. */}
-        {pageMode && isDesktopWidth && pvBannerReason && (
+        {/* Website desktop: rendered into App.tsx's slot above the site
+            header (#adv-pvbar-slot) instead of inside the chart. */}
+        {pageMode && isDesktopWidth && pvBannerReason && ((el: React.ReactElement) => (pvBarSlot ? ReactDOM.createPortal(el, pvBarSlot) : el))(
           <button
             type="button"
             className="chart-tv-pvbar"
@@ -7409,9 +7445,11 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                         </button>
                       </div>
                     </>
-                  ) : (
+                  ) : showSideCharts ? null : (
                     // TradingView (candle) view, CMC layout:
                     // [ProVision] [15m 1h 4h 24h 1W 1M | type · compact · fullscreen]
+                    // Hidden while extra charts show: each chart has its own
+                    // header (intervals + Indicators) instead.
                     <>
                       {/* Indicators moved under the range bar (full width). */}
                       {/* CMC: [15m 1h 4h 24h 1W 1M ⌄ | ⚙] — ⌄ = the other
@@ -7441,7 +7479,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                             aria-pressed={interval === iv}
                             onClick={() => setInterval(iv)}
                           >
-                            {TV_INTERVAL_LABEL[iv]}
+                            {DESK_IV_LABEL(iv)}
                           </button>
                         ))}
                         {/* 4th slot = the interval selector: shows the
@@ -7458,7 +7496,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                             aria-expanded={tvMenu === "int"}
                             onClick={() => setTvMenu((m) => (m === "int" ? null : "int"))}
                           >
-                            {TV_INTERVAL_LABEL[deskIv4]}
+                            {DESK_IV_LABEL(deskIv4)}
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                           </button>
                           {tvMenu === "int" && (
@@ -7573,6 +7611,9 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                       </div>
                     </>
                   )}
+                  {/* Coin page, large desktops: "+ Add chart" (App.tsx) —
+                      candle (TradingView) view only, like the side charts. */}
+                  {isDesktopWidth && !cmcHidesCandles && !pageTabContent && headerExtra}
                 </div>
               </div>
             )}
@@ -8231,6 +8272,79 @@ export const PriceChart: React.FC<PriceChartProps> = ({
         {/* Desktop #trade: Signal Check as a strip right above the chart. */}
         {pvHudOn && renderPvHud("bar")}
 
+        {/* Coin page, large desktops: extra coin charts beside this chart
+            (sideCharts). Without them the wrapper is display: contents, so
+            the layout is exactly as before. */}
+        <div className={showSideCharts ? "chart-multi-row" : "chart-multi-off"}>
+        <div className={showSideCharts ? "chart-multi-main" : "chart-multi-off"}>
+        {showSideCharts && (() => {
+          // Same header as the extra charts (ExtraCoinChart.tsx): coin
+          // picker + current price, Indicators, intervals.
+          const cs = lastCandlesRef.current;
+          const nowPrice = currentPrice ?? cs[cs.length - 1]?.close ?? null;
+          return (
+            <div className="xcc-head xcc-head--main">
+              <button type="button" className="xcc-coin" onClick={(e) => onOpenCoinPicker?.(e.currentTarget)}>
+                <span className="xcc-coin-ic" style={{ background: sideHeadIcon?.color ?? COIN_COLORS[coin] ?? "#64748b" }}>{sideHeadIcon?.glyph ?? COIN_GLYPHS[coin] ?? coin[0]}</span>
+                {coin}USD
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg>
+              </button>
+              {nowPrice != null && <span className="xcc-price">{formatLivePrice(nowPrice)}</span>}
+              <button type="button" className={`xcc-ind${toolsIndOpen ? " xcc-ind--on" : ""}`} onClick={() => setToolsIndOpen(true)}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 20h18" /><path d="M5 16l4-5 4 3 6-8" /><path d="M6 20v-3M10 20v-5M14 20v-4M18 20v-7" opacity="0.5" /></svg>
+                {t("chartBar.indicators", "Indicators")}
+                {libIndicators.length > 0 && <span className="xcc-ind-count">{libIndicators.length}</span>}
+              </button>
+              <span className="xcc-ivs">
+                {TV_MAIN_INTERVALS.slice(0, 3).map((iv) => (
+                  <button key={iv} type="button" className={`xcc-iv${interval === iv ? " xcc-iv--on" : ""}`} onClick={() => setInterval(iv)}>
+                    {DESK_IV_LABEL(iv)}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className={`xcc-iv xcc-iv--dd${interval === deskIv4 ? " xcc-iv--on" : ""}`}
+                  aria-expanded={!!mainIvMenu}
+                  onClick={(e) => {
+                    if (mainIvMenu) { setMainIvMenu(null); return; }
+                    const r = e.currentTarget.getBoundingClientRect();
+                    setMainIvMenu({ top: r.bottom + 6, left: r.left + r.width / 2 });
+                  }}
+                >
+                  {DESK_IV_LABEL(deskIv4)}
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                </button>
+              </span>
+              {mainIvMenu && ReactDOM.createPortal(
+                <>
+                  <div className="xcc-menu-backdrop" onClick={() => setMainIvMenu(null)} />
+                  <div className="cmct-menu xcc-menu" role="menu" style={{ top: mainIvMenu.top, left: mainIvMenu.left }}>
+                    {[TV_MAIN_INTERVALS[3], ...TV_MORE_INTERVALS].map((iv) => {
+                      const pro = PRO_INTERVALS.has(iv) && !isPaid;
+                      return (
+                        <button
+                          key={iv}
+                          type="button"
+                          role="menuitem"
+                          className={`cmct-menu-item${interval === iv ? " cmct-menu-item--on" : ""}`}
+                          onClick={() => {
+                            setMainIvMenu(null);
+                            if (pro) { onOpenUpgrade?.("pro"); return; }
+                            setInterval(iv);
+                          }}
+                        >
+                          {t(`chartBar.ivName.${iv}`, TV_INTERVAL_NAME[iv])}
+                          {pro ? <span className="cmct-menu-pro">PRO</span> : interval === iv ? <span aria-hidden="true">✓</span> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </>,
+                document.body,
+              )}
+            </div>
+          );
+        })()}
         <div
           style={
             pageMode && !isDesktopWidth
@@ -9144,6 +9258,14 @@ export const PriceChart: React.FC<PriceChartProps> = ({
             </div>
           )}
         </div>
+        </div>
+        {showSideCharts && sideCharts}
+        </div>
+        {showSideCharts && sideChartsRow2 && (
+          <div className="chart-multi-row2" style={{ "--per-row": sideChartsPerRow } as React.CSSProperties}>
+            {sideChartsRow2}
+          </div>
+        )}
 
         {/* Phones, Chart tab, under the chart (CMC app):
             [Price | Market cap] [line | TradingView], then Indicators. */}

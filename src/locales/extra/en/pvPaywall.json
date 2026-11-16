@@ -1,6 +1,7 @@
 {
   "pvPaywall": {
     "perYear": "/yr",
+    "tagline": "Every signal, every coin: clear buy and sell calls on any timeframe, double-checked live by seven indicators.",
     "kickerLimit": "{{n}} of {{n}} coins used today",
     "kickerEnded": "Your free trial has ended",
     "kickerRunning": "Free trial running",
@@ -29,7 +30,8 @@
     "opening": "Opening…",
     "ctaKeep": "Keep ProVision — {{price}}/year",
     "ctaGet": "Get ProVision — {{price}}/year",
-    "trustTrial": "{{days}} days free · then {{price}}/year",
+    "ctaKeepShort": "Keep ProVision",
+    "ctaGetShort": "Get ProVision",    "trustTrial": "{{days}} days free · then {{price}}/year",
     "ctaTryFree": "Try {{days}} days free",
     "kickerYearly": "Yearly plan",
     "titleGet": "Get ProVision",

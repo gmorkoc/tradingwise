@@ -11852,3 +11852,18 @@ html[data-theme="light"] .pvp-kicker { color: #6d28d9; }
   .price-chart-container--page .pv-card .pvt-dim,
   .price-chart-container--page .pv-card .pvt-k { font-size: 11px; }
 }
+
+/* Advance Chart on the desktop website: keep the site header visible.
+   pageMode opens as a fixed full-viewport overlay (z-index 999) that
+   covered .top-nav-bar — here it fills .main-content (below the header)
+   instead. The iOS app has no top header, so it's untouched. */
+@media (min-width: 641px) {
+  html:not(.is-native-app) .main-content:has(> .price-chart-container--page) {
+    position: relative;
+  }
+  html:not(.is-native-app) .main-content > .price-chart-container--page.price-chart-container--fs {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+  }
+}

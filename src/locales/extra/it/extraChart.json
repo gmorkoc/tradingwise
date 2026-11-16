@@ -1,0 +1,11 @@
+{
+  "extraChart": {
+    "add": "Aggiungi grafico",
+    "close": "Chiudi grafico",
+    "loading": "Caricamento grafico…",
+    "loginWarn": "Accedi per aggiungere grafici affiancati",
+    "login": "Accedi",
+    "upgradeWarn": "Passa a Pro per vedere fino a {{n}} grafici insieme",
+    "upgrade": "Passa a Pro"
+  }
+}

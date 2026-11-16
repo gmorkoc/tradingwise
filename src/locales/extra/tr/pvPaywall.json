@@ -1,6 +1,7 @@
 {
   "pvPaywall": {
     "perYear": "/yıl",
+    "tagline": "Her sinyal, her coinde: her zaman diliminde net al-sat sinyalleri, yedi gösterge tarafından canlı olarak doğrulanır.",
     "kickerLimit": "Bugün {{n}} coinin {{n}} tanesi kullanıldı",
     "kickerEnded": "Ücretsiz denemen sona erdi",
     "kickerRunning": "Ücretsiz deneme sürüyor",
@@ -29,7 +30,8 @@
     "opening": "Açılıyor…",
     "ctaKeep": "ProVision'ı koru — {{price}}/yıl",
     "ctaGet": "ProVision'ı al — {{price}}/yıl",
-    "trustTrial": "{{days}} gün ücretsiz · ardından {{price}}/yıl",
+    "ctaKeepShort": "ProVision'ı koru",
+    "ctaGetShort": "ProVision'ı al",    "trustTrial": "{{days}} gün ücretsiz · ardından {{price}}/yıl",
     "ctaTryFree": "{{days}} gün ücretsiz dene",
     "kickerYearly": "Yıllık plan",
     "titleGet": "ProVision'ı al",

@@ -14,6 +14,10 @@ import { getMarkets, requestSparklines, useSparklines, withSparklines } from "..
 import { HotNow } from "./HotNow";
 import "../styles/MarketStories.css";
 
+// News sources that feed "Hot now" (fast, wire-style headlines). Every
+// other source goes to the stories carousel, which leans on photos.
+const HOT_SOURCES = new Set(["The Block", "CryptoSlate", "Cryptonews", "Bitcoin Magazine", "CNBC Markets", "Investing.com"]);
+
 type Outcome = { label: string; prob: number; color: string; history: number[] };
 type OddsEvent = { eyebrow: string; title: string; url: string; volume: number; outcomes: Outcome[]; match: RegExp };
 type CgCoin = {
@@ -247,6 +251,9 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
   const trackRef = useRef<HTMLDivElement>(null);
   // Phones (≤960px): swipe, one card at a time, odds and story split.
   const [isPhone, setIsPhone] = useState(() => window.matchMedia("(max-width: 960px)").matches);
+  // Phones pick their few mover cards at random — once per visit, so the
+  // carousel doesn't reshuffle every time prices refresh.
+  const phoneSeed = useRef(Math.floor(Math.random() * 2 ** 31) + 1).current;
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 960px)");
     const on = () => setIsPhone(mq.matches);
@@ -283,8 +290,19 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
     return () => { alive = false; window.clearInterval(a); window.clearInterval(b); window.clearInterval(c); window.clearTimeout(giveUp); };
   }, []);
 
+  // Hot now and the carousel read different sources, so a headline never
+  // shows up in both: Hot now gets the fast wire-style feeds, the carousel
+  // the photo-led ones. If the Hot now sources come back empty, it falls
+  // back to the whole feed rather than showing nothing.
+  const { hotNews, storyNews } = useMemo(() => {
+    const hot = news.filter((n) => HOT_SOURCES.has(n.source));
+    const story = news.filter((n) => !HOT_SOURCES.has(n.source));
+    return { hotNews: hot.length ? hot : news, storyNews: story.length ? story : news };
+  }, [news]);
+
   // Build the panel order: news · odds+story · gainer · news · odds+story · loser · rest of the news.
   const panels = useMemo(() => {
+    const news = storyNews;
     const used = new Set<string>();
     // Stories with no photo of their own show the generic category cover.
     const generic = (n: BriefItem) => !n.thumbnail;
@@ -328,6 +346,32 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
       });
       if (o.story) pushNews(o.story);
     };
+    // Phones: mostly news. Gainer/loser cards only rarely — 1 or 2 per
+    // visit, picked at random from the bigger movers and dropped in at
+    // random spots (never first, never next to each other).
+    if (isPhone) {
+      let s = phoneSeed;
+      const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+      oddsStories.forEach((_, i) => pushOdds(i));
+      for (const n of news) if (!used.has(n.url)) { used.add(n.url); pushNews(n); }
+      const pool: { coin: CgCoin; label: string }[] = [];
+      if (gainer && (gainer.price_change_percentage_24h ?? 0) > 0) pool.push({ coin: gainer, label: "topGainer" });
+      if (loser && loser !== gainer && (loser.price_change_percentage_24h ?? 0) < 0) pool.push({ coin: loser, label: "topLoser" });
+      pool.push(...extraMovers.slice(0, 10));
+      const want = Math.min(pool.length, rnd() < 0.5 ? 1 : 2);
+      const picks: { coin: CgCoin; label: string }[] = [];
+      while (picks.length < want) picks.push(pool.splice(Math.floor(rnd() * pool.length), 1)[0]);
+      // Spread the picks: each one lands somewhere inside its own slice
+      // of the carousel (after the opening cards).
+      const start = Math.min(2, list.length);
+      const span = list.length - start;
+      const spots = picks.map((_, i) => start + Math.floor(((i + rnd()) / picks.length) * span));
+      for (let i = picks.length - 1; i >= 0; i--) {
+        const { coin: c, label } = picks[i];
+        list.splice(spots[i], 0, { key: `c:${c.id}`, el: <CoinBlock coin={c} eyebrow={label} />, open: () => onSelectCoin(c.symbol.toUpperCase()) });
+      }
+      return list;
+    }
     pushOdds(0);
     if (gainer) pushCoin(gainer, "topGainer");
     const second = take();
@@ -375,7 +419,7 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
       pushCoin(m.coin, m.label);
     }
     return list;
-  }, [news, odds, coins, onSelectCoin, isPhone, coinTickers, sparkVersion]);
+  }, [storyNews, odds, coins, onSelectCoin, isPhone, coinTickers, sparkVersion, phoneSeed]);
 
   // Endless loop: the panels are rendered three times and the track sits on
   // the middle copy; once scrolling settles in an outer copy it jumps back
@@ -481,6 +525,9 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
 
   return (
     <div className="mkst-wrap">
+    {/* Phones: "Hot now" above the carousel, full width — one item at a
+        time, scrolling up like desktop. */}
+    {isPhone && <HotNow phone="ticker" news={hotNews} coins={coins} onSelectCoin={onSelectCoin} openLink={openLink} />}
     <section
       className={`mkst${isPhone ? "" : " mkst--has-hot"}`}
       aria-label={t("marketStories.ariaStories")}
@@ -514,7 +561,7 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
       {/* Desktop: "Hot now" pinned over the carousel's left end — the
           carousel itself (size, cards, scrolling) is unchanged and its
           cards slide underneath. Phones keep the plain carousel. */}
-      {!isPhone && <HotNow news={news} coins={coins} onSelectCoin={onSelectCoin} openLink={openLink} />}
+      {!isPhone && <HotNow news={hotNews} coins={coins} onSelectCoin={onSelectCoin} openLink={openLink} />}
     </section>
     {/* Under the carousel: position dots (auto-play on) · Auto-play switch. */}
     <div className={`mkst-ctrl${isPhone ? " mkst-ctrl--phone" : ""}`}>

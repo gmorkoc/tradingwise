@@ -1,0 +1,200 @@
+/* Coin page (large desktops): extra coin charts beside the main chart. */
+.chart-multi-off { display: contents; }
+.chart-multi-row {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
+}
+/* Every chart in the row gets the same width (main included). */
+.chart-multi-row > .chart-multi-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+/* Main chart's header (same as the extra charts'): no ✕, so nothing is
+   pushed right. */
+.xcc-head.xcc-head--main { flex-shrink: 0; }
+.chart-multi-row > .xcc { flex: 1 1 0; min-width: 0; min-height: 0; }
+/* Pro / Elite: second row of extra charts, same count per row. */
+.chart-multi-row2 {
+  display: grid;
+  grid-template-columns: repeat(var(--per-row, 3), minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.chart-multi-row2 > .xcc { height: 440px; min-width: 0; }
+/* Narrower main chart: drop the clock from its range bar so it fits. */
+.chart-multi-row .chart-range-clock { display: none; }
+
+/* Narrow extra charts: tighter header (it scrolls if still too wide). */
+.xcc { container-type: inline-size; }
+@container (max-width: 380px) {
+  .xcc-head { gap: 6px; padding: 8px 6px 8px 0; }
+  .xcc-iv { padding: 4px 5px; }
+}
+
+.xcc {
+  display: flex;
+  flex-direction: column;
+  min-height: 420px;
+  border: none;
+  background: transparent;
+  overflow: hidden;
+}
+.xcc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 0;
+  min-width: 0;
+  /* Narrow chart: the row scrolls sideways instead of cutting buttons off. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.xcc-head::-webkit-scrollbar { display: none; }
+.xcc-head > * { flex-shrink: 0; }
+.xcc-coin {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-text);
+  cursor: pointer;
+  padding: 4px 6px 4px 0;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.xcc-coin:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.xcc-coin-ic {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: #fff;
+}
+/* Current price next to the coin picker. */
+.xcc-price { font-size: 12.5px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--color-text); }
+/* Header: coin picker on the left; Indicators, intervals (and ✕) on the right. */
+.xcc-ivs { display: inline-flex; gap: 2px; }
+.xcc-head > .xcc-ind { margin-left: auto; }
+.xcc-iv {
+  all: unset;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.xcc-iv:hover { color: var(--color-text); }
+.xcc-iv--dd { display: inline-flex; align-items: center; gap: 3px; }
+/* Indicators button in each chart's header. */
+.xcc-ind {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.xcc-ind:hover, .xcc-ind--on { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.xcc-ind-count {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  font-size: 10px;
+  line-height: 16px;
+  text-align: center;
+  color: #fff;
+  background: #3861fb;
+}
+/* Interval dropdown (portaled to body, the main chart's menu look). */
+.xcc-menu-backdrop { position: fixed; inset: 0; z-index: 1000; }
+html .cmct-menu.xcc-menu { position: fixed; z-index: 1001; }
+.xcc-iv--on { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+.xcc-close {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+.xcc-close:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 8%, transparent); }
+/* ↺ reset view: the main chart's button, placed low in this chart. */
+.xcc-body .chart-view-reset { top: auto; bottom: 72px; }
+/* OHLC line (main chart's look), top-left — no drawing strip to clear. */
+html .xcc-body .chart-ohlc.xcc-ohlc { left: 0; right: 64px; top: 6px; pointer-events: none; }
+.xcc-body { position: relative; flex: 1 1 auto; min-height: 0; }
+.xcc-canvas { position: absolute; inset: 0; }
+.xcc-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--color-text-muted);
+  pointer-events: none;
+}
+
+/* Signed-out: "log in first" warning under "+ Add chart". */
+.chart-add-wrap { position: relative; display: inline-flex; }
+.chart-add-warn {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 8px 8px 12px;
+  border-radius: 10px;
+  background: var(--color-background, #fff);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14), 0 0 0 1px color-mix(in srgb, var(--color-text) 8%, transparent);
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--color-text);
+  animation: cmct-menu-in 0.14s ease both;
+}
+html:not([data-theme="light"]) .chart-add-warn { background: #1a1a1d; }
+.chart-add-warn-btn {
+  all: unset;
+  padding: 5px 11px;
+  border-radius: 7px;
+  font-weight: 600;
+  color: #fff;
+  background: #3861fb;
+  cursor: pointer;
+}
+.chart-add-warn-btn:hover { background: #2f54e0; }
+
+/* "+ Add chart" in the main chart's toolbar. */
+.chart-add-btn {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 8px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.chart-add-btn:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 7%, transparent); }

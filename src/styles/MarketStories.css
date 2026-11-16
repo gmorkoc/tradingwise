@@ -613,6 +613,73 @@ html:not([data-theme="light"]) .hot { --hot-green: #22c55e; --hot-amber: #f59e0b
   100% { background: transparent; }
 }
 .hot-empty { display: grid; place-items: center; height: 100%; font-size: 13px; color: var(--hot-muted); }
+/* Phones: one-line ticker under the carousel — "HOT" label on the left,
+   one item at a time flipping upward. */
+.hot.hot--compact {
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 16px 4px;
+  padding: 0 4px 0 14px;
+  border: 1px solid var(--hot-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-text) 3%, transparent);
+}
+.hot--compact .hot-head { flex-shrink: 0; gap: 7px; justify-content: flex-end; }
+.hot--compact .hot-title { font-size: 11px; }
+/* Two rows; the second fades out toward the bottom, like desktop. */
+.hot--compact .hot-window {
+  flex: none; min-width: 0;
+  -webkit-mask-image: linear-gradient(180deg, #000 50%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 50%, transparent 100%);
+}
+.hot--compact .hot-row { border-bottom: none; }
+.hot--compact .hot-btn { gap: 10px; padding: 0 8px 0 0; border-radius: 0; }
+.hot--compact .hot-btn:not(:disabled):hover { background: transparent; }
+.hot--compact .hot-coin { width: 22px; height: 22px; }
+.hot--compact .hot-ic { margin: 0 4px; width: 8px; height: 8px; }
+.hot--compact .hot-text { gap: 2px; }
+.hot--compact .hot-tag { font-size: 9px; padding: 1px 5px; }
+.hot--compact .hot-sub { font-size: 11px; }
+.hot--compact .hot-line { font-size: 13px; -webkit-line-clamp: 1; }
+.hot--compact .hot-row--top .hot-btn { animation: none; }
+/* Sits above the carousel, edge to edge; the next item scrolls up from
+   below exactly like desktop's Hot now. */
+.hot.hot--compact {
+  /* "HOT NOW" title on its own row, the two items below it. */
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  margin: 0 0 10px;
+  padding: 4px 16px 0;
+  border: none;
+  border-radius: 0;
+  background: transparent; /* blends into the page */
+}
+/* Two rows visible; a hairline between them, like desktop. */
+.hot--compact .hot-row + .hot-row { border-top: 1px solid var(--hot-line); }
+/* Phones: small card under the carousel — header, then 4 items scrolling
+   upward like desktop. */
+.hot.hot--block {
+  flex: none;
+  gap: 8px;
+  margin: 12px 16px 4px;
+  padding: 14px 12px 6px 14px;
+  border: 1px solid var(--hot-line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--color-text) 3%, transparent);
+}
+.hot--block .hot-title { font-size: 12px; }
+.hot--block .hot-live { font-size: 9.5px; }
+.hot--block .hot-btn { gap: 10px; padding: 0 2px; }
+.hot--block .hot-btn:not(:disabled):hover { background: transparent; }
+.hot--block .hot-row:last-child { border-bottom: none; }
+.hot--block .hot-coin { width: 26px; height: 26px; }
+.hot--block .hot-ic { margin: 0 8px; }
+.hot--block .hot-tag { font-size: 9px; }
+.hot--block .hot-sub { font-size: 11px; }
+.hot--block .hot-line { font-size: 13.5px; -webkit-line-clamp: 1; }
 @media (prefers-reduced-motion: reduce) {
   .hot-pulse::after, .hot-row--top .hot-btn { animation: none; }
   .hot-list--shift { transition: none; }

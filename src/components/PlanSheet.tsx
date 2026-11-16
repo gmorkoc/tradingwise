@@ -28,7 +28,7 @@ export function usePhoneWidth(): boolean {
 }
 
 // Line icons for the benefits list (24×24, stroke).
-const ICONS: Record<string, ReactNode> = {
+export const ICONS: Record<string, ReactNode> = {
   candle: <><path d="M9 4v3M9 17v3M15 2v4M15 14v4" /><rect x="6.5" y="7" width="5" height="10" rx="1" /><rect x="12.5" y="6" width="5" height="8" rx="1" /></>,
   spark: <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" />,
   trend: <><path d="M3 17l5-5 4 3 8-8" /><path d="M15 7h5v5" /></>,

@@ -24,12 +24,19 @@ const VISIBLE = 5;
 const price = (n: number) =>
   `$${n.toLocaleString("en-US", { minimumFractionDigits: n >= 1 ? 2 : 4, maximumFractionDigits: n >= 1 ? 2 : 6 })}`;
 
-export function HotNow({ news, coins, onSelectCoin, openLink }: {
+export function HotNow({ news, coins, onSelectCoin, openLink, phone }: {
   news: BriefItem[];
   coins: HotCoin[];
   onSelectCoin: (symbol: string) => void;
   openLink: (url: string) => void;
+  /** Phones, under the carousel: "ticker" = one line, one item at a time;
+      "block" = a small card showing a few items. */
+  phone?: "ticker" | "block";
 }) {
+  const compact = phone === "ticker";
+  const block = phone === "block";
+  const visible = compact ? 2 : block ? 4 : VISIBLE;
+  const rowH = compact ? 50 : block ? 62 : ROW_H;
   const { t } = useTranslation();
   const [macro, setMacro] = useState<MacroEvent[]>([]);
   const [now, setNow] = useState(() => Date.now());
@@ -121,7 +128,7 @@ export function HotNow({ news, coins, onSelectCoin, openLink }: {
   const pausedRef = useRef(false);
   pausedRef.current = paused;
   useEffect(() => {
-    if (items.length <= VISIBLE) return;
+    if (items.length <= visible) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const id = window.setInterval(() => {
       if (pausedRef.current || document.hidden) return;
@@ -130,35 +137,38 @@ export function HotNow({ news, coins, onSelectCoin, openLink }: {
       window.setTimeout(() => { setShifting(false); setOffset((o) => o + 1); }, 520);
     }, STEP_MS);
     return () => window.clearInterval(id);
-  }, [items.length]);
+  }, [items.length, visible]);
 
   const n = items.length;
-  const rows = n === 0 ? [] : Array.from({ length: Math.min(n, VISIBLE + 1) }, (_, k) => items[(offset + k) % n]);
+  const rows = n === 0 ? [] : Array.from({ length: Math.min(n, visible + 1) }, (_, k) => items[(offset + k) % n]);
+
+  if (phone && n === 0) return null;
+
 
   return (
     <div
-      className="hot"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      className={`hot${compact ? " hot--compact" : ""}${block ? " hot--block" : ""}`}
+      onMouseEnter={phone ? undefined : () => setPaused(true)}
+      onMouseLeave={phone ? undefined : () => setPaused(false)}
     >
       <div className="hot-head">
         <span className="hot-pulse" aria-hidden="true" />
         <span className="hot-title">{t("marketStories.hot.title")}</span>
-        <span className="hot-live">{t("marketStories.live")}</span>
+        {!compact && <span className="hot-live">{t("marketStories.live")}</span>}
       </div>
-      <div className="hot-window" style={{ height: ROW_H * VISIBLE }}>
+      <div className="hot-window" style={{ height: rowH * visible }}>
         {rows.length === 0 ? (
           <div className="hot-empty">{t("marketStories.hot.empty")}</div>
         ) : (
           <ul
             className={`hot-list${shifting ? " hot-list--shift" : ""}`}
-            style={{ ["--hot-row" as string]: `${ROW_H}px` }}
+            style={{ ["--hot-row" as string]: `${rowH}px` }}
           >
             {rows.map((it, k) => (
               <li
                 key={`${it.key}:${k}`}
                 className={`hot-row hot-row--${it.kind}${k === (shifting ? 1 : 0) ? " hot-row--top" : ""}`}
-                style={{ height: ROW_H }}
+                style={{ height: rowH }}
               >
                 <button type="button" className="hot-btn" onClick={(e) => { e.stopPropagation(); it.open?.(); }} disabled={!it.open}>
                   {it.img ? <img className="hot-coin" src={it.img} alt="" loading="lazy" /> : <span className={`hot-ic hot-ic--${it.kind}`} aria-hidden="true" />}
