@@ -8,6 +8,15 @@
 }
 /* Every chart in the row gets the same width (main included). */
 .chart-multi-row > .chart-multi-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+/* Drag to reorder: grab a chart by its header; the chart under the cursor
+   gets a blue outline, the dragged one fades. */
+.chart-multi-main > .xcc-head[draggable="true"],
+.xcc > .xcc-head[draggable="true"] { cursor: grab; }
+.chart-multi-main > .xcc-head[draggable="true"]:active,
+.xcc > .xcc-head[draggable="true"]:active { cursor: grabbing; }
+.chart-multi-main, .xcc { border-radius: 10px; transition: box-shadow 0.15s ease, opacity 0.15s ease; }
+.chart-dnd-over { box-shadow: 0 0 0 2px #3861fb, 0 8px 24px rgba(56, 97, 251, 0.18); }
+.chart-dnd-dragging { opacity: 0.45; }
 /* Main chart's header (same as the extra charts'): no ✕, so nothing is
    pushed right. */
 .xcc-head.xcc-head--main { flex-shrink: 0; }

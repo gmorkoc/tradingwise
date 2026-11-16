@@ -14,6 +14,7 @@ import { TV_MAIN_INTERVALS, TV_MORE_INTERVALS, TV_INTERVAL_NAME, PRO_INTERVALS, 
 import { useAIQuota } from "../hooks/useAIQuota";
 import { useChartIndicators, useIndicatorSelection } from "../hooks/useChartIndicators";
 import { IndicatorPicker } from "./IndicatorPicker";
+import { chartDndProps, type ChartDnd } from "./chartDnd";
 import "../styles/ExtraCoinChart.css";
 
 // Same intervals as the main chart: three buttons, the rest in a dropdown
@@ -30,7 +31,7 @@ const LS_IV = "extraChartInterval";
 const fmt = (n: number) =>
   n.toLocaleString("en-US", { minimumFractionDigits: n >= 1 ? 2 : 4, maximumFractionDigits: n >= 1 ? 2 : 6 });
 
-export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin, onClose, onOpenUpgrade, onOpenAdvance }: {
+export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin, onClose, onOpenUpgrade, onOpenAdvance, dnd }: {
   /** Which extra chart this is (0 or 1) — its indicators are saved per slot. */
   slot: number;
   coin: string;
@@ -43,7 +44,10 @@ export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin,
   onOpenUpgrade?: () => void;
   /** Double-click on the chart: open this coin on the Advance Chart page. */
   onOpenAdvance?: () => void;
+  /** Drag the header onto another chart to swap places. */
+  dnd?: ChartDnd;
 }) {
+  const dndP = chartDndProps(dnd);
   const { t } = useTranslation();
   const { isPaid } = useAIQuota();
   // Interval dropdown, portaled (the header scrolls sideways, which would
@@ -231,8 +235,8 @@ export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin,
   }, [coin, iv, dark]);
 
   return (
-    <div className="xcc">
-      <div className="xcc-head">
+    <div className={`xcc${dndP.cls}`} {...dndP.box}>
+      <div className="xcc-head" {...dndP.head}>
         <button type="button" className="xcc-coin" onClick={(e) => onPickCoin(e.currentTarget)}>
           <span className="xcc-coin-ic" style={{ background: iconColor ?? "#64748b" }}>{icon ?? coin[0]}</span>
           {coin}USD

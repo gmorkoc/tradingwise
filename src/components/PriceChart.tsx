@@ -62,6 +62,7 @@ import { ConsensusStrip, type ConsensusItem } from "./ConsensusStrip";
 import { technicalsLean } from "./CoinPageTabs";
 import "../styles/PriceChart.css";
 import { IndicatorPicker, type PickerItem } from "./IndicatorPicker";
+import { chartDndProps, type ChartDnd } from "./chartDnd";
 import { useChartIndicators, useIndicatorSelection } from "../hooks/useChartIndicators";
 import { getIndicatorDef } from "../services/customIndicators";
 import { useProVisionGate, openProVisionPaywall } from "../hooks/useProVisionGate";
@@ -276,6 +277,8 @@ interface PriceChartProps {
   sideChartsRow2?: React.ReactNode;
   /** Charts per row (main + extras in row 1) — row 2 uses the same columns. */
   sideChartsPerRow?: number;
+  /** Drag-to-reorder for the main chart's header (multi-chart view). */
+  sideDnd?: ChartDnd;
   /** Icon for the main chart's header beside them (matches the extra charts'). */
   sideHeadIcon?: { glyph?: string; color: string };
   /** Trade page: section tab bar under the coin header, and the active
@@ -1363,6 +1366,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   sideCharts,
   sideChartsRow2,
   sideChartsPerRow = 3,
+  sideDnd,
   sideHeadIcon,
   pageTabBar,
   pageTabContent,
@@ -5275,6 +5279,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   // Coin page extra charts: only beside the visible candle chart (not the
   // line view, another page tab, or fullscreen).
   const showSideCharts = !!sideCharts && !isFullscreen && !cmcHidesCandles && !pageTabContent;
+  const mainDndP = chartDndProps(sideDnd);
   // Main chart's own header (while side charts show): interval dropdown.
   const [mainIvMenu, setMainIvMenu] = useState<{ top: number; left: number } | null>(null);
   useEffect(() => {
@@ -8286,14 +8291,17 @@ export const PriceChart: React.FC<PriceChartProps> = ({
             (sideCharts). Without them the wrapper is display: contents, so
             the layout is exactly as before. */}
         <div className={showSideCharts ? "chart-multi-row" : "chart-multi-off"}>
-        <div className={showSideCharts ? "chart-multi-main" : "chart-multi-off"}>
+        <div
+          className={showSideCharts ? `chart-multi-main${mainDndP.cls}` : "chart-multi-off"}
+          {...(showSideCharts ? mainDndP.box : {})}
+        >
         {showSideCharts && (() => {
           // Same header as the extra charts (ExtraCoinChart.tsx): coin
           // picker + current price, Indicators, intervals.
           const cs = lastCandlesRef.current;
           const nowPrice = currentPrice ?? cs[cs.length - 1]?.close ?? null;
           return (
-            <div className="xcc-head xcc-head--main">
+            <div className="xcc-head xcc-head--main" {...mainDndP.head}>
               <button type="button" className="xcc-coin" onClick={(e) => onOpenCoinPicker?.(e.currentTarget)}>
                 <span className="xcc-coin-ic" style={{ background: sideHeadIcon?.color ?? COIN_COLORS[coin] ?? "#64748b" }}>{sideHeadIcon?.glyph ?? COIN_GLYPHS[coin] ?? coin[0]}</span>
                 {coin}USD

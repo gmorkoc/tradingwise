@@ -83,6 +83,7 @@ import { MarketCycles } from "./components/MarketCycles";
 import { TradeInsights } from "./components/TradeInsights";
 import { PriceChart, formatLivePrice, PV_PROMO_STYLE } from "./components/PriceChart";
 import { ExtraCoinChart } from "./components/ExtraCoinChart";
+import type { ChartDnd } from "./components/chartDnd";
 import { MobileSymbolSheet } from "./components/MobileSymbolSheet";
 // Static, not lazy, like PriceChart above — "markets" is the default
 // landing section now, needed immediately on load, same reasoning as the
@@ -715,6 +716,20 @@ function AppDashboard({
   // Coin picker opened from an extra chart: where the picked coin goes
   // (instead of switching the page's coin).
   const pickerTargetRef = useRef<((symbol: string) => void) | null>(null);
+  // Drag-to-reorder in the multi-chart view: -1 = the main chart, 0.. =
+  // extra chart slots. Dropping one on another swaps them.
+  const [chartDrag, setChartDrag] = useState<{ from: number; over: number | null } | null>(null);
+  // Each extra chart's own interval + indicators are saved per slot — swap
+  // those too so they travel with the chart.
+  const swapSlotPrefs = (a: number, b: number) => {
+    for (const key of [(i: number) => `extraChartInterval:${i}`, (i: number) => `chartIndicatorsV1:extra-chart:${i}`]) {
+      try {
+        const va = localStorage.getItem(key(a)), vb = localStorage.getItem(key(b));
+        if (vb == null) localStorage.removeItem(key(a)); else localStorage.setItem(key(a), vb);
+        if (va == null) localStorage.removeItem(key(b)); else localStorage.setItem(key(b), va);
+      } catch { /* ignore */ }
+    }
+  };
   // Signed-out "+ Add chart" click: a small "log in first" warning, which
   // hides itself after a few seconds.
   const [addChartWarn, setAddChartWarn] = useState<null | "login" | "upgrade">(null);
@@ -4500,10 +4515,37 @@ function AppDashboard({
                           // the rest, under it, same number per row.
                           if (activeSection !== "chart" || !user || maxExtraCharts === 0 || extraChartCoins.length === 0) return {};
                           const shown = extraChartCoins.slice(0, extraChartsCap);
+                          // Swap two charts (-1 = main). Main ↔ extra: that
+                          // coin becomes the page's coin, the old one takes
+                          // its slot.
+                          const swapCharts = (a: number, b: number) => {
+                            if (a === b) return;
+                            if (a >= 0 && b >= 0) {
+                              swapSlotPrefs(a, b);
+                              setExtraChartCoins((arr) => { const n = [...arr]; [n[a], n[b]] = [n[b], n[a]]; return n; });
+                              return;
+                            }
+                            const k = a === -1 ? b : a;
+                            const sym = extraChartCoins[k];
+                            if (!sym) return;
+                            const mainCoin = coin;
+                            setExtraChartCoins((arr) => arr.map((x, i) => (i === k ? mainCoin : x)));
+                            setCoin(sym as CoinSymbol);
+                            clearCandleCache();
+                          };
+                          const dndFor = (pos: number): ChartDnd => ({
+                            onDragStart: () => setChartDrag({ from: pos, over: null }),
+                            onDragEnter: () => setChartDrag((d) => (d && d.over !== pos ? { ...d, over: pos } : d)),
+                            onDrop: () => { if (chartDrag) swapCharts(chartDrag.from, pos); setChartDrag(null); },
+                            onDragEnd: () => setChartDrag(null),
+                            over: !!chartDrag && chartDrag.over === pos && chartDrag.from !== pos,
+                            dragging: chartDrag?.from === pos,
+                          });
                           const el = (sym: string, idx: number) => (
                             <ExtraCoinChart
                               key={`${idx}:${sym}`}
                               slot={idx}
+                              dnd={dndFor(idx)}
                               coin={sym}
                               theme={theme}
                               icon={COIN_ICONS[sym]}
@@ -4530,6 +4572,7 @@ function AppDashboard({
                             sideCharts: <>{shown.slice(0, maxExtraCharts).map((s, i) => el(s, i))}</>,
                             sideChartsRow2: row2.length ? <>{row2.map((s, i) => el(s, i + maxExtraCharts))}</> : undefined,
                             sideChartsPerRow: chartsPerRow,
+                            sideDnd: dndFor(-1),
                           };
                         })()}
                         pageTabBar={activeSection !== "chart" ? undefined : isDesktopWidth
