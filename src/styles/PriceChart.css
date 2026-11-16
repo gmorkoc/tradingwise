@@ -3849,6 +3849,11 @@ html[data-theme="light"] .interval-pill--active.interval-pill--active-bear {
    the OHLC line (placeholder numbers) is hidden. */
 .price-chart-container--loading .drawing-overlay { z-index: 1 !important; }
 .price-chart-container--loading .chart-ohlc { visibility: hidden; }
+/* Advance Chart page while loading: the blurred chart behind the pill (as
+   on the coin page), without the placeholder numbers on top of it. */
+.price-chart-container--page.price-chart-container--loading :is(.chart-tv-ohlc-overlay, .chart-zone-btn-row) {
+  visibility: hidden;
+}
 .chart-loading-overlay { z-index: 40; }
 /* Chart page (desktop + phones): centre the loading / ProVision pill on the
    plot itself — inside the drawing rail (left), the price axis (right)

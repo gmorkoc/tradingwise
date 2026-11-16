@@ -4514,6 +4514,15 @@ function AppDashboard({
                               }}
                               onClose={() => setExtraChartCoins((arr) => arr.filter((_, i) => i !== idx))}
                               onOpenUpgrade={() => onOpenUpgrade()}
+                              // Double-click: this coin on the Advance Chart. The
+                              // charts don't move — going back restores the main
+                              // coin from the /chart/<coin> address.
+                              onOpenAdvance={() => {
+                                setCoin(sym as CoinSymbol);
+                                clearCandleCache();
+                                advanceChartPushedRef.current = true;
+                                setActiveSection("advance-chart");
+                              }}
                             />
                           );
                           const row2 = shown.slice(maxExtraCharts);

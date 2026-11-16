@@ -10,7 +10,7 @@ import {
 } from "lightweight-charts";
 import { createPortal } from "react-dom";
 import { coinglass, type CandleDataPoint } from "../services/coinglass";
-import { TV_MAIN_INTERVALS, TV_MORE_INTERVALS, TV_INTERVAL_NAME, PRO_INTERVALS, DESK_IV_LABEL, formatLivePrice, type TimeInterval } from "./PriceChart";
+import { TV_MAIN_INTERVALS, TV_MORE_INTERVALS, TV_INTERVAL_NAME, PRO_INTERVALS, DESK_IV_LABEL, formatLivePrice, makeFakeFirstLoadCandles, readChartCandleCache, writeChartCandleCache, type TimeInterval } from "./PriceChart";
 import { useAIQuota } from "../hooks/useAIQuota";
 import { useChartIndicators, useIndicatorSelection } from "../hooks/useChartIndicators";
 import { IndicatorPicker } from "./IndicatorPicker";
@@ -30,7 +30,7 @@ const LS_IV = "extraChartInterval";
 const fmt = (n: number) =>
   n.toLocaleString("en-US", { minimumFractionDigits: n >= 1 ? 2 : 4, maximumFractionDigits: n >= 1 ? 2 : 6 });
 
-export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin, onClose, onOpenUpgrade }: {
+export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin, onClose, onOpenUpgrade, onOpenAdvance }: {
   /** Which extra chart this is (0 or 1) — its indicators are saved per slot. */
   slot: number;
   coin: string;
@@ -41,6 +41,8 @@ export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin,
   onClose: () => void;
   /** Pro-only intervals (1s, All) for free users. */
   onOpenUpgrade?: () => void;
+  /** Double-click on the chart: open this coin on the Advance Chart page. */
+  onOpenAdvance?: () => void;
 }) {
   const { t } = useTranslation();
   const { isPaid } = useAIQuota();
@@ -75,7 +77,12 @@ export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin,
   const candleRef = useRef<ISeriesApi<"Candlestick"> | null>(null);
   const volRef = useRef<ISeriesApi<"Histogram"> | null>(null);
   const [iv, setIv] = useState<Iv>(() => {
-    try { const s = localStorage.getItem(LS_IV) as Iv | null; return s && ALL_IVS.has(s) ? s : "1day"; } catch { return "1day"; }
+    // Each extra chart keeps its own interval (per slot); falls back to the
+    // old shared key once. Pro-only 1s / All aren't restored.
+    try {
+      const s = (localStorage.getItem(`${LS_IV}:${slot}`) ?? localStorage.getItem(LS_IV)) as Iv | null;
+      return s && ALL_IVS.has(s) && !PRO_INTERVALS.has(s) ? s : "1day";
+    } catch { return "1day"; }
   });
   // The dropdown's own button: the last interval picked from the menu.
   const ddIv: Iv = MENU.includes(iv) ? iv : "1day";
@@ -83,7 +90,7 @@ export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin,
     setMenuPos(null);
     if (PRO_INTERVALS.has(x) && !isPaid) { onOpenUpgrade?.(); return; }
     setIv(x);
-    try { localStorage.setItem(LS_IV, x); } catch { /* ignore */ }
+    try { localStorage.setItem(`${LS_IV}:${slot}`, x); } catch { /* ignore */ }
   };
   const [loading, setLoading] = useState(true);
   // ↺ reset view (like the main chart): shown after the user drags / zooms.
@@ -183,11 +190,23 @@ export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin,
     let alive = true;
     let first = true;
     setLoading(true);
+    // Loading works exactly like the main chart's: blurred behind the pill,
+    // the candles last saved for this coin + interval (same cache the main
+    // chart uses), else the shared placeholder — at the normal zoom.
+    if (candleRef.current && volRef.current) {
+      const back = readChartCandleCache(coin, iv) ?? makeFakeFirstLoadCandles();
+      candleRef.current.setData(back.map((c) => ({ time: c.time as UTCTimestamp, open: c.open, high: c.high, low: c.low, close: c.close })));
+      volRef.current.setData(back.map((c) => ({ time: c.time as UTCTimestamp, value: c.volume ?? 0, color: c.close >= c.open ? `${UP}55` : `${DOWN}55` })));
+      const n = back.length;
+      chartRef.current?.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 90), to: n + 4 });
+    }
     const load = () => coinglass.getHistoricalCandles(iv, coin).then((cs: CandleDataPoint[]) => {
       if (!alive || !candleRef.current || !volRef.current || !cs.length) return;
       const data = cs.slice(-500);
       countRef.current = data.length;
       dataRef.current = data;
+      // Saved for the next load's blurred backdrop (shared with the main chart).
+      writeChartCandleCache(coin, iv, data);
       candleRef.current.setData(data.map((c) => ({ time: c.time as UTCTimestamp, open: c.open, high: c.high, low: c.low, close: c.close })));
       volRef.current.setData(data.map((c) => ({
         time: c.time as UTCTimestamp,
@@ -275,10 +294,12 @@ export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin,
         </button>
       </div>
       <div
-        className="xcc-body"
+        className={`xcc-body${loading ? " xcc-body--loading" : ""}`}
         // Same as the main chart: dragging / zooming shows the ↺ reset button.
         onPointerDown={(e) => { if (!(e.target as Element).closest(".chart-view-reset")) setViewMoved(true); }}
         onWheel={() => setViewMoved(true)}
+        // Like the main chart: double-click opens the Advance Chart.
+        onDoubleClick={(e) => { if (!(e.target as Element).closest(".chart-view-reset")) onOpenAdvance?.(); }}
       >
         <div ref={boxRef} className="xcc-canvas" />
         <div className="chart-ohlc xcc-ohlc" ref={ohlcRef} aria-live="off" />
@@ -291,7 +312,16 @@ export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin,
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg>
           </button>
         )}
-        {loading && <div className="xcc-loading">{t("extraChart.loading")}</div>}
+        {loading && (
+          <div className="chart-loading-overlay xcc-loading-overlay">
+            <span className="chart-loading-label">
+              {t("chart.loading")}
+              <svg className="chart-loading-line" viewBox="0 0 28 14" width="28" height="14" fill="none">
+                <path pathLength={1} d="M1,11 L6,8 L10,10 L14,4 L18,7 L22,3 L27,6" />
+              </svg>
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

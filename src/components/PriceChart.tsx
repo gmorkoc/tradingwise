@@ -955,7 +955,7 @@ function writePatternCache(
 function chartCandleCacheKey(coin: string, interval: string) {
   return `chart_candles_${coin}_${interval}`;
 }
-function readChartCandleCache(
+export function readChartCandleCache(
   coin: string,
   interval: string,
 ): CandleDataPoint[] | null {
@@ -970,7 +970,7 @@ function readChartCandleCache(
     return null;
   }
 }
-function writeChartCandleCache(
+export function writeChartCandleCache(
   coin: string,
   interval: string,
   data: CandleDataPoint[],
@@ -1005,6 +1005,8 @@ interface ChartPrefs {
   showCME?: boolean;
   showGrid?: boolean;
   chartStyle?: ChartStyle;
+  /** Last picked candle interval (restored on reload). */
+  interval?: TimeInterval;
 }
 // Each chart (Trade, Advance Chart, coin sheet) keeps its own copy under
 // its own key, so a change on one never shows up on the others. None of
@@ -1300,26 +1302,29 @@ function trendAwarePattern(
 // there's something present to blur instead of an empty box. Gets
 // overwritten by redrawCandleSeries(data) the instant the real fetch
 // resolves.
-function makeFakeFirstLoadCandles(): CandleDataPoint[] {
-  const closes = [
-    100, 102, 101, 104, 103, 106, 105, 108, 107, 110, 109, 112, 111, 114, 113,
-    116, 115, 118, 117, 120, 119, 122, 121, 124, 123, 126, 125, 128, 127, 130,
-  ];
+// Blurred backdrop while the first real candles load (when nothing is
+// cached for this coin/interval): a natural-looking random walk — swings,
+// mixed candle sizes, wicks, uneven volume — so the blur reads like a real
+// chart rather than a staircase. Seeded, so it's the same every time.
+export function makeFakeFirstLoadCandles(): CandleDataPoint[] {
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const n = 140;
   const now = Math.floor(Date.now() / 1000);
   const step = 3600;
-  return closes.map((close, i) => {
-    const open = i === 0 ? close - 1 : closes[i - 1];
-    const high = Math.max(open, close) + 1;
-    const low = Math.min(open, close) - 1;
-    return {
-      time: now - (closes.length - i) * step,
-      open,
-      high,
-      low,
-      close,
-      volume: 50 + ((i * 37) % 60),
-    };
-  });
+  const out: CandleDataPoint[] = [];
+  let price = 100;
+  for (let i = 0; i < n; i++) {
+    // Slow drift (two broad swings) + noise.
+    const drift = Math.sin(i / 22) * 0.35 + Math.sin(i / 9) * 0.15;
+    const open = price;
+    const close = Math.max(20, open + drift + (rnd() - 0.5) * 2.4);
+    const high = Math.max(open, close) + rnd() * 1.2;
+    const low = Math.min(open, close) - rnd() * 1.2;
+    out.push({ time: now - (n - i) * step, open, high, low, close, volume: 30 + rnd() * 70 + (Math.abs(close - open) > 1 ? 40 : 0) });
+    price = close;
+  }
+  return out;
 }
 
 
@@ -1396,7 +1401,12 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   };
   const isLight = theme === "light";
 
-  const [interval, setInterval] = useState<TimeInterval>("1day");
+  // Restored from this chart's saved prefs (Pro-only 1s / All aren't
+  // restored — the plan may have changed since).
+  const [interval, setInterval] = useState<TimeInterval>(() => {
+    const saved = readChartPrefs(prefsScopeProp ?? (pageMode ? "advance" : "trade")).interval;
+    return saved && saved in INTERVAL_SHORT && !PRO_INTERVALS.has(saved) ? saved : "1day";
+  });
   // Active range preset (bar under the chart). Only counts while the chart
   // is still on that preset's interval — picking another interval anywhere
   // else silently drops it back to that interval's normal default window.
@@ -1707,9 +1717,9 @@ export const PriceChart: React.FC<PriceChartProps> = ({
       showEMA20, showEMA50, showEMA200,
       showMA20, showMA50, showMA200,
       showFib, showSR, showZones, showDayHL, showCME,
-      showGrid, chartStyle,
+      showGrid, chartStyle, interval,
     });
-  }, [showBB, showRSI, showMACD, showEMA20, showEMA50, showEMA200, showMA20, showMA50, showMA200, showFib, showSR, showZones, showDayHL, showCME, showGrid, chartStyle]);
+  }, [showBB, showRSI, showMACD, showEMA20, showEMA50, showEMA200, showMA20, showMA50, showMA200, showFib, showSR, showZones, showDayHL, showCME, showGrid, chartStyle, interval]);
   // Line-style color — green/red when the visible window has moved
   // meaningfully in one direction, blue when it's basically flat. Recomputed
   // in redrawCandleSeries alongside the line data itself, from the same
