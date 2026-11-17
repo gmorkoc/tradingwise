@@ -309,7 +309,7 @@ html:not([data-theme="light"]) .mkst-panel:hover { background: rgba(255, 255, 25
 .mkst-panel:has(> .mkst-coin)::before {
   content: "";
   position: absolute;
-  inset: 0 4px; /* desktop: 4px clear of each side, square corners */
+  inset: 0; /* desktop: edge to edge, square corners */
   z-index: 0;
   pointer-events: none;
 }
@@ -675,6 +675,90 @@ html:not([data-theme="light"]) .mkst--has-hot > .hot:not(.hot--compact):not(.hot
 html:not([data-theme="light"]) .mkst--has-hot > .hot:not(.hot--compact):not(.hot--block) :is(.hot-tag--news, .hot-ic--news, .hot-live) {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
+/* ── Desktop: live price tape + lead photo story ── */
+.hot:not(.hot--compact):not(.hot--block) { gap: 10px; justify-content: flex-start; }
+.hot-tape {
+  position: relative; flex: none; overflow: hidden; margin: 0 -14px; padding: 6px 0;
+  border-block: 1px solid color-mix(in srgb, var(--color-text) 6%, transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+.hot-tape-track { display: flex; width: max-content; animation: hot-tape 40s linear infinite; }
+.hot--paused .hot-tape-track { animation-play-state: paused; }
+@keyframes hot-tape { to { transform: translateX(-50%); } }
+.hot-tape-item {
+  display: inline-flex; align-items: baseline; gap: 6px; padding: 2px 9px; margin-right: 6px; border: 0; border-radius: 6px;
+  background: none; font: inherit; font-size: 12px; font-weight: 600; color: var(--color-text); cursor: pointer; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.hot-tape-item:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.hot-tape-sym { font-weight: 800; letter-spacing: .02em; }
+.hot-tape-px { border-radius: 4px; padding: 0 2px; }
+.hot-tape-px--up { animation: hot-px-up .9s ease-out; }
+.hot-tape-px--down { animation: hot-px-down .9s ease-out; }
+@keyframes hot-px-up { 0% { background: color-mix(in srgb, var(--hot-green) 28%, transparent); color: var(--hot-green); } 100% { background: transparent; } }
+@keyframes hot-px-down { 0% { background: color-mix(in srgb, var(--hot-red) 28%, transparent); color: var(--hot-red); } 100% { background: transparent; } }
+.hot-tape .hot-pct--up, .hot-tape .hot-pct--down { font-size: 11.5px; }
+
+.hot-lead {
+  position: relative; flex: none; height: 140px; border: 0; padding: 12px; border-radius: 12px; overflow: hidden; cursor: pointer;
+  display: flex; align-items: flex-end; text-align: left; color: #fff; background: #1a1b22; font: inherit;
+}
+.hot-lead-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: hot-lead-in .7s ease-out; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.hot-lead:hover .hot-lead-img { transform: scale(1.04); }
+.hot-lead::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 25%, rgba(0,0,0,.78)); pointer-events: none; }
+.hot-lead:focus-visible { outline: 2px solid var(--color-primary, #4f46e5); outline-offset: 2px; }
+.hot-lead-text { position: relative; z-index: 1; display: grid; gap: 4px; min-width: 0; animation: hot-lead-text .6s cubic-bezier(.2,.8,.2,1); }
+.hot-lead-meta { display: flex; align-items: center; gap: 7px; font-size: 11.5px; font-weight: 600; opacity: .9; white-space: nowrap; overflow: hidden; }
+.hot-lead .hot-tag { background: rgba(255,255,255,.18); color: #fff; }
+.hot-lead--breaking .hot-tag { background: var(--hot-red); }
+.hot-lead-title { font-size: 15px; font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-wrap: balance; }
+@keyframes hot-lead-in { from { opacity: 0; transform: scale(1.06); } }
+@keyframes hot-lead-text { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .hot-tape-track, .hot-lead-img, .hot-lead-text { animation: none; }
+}
+
+/* ── Desktop: Hot now as a Market Status-row card (replaces Community) ──
+   The card frame, padding and height come from .gmh-card; this drops the
+   old pinned panel's own padding, fixed width and right-hand divider, and
+   gives it the same title as Market Status / Trending / Derivatives. */
+.gmh-card--hot { overflow: hidden; padding-bottom: 4px !important; }
+.hot.hot--card {
+  flex: 1 1 auto; width: auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none;
+  gap: 8px; justify-content: flex-start;
+}
+.hot--card .hot-head { gap: 6px; }
+.hot--card .hot-live { font-size: 10px; padding: 2px 7px; }
+.hot--card .hot-tape { margin: 0 -14px; padding: 3px 0; }
+.hot--card .hot-line { -webkit-line-clamp: 1; line-clamp: 1; }
+.hot--card .hot-tape-item { font-size: 11.5px; }
+.hot.hot--card { gap: 6px; }
+/* Plain text rows under the lead: tag + source, one-line headline. */
+.hot--card .hot-btn { padding-left: 0; padding-right: 0; gap: 0; }
+.hot--card .hot-thumb, .hot--card .hot-coin-wrap, .hot--card .hot-ic, .hot--card .hot-go { display: none !important; }
+.hot--card .hot-row--breaking .hot-btn { box-shadow: none !important; }
+.hot--card .hot-text { gap: 1px; }
+.hot--card .hot-line { font-size: 12.5px; }
+.hot--card .hot-meta { font-size: 11px; }
+.hot--card .hot-tag { font-size: 9px; padding: 1px 5px; }
+/* Lead story: photo headline (or a colour by kind when there's no photo).
+   Each step the next item rises into it. */
+.hot--card .hot-lead { height: 80px; padding: 9px 11px; border-radius: 10px; }
+.hot--card .hot-lead-title { font-size: 13px; line-height: 1.25; }
+.hot--card .hot-lead-meta { font-size: 10.5px; gap: 6px; }
+.hot--card .hot-lead .hot-tag { font-size: 9px; padding: 1px 5px; }
+.hot-lead--plain::after { background: linear-gradient(180deg, rgba(0,0,0,0) 10%, rgba(0,0,0,.35)); }
+.hot-lead--plain.hot-lead--news { background: linear-gradient(135deg, #0f766e, #16a34a 55%, #84cc16); }
+.hot-lead--plain.hot-lead--breaking { background: linear-gradient(135deg, #ff7a45, #e5484d 60%, #be123c); }
+.hot-lead--plain.hot-lead--macro { background: linear-gradient(135deg, #f59e0b, #d97706 55%, #b45309); }
+.hot-lead--plain.hot-lead--pump { background: linear-gradient(135deg, #22c55e, #16a34a 55%, #15803d); }
+.hot-lead--plain.hot-lead--drop { background: linear-gradient(135deg, #f87171, #e5484d 55%, #b91c1c); }
+.hot-lead-coin { position: absolute; right: 10px; top: 10px; width: 34px; height: 34px; border-radius: 50%; z-index: 1; box-shadow: 0 0 0 2px rgba(255,255,255,.6); }
+.hot-lead--enter { animation: hot-lead-rise .6s cubic-bezier(.2,.8,.2,1); }
+@keyframes hot-lead-rise { from { opacity: .2; transform: translateY(18px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .hot-lead--enter { animation: none; } }
+
 /* LIVE badge with its own blinking dot */
 .hot-live { display: inline-flex; align-items: center; gap: 5px; }
 .hot-live-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: hot-blink 1.2s ease-in-out infinite; }

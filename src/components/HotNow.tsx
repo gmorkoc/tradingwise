@@ -33,13 +33,15 @@ function MoveLine({ title, pct, up }: { title: string; pct?: string; up: boolean
 }
 
 const STEP_MS = 3800;   // one item scrolls up this often
-const ROW_H = 74;       // fixed row height so the scroll is exact
-const VISIBLE = 5;
+const LEAD_MS = STEP_MS * 3; // the lead photo story changes this often
+const ROW_H = 68;       // fixed row height so the scroll is exact
+const VISIBLE = 3;      // desktop: live tape + lead story + 3 rows
+const TAPE_N = 12;      // coins in the live price tape
 
 const price = (n: number) =>
   `$${n.toLocaleString("en-US", { minimumFractionDigits: n >= 1 ? 2 : 4, maximumFractionDigits: n >= 1 ? 2 : 6 })}`;
 
-export function HotNow({ news, coins, onSelectCoin, openLink, phone }: {
+export function HotNow({ news, coins, onSelectCoin, openLink, phone, card }: {
   news: BriefItem[];
   coins: HotCoin[];
   onSelectCoin: (symbol: string) => void;
@@ -47,11 +49,16 @@ export function HotNow({ news, coins, onSelectCoin, openLink, phone }: {
   /** Phones, under the carousel: "ticker" = one line, one item at a time;
       "block" = a small card showing a few items. */
   phone?: "ticker" | "block";
+  /** Desktop: inside a Market Status-row card (replaces Community) —
+      live tape + 2 rows, no lead photo story. */
+  card?: boolean;
 }) {
   const compact = phone === "ticker";
   const block = phone === "block";
-  const visible = compact ? 2 : block ? 4 : VISIBLE;
-  const rowH = compact ? 50 : block ? 62 : ROW_H;
+  // Card: a lead story on top + 2 plain text rows; each step the next row
+  // rises into the lead.
+  const visible = compact ? 2 : block ? 4 : card ? 2 : VISIBLE;
+  const rowH = compact ? 50 : block ? 62 : card ? 40 : ROW_H;
   const { t } = useTranslation();
   const [macro, setMacro] = useState<MacroEvent[]>([]);
   const [now, setNow] = useState(() => Date.now());
@@ -142,14 +149,60 @@ export function HotNow({ news, coins, onSelectCoin, openLink, phone }: {
   const [brokenThumbs, setBrokenThumbs] = useState<Set<string>>(() => new Set());
   const markBroken = (src: string) => setBrokenThumbs((s) => (s.has(src) ? s : new Set(s).add(src)));
 
-  // Upward ticker: shift by one row (animated), then rotate the list.
-  const [offset, setOffset] = useState(0);
-  const [shifting, setShifting] = useState(false);
+  // Desktop lead story: the newest stories with a working photo take turns
+  // as a big photo headline; the list below skips whichever is the lead.
   const [paused, setPaused] = useState(false);
   const pausedRef = useRef(false);
   pausedRef.current = paused;
+  const photos = useMemo(
+    () => (phone ? []
+      // Card: any news story can lead (no photo → a colour by kind); never
+      // gainers / losers / macro.
+      : card ? items.filter((i) => i.kind === "news" || i.kind === "breaking").slice(0, 6)
+      : items.filter((i) => (i.kind === "news" || i.kind === "breaking") && i.thumb && !brokenThumbs.has(i.thumb)).slice(0, 4)),
+    [items, phone, card, brokenThumbs],
+  );
+  const [leadIdx, setLeadIdx] = useState(0);
   useEffect(() => {
-    if (items.length <= visible) return;
+    if (photos.length < 2) return;
+    const id = window.setInterval(() => {
+      if (!pausedRef.current && !document.hidden) setLeadIdx((i) => i + 1);
+    }, LEAD_MS);
+    return () => window.clearInterval(id);
+  }, [photos.length]);
+  const lead = photos.length ? photos[leadIdx % photos.length] : undefined;
+  const listItems = useMemo(() => (lead ? items.filter((i) => i.key !== lead.key) : items), [items, lead]);
+
+  // Desktop live tape: the biggest coins' prices; a price that changed
+  // since the last update flashes green / red.
+  const tape = useMemo(
+    () => (phone || card ? [] : coins
+      .filter((c) => c.market_cap_rank && !/usd|dai/i.test(c.symbol))
+      .sort((a, b) => a.market_cap_rank - b.market_cap_rank)
+      .slice(0, TAPE_N)),
+    [coins, phone, card],
+  );
+  const prevPx = useRef<Map<string, number>>(new Map());
+  const [flash, setFlash] = useState<Record<string, "up" | "down">>({});
+  useEffect(() => {
+    if (!tape.length) return;
+    const next: Record<string, "up" | "down"> = {};
+    for (const c of tape) {
+      const old = prevPx.current.get(c.symbol);
+      if (old != null && old !== c.current_price) next[c.symbol] = c.current_price > old ? "up" : "down";
+      prevPx.current.set(c.symbol, c.current_price);
+    }
+    if (!Object.keys(next).length) return;
+    setFlash(next);
+    const id = window.setTimeout(() => setFlash({}), 900);
+    return () => window.clearTimeout(id);
+  }, [tape]);
+
+  // Upward ticker: shift by one row (animated), then rotate the list.
+  const [offset, setOffset] = useState(0);
+  const [shifting, setShifting] = useState(false);
+  useEffect(() => {
+    if (listItems.length <= visible) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const id = window.setInterval(() => {
       if (pausedRef.current || document.hidden) return;
@@ -158,17 +211,31 @@ export function HotNow({ news, coins, onSelectCoin, openLink, phone }: {
       window.setTimeout(() => { setShifting(false); setOffset((o) => o + 1); }, 520);
     }, STEP_MS);
     return () => window.clearInterval(id);
-  }, [items.length, visible]);
+  }, [listItems.length, visible]);
 
-  const n = items.length;
-  const rows = n === 0 ? [] : Array.from({ length: Math.min(n, visible + 1) }, (_, k) => items[(offset + k) % n]);
+  const n = listItems.length;
+  const rows = n === 0 ? [] : Array.from({ length: Math.min(n, visible + 1) }, (_, k) => listItems[(offset + k) % n]);
+  const shownLead = lead;
+  const leadHasPhoto = !!(shownLead?.thumb && !brokenThumbs.has(shownLead.thumb));
+  const tapeItem = (c: HotCoin, dup: boolean) => {
+    const sym = c.symbol.toUpperCase();
+    const ch = c.price_change_percentage_24h;
+    return (
+      <button key={`${dup ? "b" : "a"}:${c.symbol}`} type="button" className="hot-tape-item" tabIndex={dup ? -1 : 0} aria-hidden={dup || undefined}
+        onClick={(e) => { e.stopPropagation(); onSelectCoin(sym); }}>
+        <span className="hot-tape-sym">{sym}</span>
+        <span className={`hot-tape-px${flash[c.symbol] ? ` hot-tape-px--${flash[c.symbol]}` : ""}`}>{price(c.current_price)}</span>
+        {ch != null && <span className={ch >= 0 ? "hot-pct--up" : "hot-pct--down"}>{ch >= 0 ? "+" : ""}{ch.toFixed(2)}%</span>}
+      </button>
+    );
+  };
 
   if (phone && n === 0) return null;
 
 
   return (
     <div
-      className={`hot${compact ? " hot--compact" : ""}${block ? " hot--block" : ""}`}
+      className={`hot${compact ? " hot--compact" : ""}${block ? " hot--block" : ""}${card ? " hot--card" : ""}${paused ? " hot--paused" : ""}`}
       onMouseEnter={phone ? undefined : () => setPaused(true)}
       onMouseLeave={phone ? undefined : () => setPaused(false)}
     >
@@ -177,6 +244,29 @@ export function HotNow({ news, coins, onSelectCoin, openLink, phone }: {
         <span className="hot-title">{t("marketStories.hot.title")}</span>
         {!compact && <span className="hot-live"><span className="hot-live-dot" aria-hidden="true" />{t("marketStories.live")}</span>}
       </div>
+      {tape.length > 0 && (
+        <div className="hot-tape" role="group" aria-label={t("marketStories.hot.tape")}>
+          <div className="hot-tape-track">
+            {tape.map((c) => tapeItem(c, false))}
+            {tape.map((c) => tapeItem(c, true))}
+          </div>
+        </div>
+      )}
+      {shownLead && (
+        <button key={shownLead.key} type="button"
+          className={`hot-lead hot-lead--${shownLead.kind}${leadHasPhoto ? "" : " hot-lead--plain"}${card ? " hot-lead--enter" : ""}`}
+          onClick={(e) => { e.stopPropagation(); shownLead.open?.(); }}>
+          {leadHasPhoto && <img key={shownLead.thumb} className="hot-lead-img" src={shownLead.thumb} alt="" referrerPolicy="no-referrer" onError={() => markBroken(shownLead.thumb!)} />}
+          {!leadHasPhoto && shownLead.img && <img className="hot-lead-coin" src={shownLead.img} alt="" />}
+          <span key={shownLead.key} className="hot-lead-text">
+            <span className="hot-lead-meta">
+              <span className={`hot-tag hot-tag--${shownLead.kind}`}>{t(`marketStories.hot.${shownLead.kind}`)}</span>
+              <span>{shownLead.sub}</span>
+            </span>
+            <span className="hot-lead-title">{shownLead.title}</span>
+          </span>
+        </button>
+      )}
       <div className="hot-window" style={{ height: rowH * visible }}>
         {rows.length === 0 ? (
           <div className="hot-empty">{t("marketStories.hot.empty")}</div>

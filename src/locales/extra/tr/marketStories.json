@@ -34,6 +34,7 @@
       "outM": "{{n}} dk önce açıklandı",
       "outH": "{{n}} sa önce açıklandı",
       "forecast": "Beklenti {{v}}",
+      "tape": "Canlı fiyatlar",
       "empty": "Piyasa izleniyor…"
     }
   }

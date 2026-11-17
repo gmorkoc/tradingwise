@@ -5,6 +5,7 @@
 //   • news — a Daily Brief story with its photo
 //   • coin — a top mover: logo, price, 24h change, 7d sparkline, volume
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Capacitor } from "@capacitor/core";
 import { Browser } from "@capacitor/browser";
 import { useTranslation } from "react-i18next";
@@ -251,6 +252,16 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
   const trackRef = useRef<HTMLDivElement>(null);
   // Phones (≤960px): swipe, one card at a time, odds and story split.
   const [isPhone, setIsPhone] = useState(() => window.matchMedia("(max-width: 960px)").matches);
+  // Desktop: the Market Status row's "Hot now" card (GlobalMarkets renders
+  // the empty #gmh-hot-slot; it can mount after us or come and go on
+  // resize, so look for it periodically).
+  const [hotSlot, setHotSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const find = () => { const el = document.getElementById("gmh-hot-slot"); setHotSlot((s) => (s === el ? s : el)); };
+    find();
+    const id = window.setInterval(find, 1000);
+    return () => window.clearInterval(id);
+  }, []);
   // Phones pick their few mover cards at random — once per visit, so the
   // carousel doesn't reshuffle every time prices refresh.
   const phoneSeed = useRef(Math.floor(Math.random() * 2 ** 31) + 1).current;
@@ -526,11 +537,8 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
 
   return (
     <div className="mkst-wrap">
-    {/* Phones: "Hot now" above the carousel, full width — one item at a
-        time, scrolling up like desktop. */}
-    {isPhone && <HotNow phone="ticker" news={hotNews} coins={coins} onSelectCoin={onSelectCoin} openLink={openLink} />}
     <section
-      className={`mkst${isPhone ? "" : " mkst--has-hot"}`}
+      className="mkst"
       aria-label={t("marketStories.ariaStories")}
       // Hover-pause is desktop only; on phones a tap fires these too and
       // would re-render the whole carousel for nothing.
@@ -559,11 +567,11 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
       <button type="button" className="mkst-arrow mkst-arrow--next" onClick={() => scroll(1)} aria-label={t("marketStories.next")}>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
       </button>
-      {/* Desktop: "Hot now" pinned over the carousel's left end — the
-          carousel itself (size, cards, scrolling) is unchanged and its
-          cards slide underneath. Phones keep the plain carousel. */}
-      {!isPhone && <HotNow news={hotNews} coins={coins} onSelectCoin={onSelectCoin} openLink={openLink} />}
     </section>
+    {/* Desktop and phones: "Hot now" lives in the Market Status row
+        (GlobalMarkets leaves a #gmh-hot-slot card where Community used to
+        be); the carousel above runs full width. */}
+    {hotSlot && createPortal(<HotNow card news={hotNews} coins={coins} onSelectCoin={onSelectCoin} openLink={openLink} />, hotSlot)}
     {/* Under the carousel: position dots (auto-play on) · Auto-play switch. */}
     <div className={`mkst-ctrl${isPhone ? " mkst-ctrl--phone" : ""}`}>
       {auto && dot.n > 1 ? (

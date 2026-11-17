@@ -780,10 +780,6 @@ export function GlobalMarkets({ onSelectCoin, onOpenAuth, onTradeCoin }: Props =
           liquidations aren't available to us, so honest stand-ins fill
           those slots). Phones keep the .gm-hero below. ─────────────────── */}
       {isHeroDesktop && (() => {
-        const ago = (ts: number) => {
-          const m = Math.max(1, Math.round((Date.now() - ts) / 60000));
-          return m < 60 ? t("globalMarkets.ago.m", { n: m }) : m < 1440 ? t("globalMarkets.ago.h", { n: Math.round(m / 60) }) : t("globalMarkets.ago.d", { n: Math.round(m / 1440) });
-        };
         const days = liqData.slice(-30);
         const upDays = days.filter((d) => d.ret >= 0).length;
         const downDays = days.length - upDays;
@@ -792,7 +788,6 @@ export function GlobalMarkets({ onSelectCoin, onOpenAuth, onTradeCoin }: Props =
         const trendRows = trending.slice(trendPage * 5, trendPage * 5 + 5);
         const askAI = (prompt: string) => window.dispatchEvent(new CustomEvent("open-trading-agent-with-prompt", { detail: { prompt } }));
         const openLink = (url?: string) => { if (url) window.open(url, "_blank", "noopener,noreferrer"); };
-        const SRC_COLORS: Record<string, string> = { CoinTelegraph: "#f5b700", CoinDesk: "#1a56db", Decrypt: "#111827" };
         const hero = (
           <div className="gmh-block">
             <div
@@ -897,23 +892,10 @@ export function GlobalMarkets({ onSelectCoin, onOpenAuth, onTradeCoin }: Props =
                 </div>
               </section>
 
-              {/* Community → latest crypto headlines */}
-              <section className="gmh-card">
-                <div className="gmh-head">{t("globalMarkets.community")} <span className="gmh-chev">›</span></div>
-                <div className="gmh-posts">
-                  {news.length === 0 && [0, 1].map((i) => <span key={i} className="gm-skel gmh-post-skel" />)}
-                  {news.slice(0, 2).map((n) => (
-                    <button key={n.url} type="button" className="gmh-post" onClick={() => openLink(n.url)}>
-                      <span className="gmh-post-head">
-                        <span className="gmh-post-avatar" style={{ background: SRC_COLORS[n.source] ?? "#6366f1" }}>{n.source.slice(0, 1)}</span>
-                        <strong>{n.source}</strong>
-                        <span className="gmh-post-time">· {ago(n.pubDate)}</span>
-                      </span>
-                      <span className="gmh-post-text">{n.title}</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
+              {/* Hot now (replaced Community) — MarketStories renders its live
+                  feed into this card through a portal. */}
+              <section className="gmh-card gmh-card--hot" id="gmh-hot-slot" />
+
             </div>
 
             {/* Phones: which card is showing. */}

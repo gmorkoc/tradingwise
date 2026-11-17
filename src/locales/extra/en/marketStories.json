@@ -34,6 +34,7 @@
       "outM": "released {{n}}m ago",
       "outH": "released {{n}}h ago",
       "forecast": "Forecast {{v}}",
+      "tape": "Live prices",
       "empty": "Watching the market…"
     }
   }

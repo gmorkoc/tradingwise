@@ -34,6 +34,7 @@
       "outM": "pubblicato {{n}} min fa",
       "outH": "pubblicato {{n}} h fa",
       "forecast": "Previsione {{v}}",
+      "tape": "Prezzi in tempo reale",
       "empty": "Osservando il mercato…"
     }
   }

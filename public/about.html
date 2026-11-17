@@ -364,6 +364,65 @@
   .hl.h3 { background: radial-gradient(600px 300px at 60% 100%, rgba(41,151,255,.5), transparent 70%), var(--panel); }
   .hl.h4 { background: radial-gradient(600px 300px at 50% 100%, rgba(74,222,128,.4), transparent 70%), var(--panel); }
   .hl.h5 { background: radial-gradient(600px 300px at 40% 100%, rgba(191,90,242,.45), transparent 70%), var(--panel); }
+  /* "Flood": one card after another takes its screenshot's own background
+     colour. The colour wells up from the screenshot and spreads across the
+     card like water (a circle growing from the image, a softer wave front
+     just ahead of it). Layout never changes. ProVision, paper trading and
+     Agent ready are dark shots in both themes → dark fill + light text;
+     Heatmap and Markets follow the theme. */
+  /* Fill = the screenshot's own background colour; the copy then takes the
+     card's title colour (--on), its second half a softer shade (--on-2). */
+  /* Each card floods to its screenshot's background colour. Heatmap and
+     Markets have light screenshots in light theme → a glossy white fill
+     (soft top reflection + a diagonal sheen) instead of flat white. */
+  .hl { --fill: #000; }
+  .hl.h5 { --fill: #050a11; }
+  .hl.h2, .hl.h3 { --fill: var(--black); }
+  /* Apple-style glass: a translucent frosted layer — the card's own colour
+     glow shows through it, blurred and saturated — with bright specular
+     edges and a soft inner glow. */
+  :root[data-theme="light"] .hl.h2, :root[data-theme="light"] .hl.h3 {
+    --fill:
+      linear-gradient(160deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,.35) 38%, rgba(255,255,255,.18) 62%, rgba(255,255,255,.5) 100%);
+  }
+  :root[data-theme="light"] .hl.h2::after, :root[data-theme="light"] .hl.h3::after {
+    -webkit-backdrop-filter: blur(40px) saturate(1.9);
+    backdrop-filter: blur(40px) saturate(1.9);
+  }
+  :root[data-theme="light"] .hl.h2.hl--filled, :root[data-theme="light"] .hl.h3.hl--filled {
+    box-shadow:
+      inset 0 1.5px 0 rgba(255,255,255,.95),
+      inset 0 -1px 0 rgba(255,255,255,.55),
+      inset 1px 0 0 rgba(255,255,255,.6),
+      inset -1px 0 0 rgba(255,255,255,.6),
+      inset 0 0 0 1px rgba(15,23,42,.05),
+      inset 0 0 60px rgba(255,255,255,.45);
+    transition: box-shadow .8s ease .6s;
+  }
+  .hl.h1 { --on: #6d7cff; --on-2: rgba(109,124,255,.72); }
+  .hl.h2 { --on: #ff6a2b; --on-2: rgba(255,106,43,.75); }
+  .hl.h3 { --on: #2997ff; --on-2: rgba(41,151,255,.75); }
+  .hl.h4 { --on: #4ade80; --on-2: rgba(74,222,128,.72); }
+  .hl.h5 { --on: #c4b5fd; --on-2: rgba(196,181,253,.72); }
+  .hl > * { position: relative; z-index: 1; }
+  /* Contagious: each card catches the colour from the card before it — the
+     flood enters at the edge touching its neighbour and sweeps across. */
+  .hl::before, .hl::after {
+    content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: var(--fill);
+    clip-path: circle(0% at -4% 62%);
+  }
+  .hl::before { opacity: .45; }
+  .hl--filled::before { clip-path: circle(170% at -4% 62%); transition: clip-path 1.5s cubic-bezier(.45,.05,.25,1); }
+  .hl--filled::after { clip-path: circle(170% at -4% 62%); transition: clip-path 1.9s cubic-bezier(.55,.05,.3,1) .12s; }
+  .hl p, .hl p span, .hl .big-num { transition: color .8s ease .5s; }
+  .hl--filled { --white: var(--on); --grey-2: var(--on-2); }
+  /* Seamless: the screenshot loses its frame once the card matches it. */
+  .hl-track .hl .hl-img { transition: box-shadow .8s ease .6s, border-color .8s ease .6s; }
+  .hl-track .hl--filled .hl-img { box-shadow: 0 0 0 transparent; border-color: transparent; }
+  .hl--now::before, .hl--now::after { clip-path: circle(170% at -4% 62%); transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .hl--filled::before, .hl--filled::after, .hl p, .hl p span, .hl .big-num { transition: none; }
+  }
   .hl .big-num { position: absolute; right: 30px; bottom: 26px; font-size: clamp(4rem, 12vw, 9rem); font-weight: 800; letter-spacing: -0.05em; line-height: 1; }
   .hl-dots { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
   .hl-dots button { width: 9px; height: 9px; border-radius: 50%; border: 0; background: #4a4a52; padding: 0; cursor: pointer; }
@@ -510,6 +569,14 @@
     .coins { grid-template-columns: repeat(2, minmax(0,1fr)); }
     .plans, .light .facts { grid-template-columns: repeat(2, minmax(0,1fr)); }
   }
+  /* Phones: every section reads left-aligned (no centred blocks). */
+  @media (max-width: 700px) {
+    .hero, .center, .final, .head-s.center { text-align: left; }
+    .hero .copy, .center .copy { margin-left: 0; margin-right: 0; }
+    .btns, .hero .btns { justify-content: flex-start; }
+    .disclaimer { margin-left: 0; margin-right: 0; }
+    .final { background: radial-gradient(500px 300px at 20% 100%, rgba(79,70,229,.45), transparent 70%); }
+  }
   @media (max-width: 520px) {
     .bento, .plans { grid-template-columns: 1fr; }
     .tile.s2, .tile.s3, .tile.s4 { grid-column: auto; }
@@ -610,11 +677,11 @@
       <article class="hl h2"><p>See where leveraged traders get liquidated <span>before price gets there.</span></p><div class="big-num grad-warm" aria-hidden="true">Heatmap</div>
         <img class="hl-img th-dark" src="/about/heatmap-dark.webp" srcset="/about/heatmap-dark.webp 1440w, /about/heatmap-dark@2x.webp 2880w" sizes="(max-width: 900px) 78vw, 760px" width="1440" height="900" loading="lazy" decoding="async" alt="BTCUSDT liquidation heatmap over 3 months with bright bands at heavily leveraged price levels" />
         <img class="hl-img th-light" src="/about/heatmap-light.webp" srcset="/about/heatmap-light.webp 1440w, /about/heatmap-light@2x.webp 2880w" sizes="(max-width: 900px) 78vw, 760px" width="1440" height="900" loading="lazy" decoding="async" alt="BTCUSDT liquidation heatmap over 3 months, light theme" /></article>
+      <article class="hl h4"><p>Practise with $100,000 in paper cash <span>at real market prices.</span></p><div class="big-num" style="color:var(--mint)" aria-hidden="true">$100k</div>
+        <img class="hl-img" src="/about/paper-trading.webp" srcset="/about/paper-trading.webp 1000w, /about/paper-trading@2x.webp 2000w" sizes="(max-width: 900px) 78vw, 760px" width="1000" height="700" loading="lazy" decoding="async" alt="Paper trading order panel next to a Bitcoin chart: futures, long and short, 2x leverage, take-profit and stop-loss" /></article>
       <article class="hl h3"><p>Live markets, news and sentiment <span>on one home screen.</span></p><div class="big-num" style="color:var(--sky)" aria-hidden="true">Markets</div>
         <img class="hl-img th-dark" src="/about/markets-dark.webp" srcset="/about/markets-dark.webp 1440w, /about/markets-dark@2x.webp 2880w" sizes="(max-width: 900px) 78vw, 760px" width="1440" height="900" loading="lazy" decoding="async" alt="coinhintz Markets home page with the Hot now news feed, prediction odds chart and market status cards" />
         <img class="hl-img th-light" src="/about/markets-light.webp" srcset="/about/markets-light.webp 1440w, /about/markets-light@2x.webp 2880w" sizes="(max-width: 900px) 78vw, 760px" width="1440" height="900" loading="lazy" decoding="async" alt="coinhintz Markets home page in light mode with top gainers and losers, news and market status cards" /></article>
-      <article class="hl h4"><p>Practise with $100,000 in paper cash <span>at real market prices.</span></p><div class="big-num" style="color:var(--mint)" aria-hidden="true">$100k</div>
-        <img class="hl-img" src="/about/paper-trading.webp" srcset="/about/paper-trading.webp 1000w, /about/paper-trading@2x.webp 2000w" sizes="(max-width: 900px) 78vw, 760px" width="1000" height="700" loading="lazy" decoding="async" alt="Paper trading order panel next to a Bitcoin chart: futures, long and short, 2x leverage, take-profit and stop-loss" /></article>
       <article class="hl h5"><p>Ask anything about any coin. <span>Agent ready answers with live data.</span></p><div class="big-num" style="color:#c4b5fd" aria-hidden="true">Ask.</div>
         <img class="hl-img" src="/about/agent-ready.webp" srcset="/about/agent-ready.webp 813w, /about/agent-ready@2x.webp 1626w" sizes="(max-width: 900px) 78vw, 760px" width="813" height="871" loading="lazy" decoding="async" alt="Agent ready AI trading assistant chat with portfolio cash, coin shortcuts and market headlines" /></article>
     </div>
@@ -913,6 +980,38 @@
       [].forEach.call(dots.children, function (b, i) { b.classList.toggle("on", i === best); b.setAttribute("aria-selected", i === best); });
     }
     track.addEventListener("scroll", syncDots, { passive: true }); syncDots();
+
+    // Contagious fill: the first card starts filled with its screenshot's
+    // colour; once the highlights are on screen, every 2s the next card
+    // catches it.
+    slides[0] && slides[0].classList.add("hl--filled", "hl--now");
+    // The row slides along with it, keeping the card that passes the colour
+    // on and the one catching it in view — until the visitor scrolls the
+    // row themselves.
+    var userMoved = false;
+    ["pointerdown", "wheel", "touchstart", "keydown"].forEach(function (ev) {
+      track.addEventListener(ev, function () { userMoved = true; }, { passive: true });
+    });
+    dots.addEventListener("click", function () { userMoved = true; });
+    var spread = function () {
+      var k = 1;
+      if (reduce) { slides.forEach(function (s) { s.classList.add("hl--filled"); }); return; }
+      var id = setInterval(function () {
+        if (k >= slides.length) { clearInterval(id); return; }
+        var next = slides[k], prev = slides[k - 1];
+        if (!userMoved && next.offsetLeft + next.offsetWidth > track.scrollLeft + track.clientWidth) {
+          track.scrollTo({ left: prev.offsetLeft - slides[0].offsetLeft, behavior: "smooth" });
+          setTimeout(function () { next.classList.add("hl--filled"); }, 450);
+        } else next.classList.add("hl--filled");
+        k++;
+      }, 2000);
+    };
+    if ("IntersectionObserver" in window) {
+      var hlIo = new IntersectionObserver(function (es) {
+        if (es.some(function (e) { return e.isIntersecting; })) { hlIo.disconnect(); spread(); }
+      }, { threshold: 0.35 });
+      hlIo.observe(track);
+    } else spread();
   }
 
   // Reveal + one-shot triggers.
