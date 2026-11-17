@@ -503,6 +503,9 @@
       box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), inset 0 1.5px 1px rgba(255,255,255,.45), 0 0 0 1px rgba(0,0,0,.6), 0 60px 120px rgba(0,0,0,.45), 0 0 90px rgba(99,102,241,.3); }
     .ag-stage .ag-float .agent-phone { background: linear-gradient(145deg, #5b5f6b 0%, #1a1b21 18%, #0b0b0f 45%, #24262e 75%, #6b6f7b 100%); }
     .ag-stage .ag-aurora { opacity: var(--sp, 1); }
+    /* Light theme: no drop shadow, floor shadow or glow under the device. */
+    :root[data-theme="light"] .ag-stage .ag-float .agent-phone::after { box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), inset 0 1.5px 1px rgba(255,255,255,.45), 0 0 0 1px rgba(0,0,0,.25); }
+    :root[data-theme="light"] .ag-stage .ag-floor, :root[data-theme="light"] .ag-stage .ag-float::before { display: none; }
     .ag-stage .ag-floor { opacity: var(--p, 1); }
     /* p = 0: a full-bleed screen filling the stage (no frame, square);
        the bezel and rounded corners grow in as it becomes the phone. */
