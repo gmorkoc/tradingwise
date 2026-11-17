@@ -497,7 +497,8 @@
        colour (no visible edge); it fades back to the page colour as the
        device shrinks into the phone. The device's shadow/glow fade in too. */
     .ag-stage.ag-stage { background: color-mix(in srgb, #05080d calc((1 - var(--sp, 1)) * 100%), var(--black)); }
-    :root[data-theme="light"] .ag-stage.ag-stage { background: color-mix(in srgb, #05080d calc((1 - var(--sp, 1)) * 100%), #f7f7fb); }
+    /* Light theme: everything stays light (blend with the light screen). */
+    :root[data-theme="light"] .ag-stage.ag-stage { background: #f7f7fb; }
     .ag-stage .ag-float .agent-phone { box-shadow: none !important; }
     .ag-stage .ag-float .agent-phone::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: var(--p, 1);
       box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), inset 0 1.5px 1px rgba(255,255,255,.45), 0 0 0 1px rgba(0,0,0,.6), 0 60px 120px rgba(0,0,0,.45), 0 0 90px rgba(99,102,241,.3); }
@@ -529,8 +530,6 @@
     .ag-stage .ag-bottom .ag-lead { margin: 8px auto 0; }
     /* Light theme: the stage starts dark, so the title starts light and
        returns to dark text as the stage goes back to light. */
-    :root[data-theme="light"] .ag-stage .ag-bottom .ag-head { color: color-mix(in srgb, #f5f5f7 calc((1 - var(--sp, 1)) * 100%), #1d1d1f); }
-    :root[data-theme="light"] .ag-stage .ag-bottom .ag-lead { color: color-mix(in srgb, #a1a1a6 calc((1 - var(--sp, 1)) * 100%), #6e6e73); }
   }
   @media (min-width: 901px) {
     .ag-stage { height: calc(100svh - 52px); min-height: 640px; padding: 28px 0 32px; margin-top: 0; background: var(--black); box-sizing: border-box; }
@@ -835,6 +834,23 @@
   .ar-news b { font-weight: 500; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .ar-news small { display: block; color: #5b6477; font-size: 7.5px; margin-top: -1px; }
   .ar-note { position: relative; margin: 14px 0 0; font-size: 0.78rem; color: var(--grey); text-align: center; }
+  /* Light theme: the demo screen uses the app's light look. */
+  :root[data-theme="light"] .ar, :root[data-theme="light"] .ar-wrap { background: #ffffff; color: #1d1d1f; }
+  :root[data-theme="light"] .ar-top, :root[data-theme="light"] .ar-cash { border-bottom-color: #ececf1; }
+  :root[data-theme="light"] .ar-menu, :root[data-theme="light"] .ar-cash, :root[data-theme="light"] .ar-hint, :root[data-theme="light"] .ar-card-foot { color: #6e6e73; }
+  :root[data-theme="light"] .ar-cash b, :root[data-theme="light"] .ar-msg--bot b, :root[data-theme="light"] .ar-hl { color: #1d1d1f; }
+  :root[data-theme="light"] .ar-x { background: #f0f0f5; color: #6e6e73; }
+  :root[data-theme="light"] .ar-msg--bot { background: #f2f3f7; border-color: #e6e7ee; color: #1d1d1f; }
+  :root[data-theme="light"] .ar-dots i { background: #9a9aab; }
+  :root[data-theme="light"] .ar-card { background: #fafafd; border-color: #e6e7ee; }
+  :root[data-theme="light"] .ar-input { background: #f4f5f9; border-color: #e6e7ee; }
+  :root[data-theme="light"] .ar-field { color: #1d1d1f; }
+  :root[data-theme="light"] .ar-ph, :root[data-theme="light"] .ar-tabs span, :root[data-theme="light"] .ar-news small { color: #9a9aab; }
+  :root[data-theme="light"] .ar-mic { border-color: #9a9aab; }
+  :root[data-theme="light"] .ar-coins span { background: #f4f5f9; border-color: #e6e7ee; color: #1d1d1f; }
+  :root[data-theme="light"] .ar-coins span.tap { background: #e8eeff; border-color: #3b82f6; }
+  :root[data-theme="light"] .ar-news span { color: #3a3a40; }
+  :root[data-theme="light"] .ar-news i { background: #ececf1; }
   @keyframes ar-in { from { opacity: 0; transform: translateY(8px) scale(.97); } }
   @keyframes ar-dot { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-2px); } }
   @keyframes ar-draw { to { stroke-dashoffset: 0; } }
