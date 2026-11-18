@@ -214,7 +214,6 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   return (
     <div className="fn">
       <div className="fn-stripwrap">
-      <span className="fn-strip-lbl"><i className="fn-live" aria-hidden="true" />{t("financeNews.cryptoMarkets")}</span>
       <div className="fn-strip" ref={stripRef}>
         {glob && (
           <div className="fn-q fn-q--glob">
