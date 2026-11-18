@@ -1,5 +1,6 @@
 {
   "redirects": [
+    { "source": "/", "has": [{ "type": "host", "value": "news.coinhintz.io" }], "destination": "https://www.coinhintz.io/news", "permanent": false },
     { "source": "/:path*", "has": [{ "type": "host", "value": "news.coinhintz.io" }], "destination": "https://www.coinhintz.io/news", "permanent": false },
     { "source": "/about.html", "destination": "/about", "permanent": true }
   ],

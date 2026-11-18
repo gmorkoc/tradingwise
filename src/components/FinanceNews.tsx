@@ -153,7 +153,7 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   // lead (newest first). The top story leaves, the next joins at the bottom;
   // after the oldest it starts over from the newest, so times always read in
   // order.
-  const HOT_SHOW = 3;
+  const HOT_SHOW = 4;
   const hotPool = rest.slice(0, 24);
   const hotSpan = Math.max(1, hotPool.length - HOT_SHOW + 1);
   const hotAt = hotStep % hotSpan;
@@ -229,6 +229,37 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
     );
   };
 
+  // Hot now: rotating timeline — every few seconds the next of the newest
+  // stories slides in at the top; pauses on hover. Sits beside the hero
+  // headline (or under the headline when the lead has no photo).
+  const hotFeed = (
+    <div className="fn-hot">
+      <div className="fn-hot-head">
+        <i className="fn-hot-pulse" aria-hidden="true" /><b>{t("financeNews.hotNow")}</b><span className="fn-hot-live">LIVE</span>
+        {hotPool.length > HOT_SHOW && (
+          <span className="fn-hot-count">
+            {hotAt + 1}–{Math.min(hotAt + HOT_SHOW, hotPool.length)} / {hotPool.length}
+            {/* Small ring filling up to the next rotation (holds while paused). */}
+            <svg key={hotStep} className={`fn-hot-ring${hotPaused ? " paused" : ""}`} viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="8" cy="8" r="6" className="bg" /><circle cx="8" cy="8" r="6" className="fg" />
+            </svg>
+          </span>
+        )}
+      </div>
+      <ol className="fn-tl" onMouseEnter={() => setHotPaused(true)} onMouseLeave={() => setHotPaused(false)}>
+        {hotVisible.map((s, i, a) => (
+          <li key={s.url} className={`fn-tl-item${i === a.length - 1 ? " fn-tl-item--last" : ""}${hotStep > 0 && (hotAt === 0 || i === a.length - 1) ? " fn-tl-item--new" : ""}${i === 0 ? " fn-tl-item--hot" : ""}`}>
+            <i className="fn-tl-dot" aria-hidden="true" />
+            <a className="fn-tl-link" href={s.url} onClick={(e) => { e.preventDefault(); openUrl(s.url); }}>
+              <span className="fn-tl-time"><em className="fn-tl-new">{t("financeNews.newTag")}</em>{ago(s.time)} · {s.source}</span>
+              <span className="fn-tl-title">{s.title}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+
   return (
     <div className="fn">
       <div className="fn-stripwrap">
@@ -261,46 +292,33 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
       </div>
 
       <div className="fn-body">
+        {/* Hero across the full page width: the headline sits on the photo
+            (dark fade behind it). */}
+        {lead?.image && (
+          <div className="fn-hero">
+            <a href={lead.url} onClick={(e) => { e.preventDefault(); openUrl(lead.url); }} tabIndex={-1} aria-hidden="true"><Img s={lead} cls="fn-leadimg" /></a>
+            <div className="fn-hero-txt">
+              <a className="fn-lead-link" href={lead.url} onClick={(e) => { e.preventDefault(); openUrl(lead.url); }}><h1>{lead.title}</h1></a>
+              <Meta s={lead} />
+            </div>
+            {/* Hot now on the side of the headline, in a frosted panel. */}
+            <div className="fn-hero-side">{hotFeed}</div>
+          </div>
+        )}
         <div className="fn-main">
           <div className="fn-leadwrap">
             {failed && !lead ? (
               <div className="fn-fail"><p>{t("financeNews.loadFailed")}</p><button type="button" onClick={() => setTick((n) => n + 1)}>{t("financeNews.retry")}</button></div>
             ) : !lead ? <div className="fn-lead fn-skel fn-skel--lead" /> : (
-              <div className={`fn-lead${lead.image ? "" : " fn-lead--text"}`}>
-                {lead.image && <a href={lead.url} onClick={(e) => { e.preventDefault(); openUrl(lead.url); }} tabIndex={-1} aria-hidden="true"><Img s={lead} cls="fn-leadimg" /></a>}
+              lead.image ? null : (
+              <div className="fn-lead fn-lead--text">
                 <div className="fn-leadtxt">
                   <a className="fn-lead-link" href={lead.url} onClick={(e) => { e.preventDefault(); openUrl(lead.url); }}><h1>{lead.title}</h1></a>
                   <Meta s={lead} />
-                  {/* Hot now: Yahoo-style — two short rotating bullets under the
-                      headline, beside the photo. Every few seconds the next of the
-                      newest stories slides in; pauses on hover. */}
-                  <div className="fn-hot">
-                  <div className="fn-hot-head">
-                    <i className="fn-hot-pulse" aria-hidden="true" /><b>{t("financeNews.hotNow")}</b><span className="fn-hot-live">LIVE</span>
-                    {hotPool.length > HOT_SHOW && (
-                      <span className="fn-hot-count">
-                        {hotAt + 1}–{Math.min(hotAt + HOT_SHOW, hotPool.length)} / {hotPool.length}
-                        {/* Small ring filling up to the next rotation (holds while paused). */}
-                        <svg key={hotStep} className={`fn-hot-ring${hotPaused ? " paused" : ""}`} viewBox="0 0 16 16" aria-hidden="true">
-                          <circle cx="8" cy="8" r="6" className="bg" /><circle cx="8" cy="8" r="6" className="fg" />
-                        </svg>
-                      </span>
-                    )}
-                  </div>
-                  <ol className="fn-tl" onMouseEnter={() => setHotPaused(true)} onMouseLeave={() => setHotPaused(false)}>
-                    {hotVisible.map((s, i, a) => (
-                      <li key={s.url} className={`fn-tl-item${i === a.length - 1 ? " fn-tl-item--last" : ""}${hotStep > 0 && (hotAt === 0 || i === a.length - 1) ? " fn-tl-item--new" : ""}${i === 0 ? " fn-tl-item--hot" : ""}`}>
-                        <i className="fn-tl-dot" aria-hidden="true" />
-                        <a className="fn-tl-link" href={s.url} onClick={(e) => { e.preventDefault(); openUrl(s.url); }}>
-                          <span className="fn-tl-time"><em className="fn-tl-new">{t("financeNews.newTag")}</em>{ago(s.time)} · {s.source}</span>
-                          <span className="fn-tl-title">{s.title}</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ol>
-                  </div>
+                  {hotFeed}
                 </div>
               </div>
+              )
             )}
             <div className="fn-cols">
               <Column title={t("financeNews.topStories")} items={topCol} />
