@@ -2,7 +2,9 @@ import { useState, useEffect, useRef, useCallback, type CSSProperties } from "re
 import ReactDOM from "react-dom";
 import { Capacitor } from "@capacitor/core";
 import { useTranslation } from "react-i18next";
+import { Browser } from "@capacitor/browser";
 import { COINS, CoinSymbol } from "../services/coinglass";
+import { fetchBrief, type BriefItem } from "./DailyBrief";
 import "../styles/GlobalSearch.css";
 
 /* ── Types ─────────────────────────────────────────────────────────────────── */
@@ -14,16 +16,26 @@ import "../styles/GlobalSearch.css";
 export type SectionId =
   | "chart" | "candleai" | "heatmap" | "onchain" | "positions" | "htf"
   | "orderflow" | "signals" | "fundingbot" | "riskcalc" | "markets"
-  | "marketheatmap" | "altanalysis" | "options" | "correlation" | "strategyalerts";
+  | "marketheatmap" | "altanalysis" | "options" | "correlation" | "strategyalerts" | "news";
 
 interface SearchResult {
   id: string;
-  type: "coin" | "section";
+  type: "coin" | "section" | "news";
   primary: string;
   secondary: string;
   icon: string;
   action: () => void;
+  thumb?: string;
 }
+
+const timeAgo = (ms: number) => {
+  const m = Math.max(1, Math.round((Date.now() - ms) / 60000));
+  return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`;
+};
+const openArticle = (url: string) => {
+  if (Capacitor.isNativePlatform()) Browser.open({ url }).catch(() => {});
+  else window.open(url, "_blank", "noopener,noreferrer");
+};
 
 const COIN_ICONS: Record<string, string> = {
   BTC: "₿", ETH: "Ξ", XRP: "◈", SOL: "◎", BNB: "⬡", SUI: "⬟",
@@ -58,6 +70,8 @@ const SECTIONS: { id: SectionId; label: string; desc: string; icon: string; keyw
     keywords: ["position size", "risk calculator", "position sizing", "stop loss calculator", "lot size", "risk management", "trade size"] },
   { id: "markets", label: "Markets", desc: "Market cap, dominance, top coins overview", icon: "🌐",
     keywords: ["global markets", "market overview", "market cap", "dominance", "top coins", "volume leaders", "sector performance"] },
+  { id: "news", label: "News", desc: "Markets, crypto and tech headlines from Yahoo Finance", icon: "📰",
+    keywords: ["headlines", "yahoo finance", "stock news", "market news", "economy", "tech news", "nvidia", "earnings"] },
   { id: "marketheatmap", label: "Market Heatmap", desc: "Top coins by market cap, sized by cap, colored by 24h change", icon: "▦",
     keywords: ["treemap", "coin map", "market cap map", "visual market overview", "coinmarketcap heatmap"] },
   { id: "altanalysis", label: "Alt Analysis", desc: "AI-powered analysis for alternative cryptocurrencies", icon: "◈",
@@ -125,6 +139,16 @@ export function GlobalSearch({ open, onClose, onCoinSelect, onSectionSelect, var
   const listRef   = useRef<HTMLUListElement>(null);
   const dockedRef = useRef<HTMLDivElement>(null);
 
+  // Latest headlines (the same cached feed the Markets page uses), loaded
+  // when the search opens so typing can match them.
+  const [news, setNews] = useState<BriefItem[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    fetchBrief().then((n) => { if (alive) setNews(n); }).catch(() => {});
+    return () => { alive = false; };
+  }, [open]);
+
   /* Reset on open */
   useEffect(() => {
     if (open) {
@@ -177,6 +201,22 @@ export function GlobalSearch({ open, onClose, onCoinSelect, onSectionSelect, var
         });
       }
     });
+
+    /* Headline matches: every query word in the title or source, newest
+       first, up to 8. */
+    news
+      .filter(n => { const h = `${n.title} ${n.source}`.toLowerCase(); return qWords.every(w => h.includes(w)); })
+      .sort((a, b) => b.pubDate - a.pubDate)
+      .slice(0, 8)
+      .forEach(n => results.push({
+        id:        `news-${n.url}`,
+        type:      "news",
+        primary:   n.title,
+        secondary: `${n.source} · ${timeAgo(n.pubDate)}`,
+        icon:      "📰",
+        thumb:     n.thumbnail || undefined,
+        action:    () => { openArticle(n.url); onClose(); },
+      }));
 
     const agentHaystack = `${AGENT_READY.label} ${AGENT_READY.desc} ${secDesc("agentReady", AGENT_READY.desc)} ${AGENT_READY.keywords.join(" ")}`.toLowerCase();
     if (qWords.every(w => agentHaystack.includes(w))) {
@@ -234,6 +274,7 @@ export function GlobalSearch({ open, onClose, onCoinSelect, onSectionSelect, var
 
   const coinResults    = results.filter(r => r.type === "coin");
   const sectionResults = results.filter(r => r.type === "section");
+  const newsResults    = results.filter(r => r.type === "news");
   const docked = variant === "docked";
 
   // Direct one-tap access to the agent, same spot/idea as YouTube's own
@@ -356,6 +397,30 @@ export function GlobalSearch({ open, onClose, onCoinSelect, onSectionSelect, var
                   <span className="gs-item-icon gs-item-icon--coin">{r.icon}</span>
                   <span className="gs-item-body">
                     <span className="gs-item-primary">{r.primary}</span>
+                    <span className="gs-item-secondary">{r.secondary}</span>
+                  </span>
+                </li>
+              );
+            })}
+          </>
+        )}
+
+        {newsResults.length > 0 && (
+          <>
+            <li className="gs-group-label">{t("globalSearch.headlines")}</li>
+            {newsResults.map(r => {
+              const idx = results.indexOf(r);
+              return (
+                <li key={r.id}
+                  className={`gs-item gs-item--news${idx === clampedIdx ? " gs-item--active" : ""}`}
+                  onMouseEnter={() => setActiveIdx(idx)}
+                  onClick={r.action}
+                >
+                  {r.thumb
+                    ? <img className="gs-item-thumb" src={r.thumb} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }} />
+                    : <span className="gs-item-icon">{r.icon}</span>}
+                  <span className="gs-item-body">
+                    <span className="gs-item-primary gs-item-primary--wrap">{r.primary}</span>
                     <span className="gs-item-secondary">{r.secondary}</span>
                   </span>
                 </li>

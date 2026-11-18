@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "NODE_OPTIONS=--max-http-header-size=81920 vite",
     "build": "node scripts/generate-sitemap.mjs && tsc && vite build",
     "sitemap": "node scripts/generate-sitemap.mjs",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",

@@ -1,0 +1,14 @@
+{
+  "nav": { "news": "Notizie" },
+  "sectionBanner": { "news": { "title": "Notizie", "desc": "Notizie su mercati, cripto e tecnologia da Yahoo Finance.", "tags": ["Mercati", "Cripto", "Tecnologia e IA"] } },
+  "financeNews": {
+    "topStories": "In primo piano", "economy": "Mercati ed economia", "tech": "Tecnologia e IA", "crypto": "Cripto",
+    "lookup": "Cerca moneta", "lookupPh": "Cerca una moneta…", "trending": "Monete di tendenza", "recent": "Viste di recente",
+    "gainers": "Maggiori rialzi", "portfolio": "Portafoglio demo", "signInPortfolio": "Accedi per vedere il tuo portafoglio demo",
+    "signIn": "Accedi", "cash": "Liquidità", "positions": "Posizioni aperte", "openPaper": "Apri il trading demo",
+    "via": "Notizie da Yahoo Finance", "loadFailed": "Impossibile caricare le notizie. Riprova tra un minuto.",
+    "retry": "Riprova", "noRecent": "Le monete che apri appariranno qui.",
+    "ago": { "m": "{{n}} min fa", "h": "{{n}} h fa", "d": "{{n}} g fa" },
+    "mcap": "Capitalizzazione", "btcDom": "Dominanza BTC", "cryptoMarkets": "Mercati cripto", "prev": "Precedente", "next": "Successivo"
+  }
+}

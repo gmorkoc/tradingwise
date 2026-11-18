@@ -1,0 +1,49 @@
+{
+  "marketCards": {
+    "customize": "Personalizza",
+    "pickTitle": "Personalizza le tue schede",
+    "pickSub": "Scegli fino a {{max}} schede. Trascinale o usa le frecce per cambiare l'ordine.",
+    "selected": "Sullo schermo",
+    "available": "Altre schede",
+    "add": "Aggiungi",
+    "remove": "Rimuovi",
+    "moveUp": "Sposta su",
+    "moveDown": "Sposta giù",
+    "full": "Trascina una scheda su una sullo schermo per sostituirla.",
+    "reset": "Ripristina",
+    "done": "Fatto",
+    "signInSync": "Accedi per sincronizzare le schede su tutti i dispositivi.",
+    "names": {
+      "status": "Stato del mercato", "trending": "Di tendenza", "derivs": "Derivati", "hot": "Adesso",
+      "movers": "Maggiori movimenti", "etf": "Flussi ETF", "whales": "Avvisi balene", "volatility": "Volatilità",
+      "macro": "Calendario macro", "funding": "Tassi di finanziamento", "longshort": "Rapporto long/short",
+      "taker": "Acquisti/vendite taker", "trades": "Grandi operazioni", "watchlist": "Watchlist",
+      "portfolio": "Portafoglio demo", "alerts": "Avvisi di prezzo"
+    },
+    "desc": {
+      "status": "Paura e avidità, capitalizzazione, volume, dominanza", "trending": "Le monete più cercate ora",
+      "derivs": "Movimenti giornalieri di BTC e open interest", "hot": "Ultim'ora e movimenti improvvisi",
+      "movers": "Maggiori rialzi e ribassi in 24 h", "etf": "Flussi netti giornalieri degli ETF su Bitcoin",
+      "whales": "Grandi trasferimenti di BTC in tempo reale", "volatility": "Volatilità implicita di BTC ed ETH (DVOL)",
+      "macro": "Pubblicazioni ad alto impatto della settimana", "funding": "Finanziamento di BTC ed ETH per exchange",
+      "longshort": "Come sono posizionati i trader di BTC", "taker": "Acquirenti contro venditori aggressivi",
+      "trades": "Grandi ordini futures su BTC", "watchlist": "Le tue monete preferite, in tempo reale",
+      "portfolio": "Il tuo conto demo da 100.000 $", "alerts": "I tuoi avvisi di prezzo attivi"
+    },
+    "gainers": "Rialzi", "losers": "Ribassi",
+    "netFlow": "Flusso netto", "lastDays": "Ultimi {{n}} giorni", "aum": "Patrimonio totale",
+    "noWhales": "In attesa di trasferimenti oltre 25 BTC…", "unknown": "Sconosciuto",
+    "implied": "Volatilità implicita (annualizzata)", "calm": "Calma", "normal": "Normale", "elevated": "Elevata",
+    "noMacro": "Nessuna pubblicazione ad alto impatto rimasta questa settimana", "in": "tra {{t}}", "out": "{{t}} fa",
+    "fundingNote": "Tasso 8 h · positivo = i long pagano gli short",
+    "longs": "Long", "shorts": "Short", "ratio": "Rapporto",
+    "buyers": "Acquirenti", "sellers": "Venditori", "takerNote": "Ultime 4 h, per exchange",
+    "noTrades": "Nessuna operazione oltre 100.000 $ negli ultimi minuti",
+    "buy": "Acquisto", "sell": "Vendita",
+    "emptyWatch": "Aggiungi le monete ai preferiti nella tabella dei mercati per vederle qui",
+    "signInPortfolio": "Accedi per vedere il tuo portafoglio demo",
+    "cash": "Liquidità", "positions": "Posizioni aperte", "openPaper": "Apri il trading demo",
+    "noAlerts": "Nessun avviso di prezzo attivo", "away": "a {{pct}}%", "above": "sopra", "below": "sotto",
+    "unavailable": "Dati non disponibili al momento"
+  }
+}

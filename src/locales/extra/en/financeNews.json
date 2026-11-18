@@ -1,0 +1,14 @@
+{
+  "nav": { "news": "News" },
+  "sectionBanner": { "news": { "title": "News", "desc": "Markets, crypto and tech headlines from Yahoo Finance.", "tags": ["Markets", "Crypto", "Tech & AI"] } },
+  "financeNews": {
+    "topStories": "Top Stories", "economy": "Markets & Economy", "tech": "Tech & AI", "crypto": "Crypto",
+    "lookup": "Coin lookup", "lookupPh": "Search a coin…", "trending": "Trending coins", "recent": "Recently viewed",
+    "gainers": "Top gainers", "portfolio": "Paper portfolio", "signInPortfolio": "Sign in to see your paper portfolio",
+    "signIn": "Sign in", "cash": "Cash", "positions": "Open positions", "openPaper": "Open paper trading",
+    "via": "Headlines via Yahoo Finance", "loadFailed": "Couldn't load headlines right now. Try again in a minute.",
+    "retry": "Try again", "noRecent": "Coins you open will show here.",
+    "ago": { "m": "{{n}}m ago", "h": "{{n}}h ago", "d": "{{n}}d ago" },
+    "mcap": "Market cap", "btcDom": "BTC dominance", "cryptoMarkets": "Crypto markets", "prev": "Previous", "next": "Next"
+  }
+}

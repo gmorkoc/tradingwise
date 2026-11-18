@@ -370,6 +370,10 @@ html:not([data-theme="light"]) .gs-anchored:not(.gs-anchored--mobile) .gs-chips-
   flex: 1;
   min-width: 0;
 }
+/* Headline results: small photo + two-line title */
+.gs-item--news { align-items: flex-start; }
+.gs-item-thumb { flex: none; width: 52px; height: 38px; border-radius: 8px; object-fit: cover; background: var(--color-surface-alt); }
+.gs-item-primary.gs-item-primary--wrap { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.3; }
 
 .gs-item-primary {
   font-size: 0.9rem;

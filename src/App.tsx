@@ -164,6 +164,7 @@ const OptionsAnalytics = lazy(() => import("./components/OptionsAnalytics").then
 const CorrelationMatrix = lazy(() => import("./components/CorrelationMatrix").then(m => ({ default: m.CorrelationMatrix })));
 const StrategyAlerts = lazy(() => import("./components/StrategyAlerts").then(m => ({ default: m.StrategyAlerts })));
 const MarketHeatmap = lazy(() => import("./components/MarketHeatmap").then(m => ({ default: m.MarketHeatmap })));
+const FinanceNews = lazy(() => import("./components/FinanceNews").then(m => ({ default: m.FinanceNews })));
 
 // Shown briefly the first time a section's chunk is fetched — negligible
 // on subsequent visits since the chunk stays cached.
@@ -195,7 +196,8 @@ type SectionId =
   | "options"
   | "correlation"
   | "strategyalerts"
-  | "marketheatmap";
+  | "marketheatmap"
+  | "news";
 
 interface Position { id: string; catalogId: string; amount: string; cost: string }
 
@@ -355,6 +357,13 @@ const NAV_ITEMS: {
     labelKey: "nav.candleai",
     requiredTier: "elite",
     d: ["M3 3v18h18", "M7 7h2v10H7z", "M13 11h2v6h-2z", "M10 13h2v4h-2z"],
+  },
+  {
+    // Yahoo Finance headlines (FinanceNews.tsx) — free, top level in the
+    // header and the phone side menu.
+    id: "news",
+    labelKey: "nav.news",
+    d: ["M4 4h13a2 2 0 0 1 2 2v12a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z", "M19 9h2v9a2 2 0 0 1-2 2", "M8 8h7", "M8 12h7", "M8 16h4"],
   },
   {
     id: "heatmap",
@@ -4907,6 +4916,13 @@ function AppDashboard({
                 <TradeManager onOpenAuth={onOpenAuth} onOpenUpgrade={onOpenUpgrade} />
               )}
               {activeSection === "marketheatmap" && <MarketHeatmap />}
+              {activeSection === "news" && (
+                <FinanceNews
+                  onSelectCoin={(symbol) => { openChartCoin(symbol, { recent: true, navigate: true }); }}
+                  onOpenAuth={() => onOpenAuth()}
+                  recentCoins={recentCoins}
+                />
+              )}
               {activeSection === "altanalysis" && (
                 <BlurGate
                   requiredTier="pro"

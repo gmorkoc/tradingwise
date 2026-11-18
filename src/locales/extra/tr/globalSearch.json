@@ -1,6 +1,6 @@
 {
   "globalSearch": {
-    "placeholder": "Coin, bölüm, özellik ara…",
+    "placeholder": "Coin, haber, bölüm, özellik ara…",
     "ask": "Sor",
     "askAgentTitle": "Agent ready'ye sor",
     "clear": "Temizle",
@@ -11,6 +11,7 @@
     "noResults": "\"{{query}}\" için sonuç yok",
     "coins": "Coinler",
     "pages": "Sayfalar",
+    "headlines": "Haberler",
     "allPages": "Tüm sayfalar",
     "kbdNavigate": "gezin",
     "kbdOpen": "aç",
@@ -27,6 +28,7 @@
       "fundingbot": { "label": "Fonlama Botu", "desc": "Borsalar genelinde perpetual fonlama oranları" },
       "riskcalc": { "label": "Pozisyon Hesaplayıcı", "desc": "Pozisyon büyüklüğü, dolar riski ve R:R hesaplayıcı" },
       "markets": { "label": "Piyasalar", "desc": "Piyasa değeri, dominans ve önde gelen coinlere genel bakış" },
+      "news": { "label": "Haberler", "desc": "Yahoo Finance'ten piyasa, kripto ve teknoloji haberleri" },
       "marketheatmap": { "label": "Piyasa Isı Haritası", "desc": "Piyasa değerine göre önde gelen coinler; boyut değere, renk 24s değişime göre" },
       "altanalysis": { "label": "Altcoin Analizi", "desc": "Alternatif kripto paralar için YZ destekli analiz" },
       "options": { "label": "Opsiyonlar", "desc": "BTC/ETH opsiyon verileri — açık pozisyon, max pain, IV" },

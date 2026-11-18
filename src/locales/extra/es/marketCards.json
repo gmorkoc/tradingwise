@@ -1,0 +1,49 @@
+{
+  "marketCards": {
+    "customize": "Personalizar",
+    "pickTitle": "Personaliza tus tarjetas",
+    "pickSub": "Elige hasta {{max}} tarjetas. Arrástralas o usa las flechas para cambiar el orden.",
+    "selected": "En pantalla",
+    "available": "Más tarjetas",
+    "add": "Añadir",
+    "remove": "Quitar",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "full": "Arrastra una tarjeta sobre otra en pantalla para reemplazarla.",
+    "reset": "Restablecer",
+    "done": "Listo",
+    "signInSync": "Inicia sesión para sincronizar tus tarjetas entre dispositivos.",
+    "names": {
+      "status": "Estado del mercado", "trending": "Tendencias", "derivs": "Derivados", "hot": "Ahora mismo",
+      "movers": "Mayores movimientos", "etf": "Flujos de ETF", "whales": "Alertas de ballenas", "volatility": "Volatilidad",
+      "macro": "Calendario macro", "funding": "Tasas de financiación", "longshort": "Ratio largos/cortos",
+      "taker": "Compras/ventas taker", "trades": "Grandes operaciones", "watchlist": "Lista de seguimiento",
+      "portfolio": "Cartera de práctica", "alerts": "Alertas de precio"
+    },
+    "desc": {
+      "status": "Miedo y codicia, capitalización, volumen, dominancia", "trending": "Las monedas más buscadas ahora",
+      "derivs": "Movimientos diarios de BTC e interés abierto", "hot": "Noticias de última hora y movimientos bruscos",
+      "movers": "Mayores subidas y bajadas en 24 h", "etf": "Flujos netos diarios de los ETF de Bitcoin",
+      "whales": "Grandes transferencias de BTC en directo", "volatility": "Volatilidad implícita de BTC y ETH (DVOL)",
+      "macro": "Publicaciones de alto impacto esta semana", "funding": "Financiación de BTC y ETH por exchange",
+      "longshort": "Cómo se posicionan los traders de BTC", "taker": "Compradores frente a vendedores agresivos",
+      "trades": "Grandes órdenes de futuros de BTC", "watchlist": "Tus monedas favoritas, en directo",
+      "portfolio": "Tu cuenta de práctica de 100.000 $", "alerts": "Tus alertas de precio activas"
+    },
+    "gainers": "Subidas", "losers": "Bajadas",
+    "netFlow": "Flujo neto", "lastDays": "Últimos {{n}} días", "aum": "Activos totales",
+    "noWhales": "Buscando transferencias de más de 25 BTC…", "unknown": "Desconocido",
+    "implied": "Volatilidad implícita (anualizada)", "calm": "Tranquila", "normal": "Normal", "elevated": "Elevada",
+    "noMacro": "No quedan publicaciones de alto impacto esta semana", "in": "en {{t}}", "out": "hace {{t}}",
+    "fundingNote": "Tasa 8 h · positiva = los largos pagan a los cortos",
+    "longs": "Largos", "shorts": "Cortos", "ratio": "Ratio",
+    "buyers": "Compradores", "sellers": "Vendedores", "takerNote": "Últimas 4 h, por exchange",
+    "noTrades": "Sin operaciones de más de 100.000 $ en los últimos minutos",
+    "buy": "Compra", "sell": "Venta",
+    "emptyWatch": "Marca monedas con estrella en la tabla de mercados para verlas aquí",
+    "signInPortfolio": "Inicia sesión para ver tu cartera de práctica",
+    "cash": "Efectivo", "positions": "Posiciones abiertas", "openPaper": "Abrir trading de práctica",
+    "noAlerts": "No hay alertas de precio activas", "away": "a un {{pct}} %", "above": "por encima de", "below": "por debajo de",
+    "unavailable": "Datos no disponibles ahora mismo"
+  }
+}

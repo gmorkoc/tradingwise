@@ -1,4 +1,6 @@
-export const config = { matcher: ['/cg-api/:path*', '/cg-sdk/:path*', '/coinalyze-api/:path*', '/bn-api/:path*', '/gecko-api/:path*', '/ff-cal', '/etf-api/:path*', '/okx-api/:path*'] };
+import { getFinanceNews, type FinanceSection } from './lib/financeNews';
+
+export const config = { matcher: ['/cg-api/:path*', '/cg-sdk/:path*', '/coinalyze-api/:path*', '/bn-api/:path*', '/gecko-api/:path*', '/ff-cal', '/etf-api/:path*', '/okx-api/:path*', '/finance-news'] };
 
 // Reflects whatever Origin actually sent the request, instead of checking
 // it against a fixed web-origin allowlist — that allowlist never included
@@ -51,6 +53,22 @@ export default async function middleware(req: Request): Promise<Response> {
         ...corsHeaders(req),
       },
     });
+  }
+
+  // ── Finance headlines (News page) ─────────────────────────────────────────
+  // /finance-news?section=top|economy|tech|crypto → JSON stories with real
+  // photos (lib/financeNews.ts).
+  if (url.pathname === '/finance-news') {
+    const section = url.searchParams.get('section') || 'top';
+    if (!['top', 'economy', 'tech', 'crypto'].includes(section)) return new Response('bad section', { status: 400, headers: corsHeaders(req) });
+    try {
+      const items = await getFinanceNews(section as FinanceSection);
+      return new Response(JSON.stringify({ items }), {
+        headers: { 'content-type': 'application/json', 'cache-control': 'public, s-maxage=300, stale-while-revalidate=900', ...corsHeaders(req) },
+      });
+    } catch {
+      return new Response(JSON.stringify({ items: [] }), { status: 502, headers: { 'content-type': 'application/json', ...corsHeaders(req) } });
+    }
   }
 
   // ── Spot ETF flows (CoinMarketCap public data API) ───────────────────────

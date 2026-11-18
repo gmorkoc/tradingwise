@@ -1,11 +1,28 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { nodePolyfills } from 'vite-plugin-node-polyfills'
+import type { Plugin } from 'vite'
+import { getFinanceNews, type FinanceSection } from './lib/financeNews'
+
+// Dev: the same /finance-news route the live site's middleware.ts serves.
+const financeNewsDev = (): Plugin => ({
+  name: 'finance-news-dev',
+  configureServer(server) {
+    server.middlewares.use('/finance-news', async (req, res) => {
+      const q = new URL(req.url || '', 'http://x').searchParams;
+      const section = (q.get('section') || 'top') as FinanceSection;
+      try {
+        const items = await getFinanceNews(section);
+        res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ items }));
+      } catch { res.statusCode = 502; res.end('{"items":[]}'); }
+    });
+  },
+});
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
-    plugins: [react(), nodePolyfills()],
+    plugins: [react(), nodePolyfills(), financeNewsDev()],
     resolve: {
       alias: {
         '@api/coinglass-api': new URL('.api/apis/coinglass-api/index.ts', import.meta.url).pathname,

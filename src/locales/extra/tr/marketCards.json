@@ -1,0 +1,49 @@
+{
+  "marketCards": {
+    "customize": "Özelleştir",
+    "pickTitle": "Kartlarını özelleştir",
+    "pickSub": "En fazla {{max}} kart seç. Sırayı değiştirmek için sürükle veya okları kullan.",
+    "selected": "Ekranda",
+    "available": "Diğer kartlar",
+    "add": "Ekle",
+    "remove": "Kaldır",
+    "moveUp": "Yukarı taşı",
+    "moveDown": "Aşağı taşı",
+    "full": "Değiştirmek için bir kartı ekrandaki bir kartın üzerine sürükle.",
+    "reset": "Varsayılana dön",
+    "done": "Tamam",
+    "signInSync": "Kartlarını cihazlar arasında eşitlemek için giriş yap.",
+    "names": {
+      "status": "Piyasa durumu", "trending": "Trendler", "derivs": "Türevler", "hot": "Şu an gündemde",
+      "movers": "En çok hareket edenler", "etf": "ETF akışları", "whales": "Balina uyarıları", "volatility": "Volatilite",
+      "macro": "Makro takvim", "funding": "Fonlama oranları", "longshort": "Long/short oranı",
+      "taker": "Taker alım/satım", "trades": "Büyük işlemler", "watchlist": "İzleme listesi",
+      "portfolio": "Sanal portföy", "alerts": "Fiyat alarmları"
+    },
+    "desc": {
+      "status": "Korku ve açgözlülük, piyasa değeri, hacim, dominans", "trending": "Şu an en çok aranan coinler",
+      "derivs": "BTC günlük hareketleri ve açık pozisyonlar", "hot": "Son dakika haberleri ve ani hareketler",
+      "movers": "24 saatin en çok yükselenleri ve düşenleri", "etf": "Bitcoin spot ETF günlük net akışları",
+      "whales": "Büyük BTC transferleri, anlık", "volatility": "BTC ve ETH örtük volatilitesi (DVOL)",
+      "macro": "Bu haftanın yüksek etkili verileri", "funding": "Borsalara göre BTC ve ETH fonlaması",
+      "longshort": "BTC yatırımcılarının pozisyonları", "taker": "Agresif alıcılar ve satıcılar",
+      "trades": "Büyük BTC vadeli emirleri", "watchlist": "Yıldızladığın coinler, anlık",
+      "portfolio": "100.000 $'lık sanal hesabın", "alerts": "Aktif fiyat alarmların"
+    },
+    "gainers": "Yükselenler", "losers": "Düşenler",
+    "netFlow": "Net akış", "lastDays": "Son {{n}} gün", "aum": "Toplam varlık",
+    "noWhales": "25 BTC üzeri transferler bekleniyor…", "unknown": "Bilinmiyor",
+    "implied": "Örtük volatilite (yıllık)", "calm": "Sakin", "normal": "Normal", "elevated": "Yüksek",
+    "noMacro": "Bu hafta kalan yüksek etkili veri yok", "in": "{{t}} sonra", "out": "{{t}} önce",
+    "fundingNote": "8 saatlik oran · pozitif = long'lar short'lara öder",
+    "longs": "Long", "shorts": "Short", "ratio": "Oran",
+    "buyers": "Alıcılar", "sellers": "Satıcılar", "takerNote": "Son 4 saat, borsaya göre",
+    "noTrades": "Son birkaç dakikada 100.000 $ üzeri işlem yok",
+    "buy": "Alım", "sell": "Satım",
+    "emptyWatch": "Burada görmek için piyasa tablosunda coinleri yıldızla",
+    "signInPortfolio": "Sanal portföyünü görmek için giriş yap",
+    "cash": "Nakit", "positions": "Açık pozisyonlar", "openPaper": "Sanal işlemi aç",
+    "noAlerts": "Aktif fiyat alarmı yok", "away": "%{{pct}} uzakta", "above": "üstünde", "below": "altında",
+    "unavailable": "Veri şu an kullanılamıyor"
+  }
+}

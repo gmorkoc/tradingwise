@@ -1,0 +1,49 @@
+{
+  "marketCards": {
+    "customize": "Customize",
+    "pickTitle": "Customize your cards",
+    "pickSub": "Choose up to {{max}} cards. Drag them, or use the arrows, to change their order.",
+    "selected": "On screen",
+    "available": "More cards",
+    "add": "Add",
+    "remove": "Remove",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "full": "Drag a card onto one on screen to replace it.",
+    "reset": "Reset to default",
+    "done": "Done",
+    "signInSync": "Sign in to sync your cards across devices.",
+    "names": {
+      "status": "Market Status", "trending": "Trending", "derivs": "Derivatives", "hot": "Hot now",
+      "movers": "Top movers", "etf": "ETF flows", "whales": "Whale alerts", "volatility": "Volatility",
+      "macro": "Macro calendar", "funding": "Funding rates", "longshort": "Long/short ratio",
+      "taker": "Taker buy/sell", "trades": "Large trades", "watchlist": "Watchlist",
+      "portfolio": "Paper portfolio", "alerts": "Price alerts"
+    },
+    "desc": {
+      "status": "Fear & Greed, market cap, volume, dominance", "trending": "Most searched coins right now",
+      "derivs": "BTC daily moves and open interest", "hot": "Breaking news and sudden moves",
+      "movers": "Biggest 24h gainers and losers", "etf": "Daily Bitcoin spot ETF net flows",
+      "whales": "Large BTC transfers as they happen", "volatility": "BTC & ETH implied volatility (DVOL)",
+      "macro": "This week's high-impact releases", "funding": "BTC & ETH funding across exchanges",
+      "longshort": "How BTC traders are positioned", "taker": "Aggressive buyers vs sellers",
+      "trades": "Big BTC futures orders", "watchlist": "Your starred coins, live",
+      "portfolio": "Your $100k paper account", "alerts": "Your active price alerts"
+    },
+    "gainers": "Gainers", "losers": "Losers",
+    "netFlow": "Net flow", "lastDays": "Last {{n}} days", "aum": "Total AUM",
+    "noWhales": "Watching for transfers over 25 BTC…", "unknown": "Unknown",
+    "implied": "Implied volatility (annualised)", "calm": "Calm", "normal": "Normal", "elevated": "Elevated",
+    "noMacro": "No high-impact releases left this week", "in": "in {{t}}", "out": "{{t}} ago",
+    "fundingNote": "8h rate · positive = longs pay shorts",
+    "longs": "Longs", "shorts": "Shorts", "ratio": "Ratio",
+    "buyers": "Buyers", "sellers": "Sellers", "takerNote": "Last 4h, by exchange",
+    "noTrades": "No trades over $100k in the last few minutes",
+    "buy": "Buy", "sell": "Sell",
+    "emptyWatch": "Star coins in the Markets table to see them here",
+    "signInPortfolio": "Sign in to see your paper portfolio",
+    "cash": "Cash", "positions": "Open positions", "openPaper": "Open paper trading",
+    "noAlerts": "No active price alerts", "away": "{{pct}}% away", "above": "above", "below": "below",
+    "unavailable": "Data unavailable right now"
+  }
+}

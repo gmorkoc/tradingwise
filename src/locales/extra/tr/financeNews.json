@@ -1,0 +1,14 @@
+{
+  "nav": { "news": "Haberler" },
+  "sectionBanner": { "news": { "title": "Haberler", "desc": "Yahoo Finance'ten piyasa, kripto ve teknoloji haberleri.", "tags": ["Piyasalar", "Kripto", "Teknoloji ve YZ"] } },
+  "financeNews": {
+    "topStories": "Öne çıkanlar", "economy": "Piyasalar ve ekonomi", "tech": "Teknoloji ve YZ", "crypto": "Kripto",
+    "lookup": "Coin ara", "lookupPh": "Bir coin ara…", "trending": "Trend coinler", "recent": "Son görüntülenenler",
+    "gainers": "En çok yükselenler", "portfolio": "Sanal portföy", "signInPortfolio": "Sanal portföyünü görmek için giriş yap",
+    "signIn": "Giriş yap", "cash": "Nakit", "positions": "Açık pozisyonlar", "openPaper": "Sanal işlemi aç",
+    "via": "Haberler Yahoo Finance'ten", "loadFailed": "Haberler şu an yüklenemedi. Bir dakika sonra tekrar dene.",
+    "retry": "Tekrar dene", "noRecent": "Açtığın coinler burada görünecek.",
+    "ago": { "m": "{{n}} dk önce", "h": "{{n}} sa önce", "d": "{{n}} g önce" },
+    "mcap": "Piyasa değeri", "btcDom": "BTC dominansı", "cryptoMarkets": "Kripto piyasaları", "prev": "Önceki", "next": "Sonraki"
+  }
+}

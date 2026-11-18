@@ -9,6 +9,9 @@ import "../styles/GlobalMarkets.css";
 import { fetchBrief, type BriefItem } from "./DailyBrief";
 import { deribit } from "../services/deribit";
 import { MarketSignalTable } from "./MarketSignalTable";
+import { ExtraMarketCard, CardHead } from "./MarketCards";
+import { MarketCardPicker } from "./MarketCardPicker";
+import { useMarketCards } from "../services/marketCards";
 import {
   getGlobal, getMarkets, getTrending, getMarketChart, toDaily, requestSparklines, useSparklines, withSparklines,
   useDataSource, usePaprikaShown, type GlobalStats, type MarketCoin,
@@ -354,6 +357,10 @@ export function GlobalMarkets({ onSelectCoin, onOpenAuth, onTradeCoin }: Props =
   const isHeroDesktop = true;
   // Phones: which carousel card is in view (for the dots).
   const [heroIdx, setHeroIdx] = useState(0);
+  // Personalised row: which cards, in which order (device + account).
+  const { cards: heroCards, save: saveHeroCards, reset: resetHeroCards } = useMarketCards();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const cardOrder = (id: string) => ({ order: heroCards.indexOf(id as never) });
   const [trending, setTrending] = useState<{ id: string; symbol: string; name: string; thumb: string; chg: number | null }[]>([]);
   const [trendPage, setTrendPage] = useState(0);
   const [news, setNews] = useState<BriefItem[]>([]);
@@ -800,8 +807,8 @@ export function GlobalMarkets({ onSelectCoin, onOpenAuth, onTradeCoin }: Props =
               }}
             >
               {/* Market Status */}
-              <section className="gmh-card">
-                <div className="gmh-head">{t("globalMarkets.marketStatus")} <span className="gmh-chev">›</span></div>
+              {heroCards.includes("status") && <section className="gmh-card" data-card="status" style={cardOrder("status")}>
+                <CardHead id="status" />
                 <div className="gmh-ms">
                   <div className="gmh-ms-col">
                     <div className="gmh-tile gmh-tile--fng">
@@ -834,21 +841,18 @@ export function GlobalMarkets({ onSelectCoin, onOpenAuth, onTradeCoin }: Props =
                     </div>
                   </div>
                 </div>
-              </section>
+              </section>}
 
               {/* Trending (getTrending) */}
-              <section className="gmh-card">
-                <div className="gmh-head">
-                  {t("globalMarkets.trending")} <span className="gmh-chev">›</span>
-                  {trending.length > 5 && (
+              {heroCards.includes("trending") && <section className="gmh-card" data-card="trending" style={cardOrder("trending")}>
+                <CardHead id="trending" extra={trending.length > 5 && (
                     <span className="gmh-pager">
                       <button type="button" onClick={() => setTrendPage((p) => (p === 0 ? 1 : 0))} aria-label={t("globalMarkets.previous")}>‹</button>
                       <span>{trendPage + 1}/2</span>
                       <button type="button" onClick={() => setTrendPage((p) => (p === 0 ? 1 : 0))} aria-label={t("globalMarkets.next")}>›</button>
                       <span key={trendPage} className="gmh-pager-ring" aria-hidden="true" />
                     </span>
-                  )}
-                </div>
+                  )} />
                 <div className="gmh-trend">
                   {trendRows.length === 0 && Array.from({ length: 5 }).map((_, i) => <span key={i} className="gm-skel gmh-trend-skel" />)}
                   {trendRows.map((c, i) => (
@@ -863,11 +867,11 @@ export function GlobalMarkets({ onSelectCoin, onOpenAuth, onTradeCoin }: Props =
                     </button>
                   ))}
                 </div>
-              </section>
+              </section>}
 
               {/* Derivatives */}
-              <section className="gmh-card">
-                <div className="gmh-head">{t("globalMarkets.derivatives")} <span className="gmh-chev">›</span></div>
+              {heroCards.includes("derivs") && <section className="gmh-card" data-card="derivs" style={cardOrder("derivs")}>
+                <CardHead id="derivs" />
                 <div className="gmh-tile gmh-deriv">
                   <div className="gmh-deriv-stats">
                     <div><span className="gmh-label">{t("globalMarkets.btcDailyMoves")}</span><strong>{t("globalMarkets.avgMove", { value: avgMove.toFixed(2) })}</strong></div>
@@ -890,21 +894,32 @@ export function GlobalMarkets({ onSelectCoin, onOpenAuth, onTradeCoin }: Props =
                     <div className="gmh-val"><strong>{fmtBig(vol)}</strong></div>
                   </div>
                 </div>
-              </section>
+              </section>}
 
               {/* Hot now (replaced Community) — MarketStories renders its live
                   feed into this card through a portal. */}
-              <section className="gmh-card gmh-card--hot" id="gmh-hot-slot" />
+              {heroCards.includes("hot") && <section className="gmh-card gmh-card--hot" id="gmh-hot-slot" data-card="hot" style={cardOrder("hot")} />}
+
+              {/* The user's extra cards (MarketCards.tsx). */}
+              {heroCards.filter((id) => !["status", "trending", "derivs", "hot"].includes(id)).map((id) => (
+                <ExtraMarketCard key={id} id={id} order={heroCards.indexOf(id)} coins={coins} dvol={dvol} onSelectCoin={onSelectCoin} onOpenAuth={onOpenAuth} />
+              ))}
 
             </div>
 
             {/* Phones: which card is showing. */}
             <div className="gmh-dots" aria-hidden="true">
-              {[0, 1, 2, 3].map((i) => <span key={i} className={i === heroIdx ? "on" : ""} />)}
+              {heroCards.map((_, i) => <span key={i} className={i === heroIdx ? "on" : ""} />)}
             </div>
+
+            <MarketCardPicker open={pickerOpen} onClose={() => setPickerOpen(false)} cards={heroCards} onChange={saveHeroCards} onReset={resetHeroCards} />
 
             {/* Quick pills */}
             <div className="gmh-pills">
+              <button type="button" className="gmh-pill gmh-pill--customize" onClick={() => setPickerOpen(true)}>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></svg>
+                {t("marketCards.customize")}
+              </button>
               {news[0] && (
                 <button type="button" className="gmh-pill gmh-pill--topic" onClick={() => openLink(news[0].url)}>
                   <span className="gmh-pill-tag">{t("globalMarkets.topic")}</span><span className="gmh-pill-text">{news[0].title}</span>

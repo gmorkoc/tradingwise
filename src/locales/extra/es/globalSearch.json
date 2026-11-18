@@ -1,6 +1,6 @@
 {
   "globalSearch": {
-    "placeholder": "Busca monedas, secciones, funciones…",
+    "placeholder": "Busca monedas, noticias, secciones, funciones…",
     "ask": "Preguntar",
     "askAgentTitle": "Preguntar a Agent ready",
     "clear": "Borrar",
@@ -11,6 +11,7 @@
     "noResults": "Sin resultados para \"{{query}}\"",
     "coins": "Monedas",
     "pages": "Páginas",
+    "headlines": "Titulares",
     "allPages": "Todas las páginas",
     "kbdNavigate": "navegar",
     "kbdOpen": "abrir",
@@ -27,6 +28,7 @@
       "fundingbot": { "label": "Bot Funding", "desc": "Tasas de funding de perpetuos en todos los exchanges" },
       "riskcalc": { "label": "Calc. Posición", "desc": "Calculadora de tamaño de posición, riesgo en dólares y R:R" },
       "markets": { "label": "Mercados", "desc": "Capitalización, dominancia y resumen de las principales monedas" },
+      "news": { "label": "Noticias", "desc": "Titulares de mercados, cripto y tecnología de Yahoo Finance" },
       "marketheatmap": { "label": "Mapa de calor del mercado", "desc": "Principales monedas por capitalización, tamaño por cap, color por cambio 24h" },
       "altanalysis": { "label": "Análisis de Altcoins", "desc": "Análisis con IA de criptomonedas alternativas" },
       "options": { "label": "Opciones", "desc": "Datos de opciones de BTC/ETH — interés abierto, max pain, IV" },

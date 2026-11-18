@@ -133,7 +133,9 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
-      if ("serviceWorker" in navigator) {
+      // Website only: inside the iOS/Android apps there's no sw.js to load.
+      var isNativeApp = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+      if ("serviceWorker" in navigator && !isNativeApp) {
         window.addEventListener("load", () => {
           navigator.serviceWorker.register("/sw.js");
         });

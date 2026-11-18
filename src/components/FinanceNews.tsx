@@ -1,0 +1,320 @@
+// News page (/news): Yahoo Finance headlines in a newspaper layout — market
+// strip, lead story, three section columns, a Crypto column and a sidebar
+// (coin lookup, trending, paper portfolio, recently viewed, top gainers).
+// Headlines come from our /finance-news route (lib/financeNews.ts); prices from
+// the app's own market data.
+import { useEffect, useMemo, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { Browser } from "@capacitor/browser";
+import { useTranslation } from "react-i18next";
+import { useRef } from "react";
+import { getMarkets, getTrending, getGlobal, requestSparklines, useSparklines, withSparklines, type MarketCoin, type TrendingCoin, type GlobalStats } from "../services/marketData";
+import { fetchPortfolio, type PaperPortfolio } from "../services/paperTrading";
+import { useAuth } from "../contexts/AuthContext";
+import "../styles/FinanceNews.css";
+
+interface Story { title: string; url: string; source: string; summary: string; time: number; image: string | null }
+
+const BASE = Capacitor.isNativePlatform() ? "https://www.coinhintz.io" : "";
+// Sections served by /finance-news (lib/financeNews.ts): Yahoo Finance,
+// CNBC, MarketWatch, WSJ, BBC Business and Investing.com, merged.
+const FEEDS = { top: 1, economy: 1, tech: 1, crypto: 1 } as const;
+type FeedId = keyof typeof FEEDS;
+
+async function loadFeed(id: FeedId): Promise<Story[]> {
+  const r = await fetch(`${BASE}/finance-news?section=${id}`);
+  if (!r.ok) throw new Error(String(r.status));
+  return ((await r.json()).items ?? []) as Story[];
+}
+
+const openUrl = (url: string) => {
+  if (Capacitor.isNativePlatform()) Browser.open({ url }).catch(() => {});
+  else window.open(url, "_blank", "noopener,noreferrer");
+};
+const fmtPrice = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: n >= 100 ? 2 : n >= 1 ? 3 : 6 })}`;
+const fmtBig = (n: number) => n >= 1e12 ? `$${(n / 1e12).toFixed(2)}T` : n >= 1e9 ? `$${(n / 1e9).toFixed(1)}B` : `$${(n / 1e6).toFixed(0)}M`;
+
+// Tickers mentioned in a story → chips. Coins get a live 24h % chip.
+const COIN_WORDS: [RegExp, string][] = [[/\bbitcoin\b|\bbtc\b/i, "BTC"], [/\bether(eum)?\b|\beth\b/i, "ETH"], [/\bsolana\b/i, "SOL"], [/\bxrp\b|\bripple\b/i, "XRP"], [/\bdogecoin\b/i, "DOGE"]];
+function tickersOf(s: Story): { sym: string; coin: boolean }[] {
+  const out: { sym: string; coin: boolean }[] = [];
+  const text = `${s.title} ${s.summary}`;
+  for (const [re, sym] of COIN_WORDS) if (re.test(text)) out.push({ sym, coin: true });
+  for (const m of text.matchAll(/\((?:NASDAQ|NYSE|NYSEARCA|AMEX|NasdaqGS|NasdaqGM):\s?([A-Z][A-Z.]{0,5})\)/g)) {
+    if (!out.some((o) => o.sym === m[1])) out.push({ sym: m[1], coin: false });
+  }
+  return out.slice(0, 2);
+}
+
+// 7-day sparkline: a dotted line at the opening price, the line + filled area
+// green above it and red below it.
+let sparkSeq = 0;
+function Spark({ data }: { data?: number[]; up?: boolean }) {
+  const [id] = useState(() => `fns${++sparkSeq}`);
+  if (!data || data.length < 2) return <span className="fn-spark" />;
+  // Last 24 hours of the hourly 7-day series, so the line matches the 24h
+  // change shown next to it.
+  const day = data.length >= 48 ? data.slice(-25) : data;
+  const pts = day;
+  const base = pts[0];
+  const min = Math.min(...pts, base), max = Math.max(...pts, base), r = max - min || 1;
+  const W = 60, H = 22;
+  const x = (i: number) => (i / (pts.length - 1)) * W;
+  const y = (v: number) => 1 + (H - 2) - ((v - min) / r) * (H - 2);
+  const line = pts.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+  const by = y(base).toFixed(1);
+  const area = `0,${by} ${line} ${W},${by}`;
+  return (
+    <svg className="fn-spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <clipPath id={`${id}a`}><rect x="0" y="0" width={W} height={by} /></clipPath>
+        <clipPath id={`${id}b`}><rect x="0" y={by} width={W} height={H} /></clipPath>
+      </defs>
+      <g clipPath={`url(#${id}a)`}><polygon points={area} fill="var(--fn-up)" opacity=".22" /><polyline points={line} fill="none" stroke="var(--fn-up)" strokeWidth="1.2" /></g>
+      <g clipPath={`url(#${id}b)`}><polygon points={area} fill="var(--fn-down)" opacity=".22" /><polyline points={line} fill="none" stroke="var(--fn-down)" strokeWidth="1.2" /></g>
+      <line x1="0" x2={W} y1={by} y2={by} stroke="var(--fn-muted)" strokeWidth=".6" strokeDasharray="1.5 1.5" opacity=".7" />
+    </svg>
+  );
+}
+const chgAbs = (c: MarketCoin) => {
+  const pct = c.price_change_percentage_24h ?? 0;
+  const abs = c.current_price - c.current_price / (1 + pct / 100);
+  const a = Math.abs(abs), s = abs >= 0 ? "+" : "-";
+  // 2 decimals from $1 up; below that 3 significant digits (e.g. +0.0352).
+  const v = a >= 1 ? a.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Number(a.toPrecision(3)).toString();
+  return `${s}${v}`;
+};
+
+export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
+  onSelectCoin: (sym: string) => void;
+  onOpenAuth: () => void;
+  recentCoins?: string[];
+}) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const [feeds, setFeeds] = useState<Partial<Record<FeedId, Story[]>>>({});
+  const [failed, setFailed] = useState(false);
+  const [coins, setCoins] = useState<MarketCoin[]>([]);
+  const [trend, setTrend] = useState<TrendingCoin[]>([]);
+  const [glob, setGlob] = useState<GlobalStats | null>(null);
+  const [pf, setPf] = useState<PaperPortfolio | null>(null);
+  const [q, setQ] = useState("");
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    const load = () => {
+      (Object.keys(FEEDS) as FeedId[]).forEach((id) => loadFeed(id)
+        .then((items) => { if (alive) { setFeeds((f) => ({ ...f, [id]: items })); setFailed(false); } })
+        .catch(() => { if (alive && id === "top") setFailed(true); }));
+    };
+    load();
+    getMarkets().then((c) => alive && setCoins(c)).catch(() => {});
+    getTrending().then((c) => alive && setTrend(c)).catch(() => {});
+    getGlobal().then((g) => alive && setGlob(g)).catch(() => {});
+    const id = window.setInterval(load, 5 * 60_000);
+    return () => { alive = false; window.clearInterval(id); };
+  }, [tick]);
+  useEffect(() => { if (user) fetchPortfolio(user.id).then(setPf).catch(() => {}); }, [user]);
+
+  // 7-day sparklines for every coin shown (strip + sidebar), loaded on demand.
+  const sparkV = useSparklines();
+  const coinsS = useMemo(() => withSparklines(coins), [coins, sparkV]);
+  const bySym = useMemo(() => new Map(coinsS.map((c) => [c.symbol.toUpperCase(), c])), [coinsS]);
+  useEffect(() => {
+    if (!coins.length) return;
+    const want = new Set(["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "TRX", "LINK", "AVAX", ...trend.map((x) => x.symbol.toUpperCase()), ...recentCoins]);
+    const top = [...coins].filter((c) => c.market_cap_rank && c.market_cap_rank <= 100).sort((a, b) => (b.price_change_percentage_24h ?? 0) - (a.price_change_percentage_24h ?? 0)).slice(0, 5);
+    top.forEach((c) => want.add(c.symbol.toUpperCase()));
+    requestSparklines(coins.filter((c) => want.has(c.symbol.toUpperCase())));
+  }, [coins, trend, recentCoins]);
+  const stripRef = useRef<HTMLDivElement>(null);
+  const scrollStrip = (d: 1 | -1) => stripRef.current?.scrollBy({ left: d * stripRef.current.clientWidth * 0.8, behavior: "smooth" });
+  const ago = (ms: number) => {
+    const m = Math.max(1, Math.round((Date.now() - ms) / 60000));
+    return m < 60 ? t("financeNews.ago.m", { n: m }) : m < 1440 ? t("financeNews.ago.h", { n: Math.round(m / 60) }) : t("financeNews.ago.d", { n: Math.round(m / 1440) });
+  };
+
+  const top = feeds.top ?? [];
+  const lead = top.find((s) => s.image) ?? top[0];
+  const rest = top.filter((s) => s !== lead);
+  // Each column skips stories already shown higher up (feeds overlap), and
+  // leads with its newest story that has a real photo.
+  const used = new Set<string>([lead?.url ?? "", ...rest.slice(0, 2).map((s) => s.url)]);
+  const take = (list: Story[], n: number) => {
+    const pool = list.filter((s) => !used.has(s.url));
+    const head = pool.find((s) => s.image);
+    const out = head ? [head, ...pool.filter((s) => s !== head).slice(0, n - 1)] : pool.slice(0, n);
+    out.forEach((s) => used.add(s.url));
+    return out;
+  };
+  const topCol = take(rest, 5);
+  const econCol = take(feeds.economy ?? [], 5);
+  const techCol = take(feeds.tech ?? [], 5);
+  const cryptoCol = take(feeds.crypto ?? [], 9);
+
+  const Chips = ({ s }: { s: Story }) => (
+    <>{tickersOf(s).map(({ sym, coin }) => {
+      const c = coin ? bySym.get(sym) : undefined;
+      const ch = c?.price_change_percentage_24h;
+      return (
+        <button key={sym} type="button" className={`fn-chip${ch == null ? "" : ch >= 0 ? " up" : " down"}`}
+          onClick={(e) => { e.stopPropagation(); if (coin) onSelectCoin(sym); }} disabled={!coin}>
+          {sym}{ch != null && <span>{ch >= 0 ? "+" : ""}{ch.toFixed(2)}%</span>}
+        </button>
+      );
+    })}</>
+  );
+  const Meta = ({ s }: { s: Story }) => <span className="fn-meta"><span>{s.source}</span><span>·</span><span>{ago(s.time)}</span><Chips s={s} /></span>;
+  // Real photos only: a story without one (or whose photo fails) shows no
+  // image box at all.
+  const Img = ({ s, cls }: { s: Story; cls: string }) => s.image
+    ? <img className={cls} src={s.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+    : null;
+  const Item = ({ s }: { s: Story }) => (
+    <a className="fn-item" href={s.url} onClick={(e) => { e.preventDefault(); openUrl(s.url); }}>
+      <b>{s.title}</b><Meta s={s} />
+    </a>
+  );
+  const Skel = ({ n }: { n: number }) => <>{Array.from({ length: n }).map((_, i) => <div key={i} className="fn-skel" />)}</>;
+  const Column = ({ title, items }: { title: string; items: Story[] }) => {
+    // The column's photo story: the newest one that has a photo.
+    const head = items.find((s) => s.image) ?? items[0];
+    return (
+      <section className="fn-col">
+        <h2 className="fn-h">{title} <span aria-hidden="true">›</span></h2>
+        {!head ? <Skel n={4} /> : (
+          <>
+            <a className="fn-colhead" href={head.url} onClick={(e) => { e.preventDefault(); openUrl(head.url); }}>
+              <Img s={head} cls="fn-colimg" />
+              <b>{head.title}</b><Meta s={head} />
+            </a>
+            {items.filter((s) => s !== head).slice(0, 4).map((s) => <Item key={s.url} s={s} />)}
+          </>
+        )}
+      </section>
+    );
+  };
+
+  const strip = ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "TRX", "LINK", "AVAX"].map((s) => bySym.get(s)).filter((c): c is MarketCoin => !!c);
+  const matches = q.trim() ? coinsS.filter((c) => c.symbol.toLowerCase().startsWith(q.toLowerCase()) || c.name.toLowerCase().includes(q.toLowerCase())).slice(0, 6) : [];
+  const gainers = [...coinsS].filter((c) => c.market_cap_rank && c.market_cap_rank <= 100 && !/usd|dai/i.test(c.symbol))
+    .sort((a, b) => (b.price_change_percentage_24h ?? 0) - (a.price_change_percentage_24h ?? 0)).slice(0, 5);
+  const Row = ({ c }: { c: MarketCoin }) => {
+    const ch = c.price_change_percentage_24h ?? 0;
+    return (
+      <button type="button" className="fn-row" onClick={() => onSelectCoin(c.symbol.toUpperCase())}>
+        <span className="fn-row-id"><b>{c.symbol.toUpperCase()}</b><span>{c.name}</span></span>
+        <Spark data={c.sparkline_in_7d?.price} up={ch >= 0} />
+        <span className="fn-row-px"><b>{fmtPrice(c.current_price)}</b><span className={ch >= 0 ? "up" : "down"}>{chgAbs(c)} ({ch >= 0 ? "+" : ""}{ch.toFixed(2)}%)</span></span>
+      </button>
+    );
+  };
+
+  return (
+    <div className="fn">
+      <div className="fn-stripwrap">
+      <span className="fn-strip-lbl"><i className="fn-live" aria-hidden="true" />{t("financeNews.cryptoMarkets")}</span>
+      <div className="fn-strip" ref={stripRef}>
+        {glob && (
+          <div className="fn-q fn-q--glob">
+            <span className="fn-q-n">{t("financeNews.mcap")}</span>
+            <b>{fmtBig(glob.total_market_cap.usd)}</b>
+            <span className={glob.market_cap_change_percentage_24h_usd >= 0 ? "up" : "down"}>{glob.market_cap_change_percentage_24h_usd >= 0 ? "+" : ""}{glob.market_cap_change_percentage_24h_usd.toFixed(2)}%</span>
+          </div>
+        )}
+        {strip.map((c) => {
+          const ch = c.price_change_percentage_24h ?? 0;
+          return (
+            <button key={c.id} type="button" className="fn-q" onClick={() => onSelectCoin(c.symbol.toUpperCase())}>
+              <span className="fn-q-n">{c.name}</span>
+              <span className="fn-q-v"><span className="fn-q-txt"><b>{fmtPrice(c.current_price)}</b><span className={ch >= 0 ? "up" : "down"}>{chgAbs(c)} {ch >= 0 ? "+" : ""}{ch.toFixed(2)}%</span></span><Spark data={c.sparkline_in_7d?.price} /></span>
+            </button>
+          );
+        })}
+      </div>
+      <span className="fn-strip-nav">
+        <button type="button" className="fn-strip-arr" onClick={() => scrollStrip(-1)} aria-label={t("financeNews.prev")}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+        </button>
+        <button type="button" className="fn-strip-arr" onClick={() => scrollStrip(1)} aria-label={t("financeNews.next")}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+        </button>
+      </span>
+      </div>
+
+      <div className="fn-body">
+        <div className="fn-main">
+          <div className="fn-leadwrap">
+            {failed && !lead ? (
+              <div className="fn-fail"><p>{t("financeNews.loadFailed")}</p><button type="button" onClick={() => setTick((n) => n + 1)}>{t("financeNews.retry")}</button></div>
+            ) : !lead ? <div className="fn-lead fn-skel fn-skel--lead" /> : (
+              <a className={`fn-lead${lead.image ? "" : " fn-lead--text"}`} href={lead.url} onClick={(e) => { e.preventDefault(); openUrl(lead.url); }}>
+                <Img s={lead} cls="fn-leadimg" />
+                <div className="fn-leadtxt">
+                  <h1>{lead.title}</h1>
+                  <Meta s={lead} />
+                  <ul>{rest.slice(0, 2).map((s) => <li key={s.url}><span onClick={(e) => { e.preventDefault(); e.stopPropagation(); openUrl(s.url); }}>{s.title}</span></li>)}</ul>
+                </div>
+              </a>
+            )}
+            <div className="fn-cols">
+              <Column title={t("financeNews.topStories")} items={topCol} />
+              <Column title={t("financeNews.economy")} items={econCol} />
+              <Column title={t("financeNews.tech")} items={techCol} />
+            </div>
+          </div>
+          <aside className="fn-side-news">
+            <h2 className="fn-h">{t("financeNews.crypto")} <span aria-hidden="true">›</span></h2>
+            {(feeds.crypto ?? []).length === 0 ? <Skel n={7} /> : cryptoCol.map((s) => <Item key={s.url} s={s} />)}
+          </aside>
+        </div>
+
+        <aside className="fn-side">
+          <div className="fn-box">
+            <label className="fn-look">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+              <input id="fn-lookup" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("financeNews.lookupPh")} aria-label={t("financeNews.lookup")} autoComplete="off" />
+            </label>
+            {matches.length > 0 && <div className="fn-sugg">{matches.map((c) => <Row key={c.id} c={c} />)}</div>}
+          </div>
+          <div className="fn-box">
+            <h3 className="fn-h3">{t("financeNews.trending")}</h3>
+            {trend.length === 0 ? <Skel n={4} /> : trend.slice(0, 5).map((tc) => {
+              const c = bySym.get(tc.symbol.toUpperCase());
+              return c ? <Row key={tc.id} c={c} /> : (
+                <button key={tc.id} type="button" className="fn-row" onClick={() => onSelectCoin(tc.symbol.toUpperCase())}>
+                  <span className="fn-row-id"><b>{tc.symbol.toUpperCase()}</b><span>{tc.name}</span></span>
+                  <span className="fn-spark" />
+                  <span className="fn-row-px">{tc.price != null && <b>{fmtPrice(tc.price)}</b>}{tc.change24h != null && <span className={tc.change24h >= 0 ? "up" : "down"}>{tc.change24h >= 0 ? "+" : ""}{tc.change24h.toFixed(2)}%</span>}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="fn-box fn-box--pf">
+            <h3 className="fn-h3">{t("financeNews.portfolio")}</h3>
+            {!user ? (
+              <><p>{t("financeNews.signInPortfolio")}</p><button type="button" className="fn-btn" onClick={onOpenAuth}>{t("financeNews.signIn")}</button></>
+            ) : (
+              <>
+                <div className="fn-pf"><span>{t("financeNews.cash")}</span><b>{pf ? fmtPrice(pf.cashBalance) : "—"}</b></div>
+                <div className="fn-pf"><span>{t("financeNews.positions")}</span><b>{pf ? pf.positions.length : "—"}</b></div>
+                <button type="button" className="fn-btn" onClick={() => window.dispatchEvent(new CustomEvent("open-trading-agent"))}>{t("financeNews.openPaper")}</button>
+              </>
+            )}
+          </div>
+          <div className="fn-box">
+            <h3 className="fn-h3">{t("financeNews.recent")}</h3>
+            {recentCoins.length === 0 ? <p className="fn-muted">{t("financeNews.noRecent")}</p>
+              : recentCoins.slice(0, 4).map((s) => bySym.get(s)).filter((c): c is MarketCoin => !!c).map((c) => <Row key={c.id} c={c} />)}
+          </div>
+          <div className="fn-box">
+            <h3 className="fn-h3">{t("financeNews.gainers")}</h3>
+            {gainers.length === 0 ? <Skel n={5} /> : gainers.map((c) => <Row key={c.id} c={c} />)}
+          </div>
+          <p className="fn-via">{t("financeNews.via")}</p>
+        </aside>
+      </div>
+    </div>
+  );
+}
