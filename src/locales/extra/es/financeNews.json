@@ -2,7 +2,7 @@
   "nav": { "news": "Noticias" },
   "sectionBanner": { "news": { "title": "Noticias", "desc": "Titulares de mercados, cripto y tecnología de Yahoo Finance.", "tags": ["Mercados", "Cripto", "Tecnología e IA"] } },
   "financeNews": {
-    "topStories": "Lo más destacado", "economy": "Mercados y economía", "tech": "Tecnología e IA", "crypto": "Cripto",
+    "topStories": "Lo más destacado", "economy": "Mercados y economía", "tech": "Tecnología e IA", "crypto": "Cripto", "hotNow": "Ahora mismo", "newTag": "NUEVO",
     "lookup": "Buscar moneda", "lookupPh": "Busca una moneda…", "trending": "Monedas en tendencia", "recent": "Vistas recientemente",
     "gainers": "Mayores subidas", "portfolio": "Cartera de práctica", "signInPortfolio": "Inicia sesión para ver tu cartera de práctica",
     "signIn": "Iniciar sesión", "cash": "Efectivo", "positions": "Posiciones abiertas", "openPaper": "Abrir trading de práctica",

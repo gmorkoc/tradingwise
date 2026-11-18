@@ -128,6 +128,15 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
     top.forEach((c) => want.add(c.symbol.toUpperCase()));
     requestSparklines(coins.filter((c) => want.has(c.symbol.toUpperCase())));
   }, [coins, trend, recentCoins]);
+  // Hot now rotation: one step every 4s (not while hovered, hidden or with
+  // reduced motion).
+  const [hotStep, setHotStep] = useState(0);
+  const [hotPaused, setHotPaused] = useState(false);
+  useEffect(() => {
+    if (hotPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = window.setInterval(() => { if (!document.hidden) setHotStep((n) => n + 1); }, 4000);
+    return () => window.clearInterval(id);
+  }, [hotPaused]);
   const stripRef = useRef<HTMLDivElement>(null);
   const scrollStrip = (d: 1 | -1) => stripRef.current?.scrollBy({ left: d * stripRef.current.clientWidth * 0.8, behavior: "smooth" });
   const ago = (ms: number) => {
@@ -140,7 +149,16 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   const rest = top.filter((s) => s !== lead);
   // Each column skips stories already shown higher up (feeds overlap), and
   // leads with its newest story that has a real photo.
-  const used = new Set<string>([lead?.url ?? "", ...rest.slice(0, 2).map((s) => s.url)]);
+  // Hot now: a 6-story window sliding down the 18 newest stories after the
+  // lead (newest first). The top story leaves, the next joins at the bottom;
+  // after the oldest it starts over from the newest, so times always read in
+  // order.
+  const HOT_SHOW = 3;
+  const hotPool = rest.slice(0, 24);
+  const hotSpan = Math.max(1, hotPool.length - HOT_SHOW + 1);
+  const hotAt = hotStep % hotSpan;
+  const hotVisible = hotPool.slice(hotAt, hotAt + HOT_SHOW);
+  const used = new Set<string>([lead?.url ?? "", ...hotPool.map((s) => s.url)]);
   const take = (list: Story[], n: number) => {
     const pool = list.filter((s) => !used.has(s.url));
     const head = pool.find((s) => s.image);
@@ -248,14 +266,41 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
             {failed && !lead ? (
               <div className="fn-fail"><p>{t("financeNews.loadFailed")}</p><button type="button" onClick={() => setTick((n) => n + 1)}>{t("financeNews.retry")}</button></div>
             ) : !lead ? <div className="fn-lead fn-skel fn-skel--lead" /> : (
-              <a className={`fn-lead${lead.image ? "" : " fn-lead--text"}`} href={lead.url} onClick={(e) => { e.preventDefault(); openUrl(lead.url); }}>
-                <Img s={lead} cls="fn-leadimg" />
+              <div className={`fn-lead${lead.image ? "" : " fn-lead--text"}`}>
+                {lead.image && <a href={lead.url} onClick={(e) => { e.preventDefault(); openUrl(lead.url); }} tabIndex={-1} aria-hidden="true"><Img s={lead} cls="fn-leadimg" /></a>}
                 <div className="fn-leadtxt">
-                  <h1>{lead.title}</h1>
+                  <a className="fn-lead-link" href={lead.url} onClick={(e) => { e.preventDefault(); openUrl(lead.url); }}><h1>{lead.title}</h1></a>
                   <Meta s={lead} />
-                  <ul>{rest.slice(0, 2).map((s) => <li key={s.url}><span onClick={(e) => { e.preventDefault(); e.stopPropagation(); openUrl(s.url); }}>{s.title}</span></li>)}</ul>
+                  {/* Hot now: Yahoo-style — two short rotating bullets under the
+                      headline, beside the photo. Every few seconds the next of the
+                      newest stories slides in; pauses on hover. */}
+                  <div className="fn-hot">
+                  <div className="fn-hot-head">
+                    <i className="fn-hot-pulse" aria-hidden="true" /><b>{t("financeNews.hotNow")}</b><span className="fn-hot-live">LIVE</span>
+                    {hotPool.length > HOT_SHOW && (
+                      <span className="fn-hot-count">
+                        {hotAt + 1}–{Math.min(hotAt + HOT_SHOW, hotPool.length)} / {hotPool.length}
+                        {/* Small ring filling up to the next rotation (holds while paused). */}
+                        <svg key={hotStep} className={`fn-hot-ring${hotPaused ? " paused" : ""}`} viewBox="0 0 16 16" aria-hidden="true">
+                          <circle cx="8" cy="8" r="6" className="bg" /><circle cx="8" cy="8" r="6" className="fg" />
+                        </svg>
+                      </span>
+                    )}
+                  </div>
+                  <ol className="fn-tl" onMouseEnter={() => setHotPaused(true)} onMouseLeave={() => setHotPaused(false)}>
+                    {hotVisible.map((s, i, a) => (
+                      <li key={s.url} className={`fn-tl-item${i === a.length - 1 ? " fn-tl-item--last" : ""}${hotStep > 0 && (hotAt === 0 || i === a.length - 1) ? " fn-tl-item--new" : ""}${i === 0 ? " fn-tl-item--hot" : ""}`}>
+                        <i className="fn-tl-dot" aria-hidden="true" />
+                        <a className="fn-tl-link" href={s.url} onClick={(e) => { e.preventDefault(); openUrl(s.url); }}>
+                          <span className="fn-tl-time"><em className="fn-tl-new">{t("financeNews.newTag")}</em>{ago(s.time)} · {s.source}</span>
+                          <span className="fn-tl-title">{s.title}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                  </div>
                 </div>
-              </a>
+              </div>
             )}
             <div className="fn-cols">
               <Column title={t("financeNews.topStories")} items={topCol} />

@@ -2,7 +2,7 @@
   "nav": { "news": "News" },
   "sectionBanner": { "news": { "title": "News", "desc": "Markets, crypto and tech headlines from Yahoo Finance.", "tags": ["Markets", "Crypto", "Tech & AI"] } },
   "financeNews": {
-    "topStories": "Top Stories", "economy": "Markets & Economy", "tech": "Tech & AI", "crypto": "Crypto",
+    "topStories": "Top Stories", "economy": "Markets & Economy", "tech": "Tech & AI", "crypto": "Crypto", "hotNow": "Hot now", "newTag": "NEW",
     "lookup": "Coin lookup", "lookupPh": "Search a coin…", "trending": "Trending coins", "recent": "Recently viewed",
     "gainers": "Top gainers", "portfolio": "Paper portfolio", "signInPortfolio": "Sign in to see your paper portfolio",
     "signIn": "Sign in", "cash": "Cash", "positions": "Open positions", "openPaper": "Open paper trading",

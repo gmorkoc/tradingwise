@@ -4096,6 +4096,11 @@ html[data-theme="light"] .top-nav-bar {
   .top-nav-bar {
     padding-left: 13px;
   }
+  /* News page only: header content sits in the same centred 1400px column
+     as the page (FinanceNews.css .fn-body). */
+  .top-nav-bar.top-nav-bar--centered {
+    padding-inline: max(13px, calc((100% - 1400px) / 2 + 20px));
+  }
 }
 
 /* Wordmark before the search bar, Yahoo-style — text only, no icon mark

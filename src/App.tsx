@@ -1520,11 +1520,15 @@ function AppDashboard({
     // edge), results dropping down below it (see .gs-anchored in CSS).
     const btn = topNavSearchRef.current;
     const rect = btn?.getBoundingClientRect();
-    const bar = btn?.closest(".top-nav-bar")?.getBoundingClientRect();
+    const barEl = btn?.closest(".top-nav-bar");
+    const bar = barEl?.getBoundingClientRect();
     if (rect && bar) {
       // Field sits in the header row (over the icons, out to the header's
       // right padding); results drop right under the header (Coinbase).
-      const right = bar.right - 32;
+      // Uses the bar's real right padding so the centred News header
+      // (.top-nav-bar--centered) gets a field inside its column too.
+      const padR = barEl ? parseFloat(getComputedStyle(barEl).paddingRight) || 0 : 0;
+      const right = bar.right - Math.max(32, padR);
       const width = Math.min(680, Math.max(360, right - bar.left - 240));
       setSearchAnchor({ top: bar.top, left: right - width, width, rowH: bar.height });
     } else if (rect) {
@@ -3804,7 +3808,7 @@ function AppDashboard({
             ? <div id="adv-pvbar-slot" />
             : isDesktopWidth && promoStripEl}
           {!Capacitor.isNativePlatform() && isDesktopWidth && (
-            <div className={`top-nav-bar top-nav-bar--guest${user ? " top-nav-bar--signed" : ""}`}>
+            <div className={`top-nav-bar top-nav-bar--guest${user ? " top-nav-bar--signed" : ""}${activeSection === "news" ? " top-nav-bar--centered" : ""}`}>
               {/* Logo beside the search bar while the side menu is collapsed
                   (the expanded menu shows its own logo). Click → Markets. */}
               {(
