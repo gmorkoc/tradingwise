@@ -35,8 +35,27 @@
 /* Body: main + sidebar */
 /* Centred, site-like column on desktop (Yahoo Finance style). */
 .fn-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; padding: 0 20px; align-items: start; max-width: 1400px; margin: 0 auto; box-sizing: border-box; }
-.fn-main { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 0; }
-.fn-leadwrap { padding-right: 22px; border-right: 1px solid var(--fn-line); min-width: 0; }
+.fn-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; min-width: 0; }
+.fn-leadwrap { min-width: 0; }
+/* Full-width sections stacked down the page: photo cards, then a list. */
+.fn-sec { padding: 26px 0 28px; border-bottom: 1px solid var(--fn-line); display: grid; gap: 16px; min-width: 0; }
+.fn-sec:first-of-type { padding-top: 4px; }
+.fn-sec:last-child { border-bottom: 0; }
+.fn-sec-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
+.fn-card { display: grid; align-content: start; gap: 8px; color: inherit; text-decoration: none; min-width: 0; }
+.fn-card b { font-size: .96rem; line-height: 1.32; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.fn-card:hover b { text-decoration: underline; text-underline-offset: 2px; }
+.fn-sec-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 28px; }
+.fn-sec-list .fn-item { padding: 12px 0; border-top: 1px solid var(--fn-line); }
+@media (max-width: 1100px) { .fn-sec-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } .fn-sec-cards > :nth-child(4) { display: none; } }
+@media (max-width: 760px) {
+  /* Phones: cards become a horizontal swipe row; list is one column. */
+  .fn-sec-cards { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .fn-sec-cards::-webkit-scrollbar { display: none; }
+  .fn-sec-cards > * { flex: 0 0 72%; scroll-snap-align: start; }
+  .fn-sec-cards > :nth-child(4) { display: grid; }
+  .fn-sec-list { grid-template-columns: minmax(0, 1fr); }
+}
 .fn-side-news { padding-left: 22px; min-width: 0; }
 
 /* Lead */

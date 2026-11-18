@@ -154,22 +154,29 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   // after the oldest it starts over from the newest, so times always read in
   // order.
   const HOT_SHOW = 4;
-  const hotPool = rest.slice(0, 24);
+  // Hot now shows no photos, so it takes the newest photo-less stories first
+  // and leaves the photo stories for the section cards below.
+  const noPic = rest.filter((s) => !s.image);
+  const hotPool = (noPic.length >= 12 ? noPic : rest).slice(0, 24);
   const hotSpan = Math.max(1, hotPool.length - HOT_SHOW + 1);
   const hotAt = hotStep % hotSpan;
   const hotVisible = hotPool.slice(hotAt, hotAt + HOT_SHOW);
   const used = new Set<string>([lead?.url ?? "", ...hotPool.map((s) => s.url)]);
-  const take = (list: Story[], n: number) => {
+  // Each section: up to 4 photo cards (newest stories with a real photo)
+  // plus a list of the next ones, skipping stories already shown above.
+  const SEC_CARDS = 4;
+  const SEC_LIST = 8;
+  const take = (list: Story[]) => {
     const pool = list.filter((s) => !used.has(s.url));
-    const head = pool.find((s) => s.image);
-    const out = head ? [head, ...pool.filter((s) => s !== head).slice(0, n - 1)] : pool.slice(0, n);
-    out.forEach((s) => used.add(s.url));
-    return out;
+    const cards = pool.filter((s) => s.image).slice(0, SEC_CARDS);
+    const items = pool.filter((s) => !cards.includes(s)).slice(0, SEC_LIST);
+    [...cards, ...items].forEach((s) => used.add(s.url));
+    return { cards, items };
   };
-  const topCol = take(rest, 5);
-  const econCol = take(feeds.economy ?? [], 5);
-  const techCol = take(feeds.tech ?? [], 5);
-  const cryptoCol = take(feeds.crypto ?? [], 9);
+  const topSec = take(rest);
+  const cryptoSec = take(feeds.crypto ?? []);
+  const econSec = take(feeds.economy ?? []);
+  const techSec = take(feeds.tech ?? []);
 
   const Chips = ({ s }: { s: Story }) => (
     <>{tickersOf(s).map(({ sym, coin }) => {
@@ -195,24 +202,27 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
     </a>
   );
   const Skel = ({ n }: { n: number }) => <>{Array.from({ length: n }).map((_, i) => <div key={i} className="fn-skel" />)}</>;
-  const Column = ({ title, items }: { title: string; items: Story[] }) => {
-    // The column's photo story: the newest one that has a photo.
-    const head = items.find((s) => s.image) ?? items[0];
-    return (
-      <section className="fn-col">
-        <h2 className="fn-h">{title} <span aria-hidden="true">›</span></h2>
-        {!head ? <Skel n={4} /> : (
-          <>
-            <a className="fn-colhead" href={head.url} onClick={(e) => { e.preventDefault(); openUrl(head.url); }}>
-              <Img s={head} cls="fn-colimg" />
-              <b>{head.title}</b><Meta s={head} />
-            </a>
-            {items.filter((s) => s !== head).slice(0, 4).map((s) => <Item key={s.url} s={s} />)}
-          </>
-        )}
-      </section>
-    );
-  };
+  // A full-width section: a row of photo cards, then a two-column list.
+  const Section = ({ title, sec }: { title: string; sec: { cards: Story[]; items: Story[] } }) => (
+    <section className="fn-sec">
+      <h2 className="fn-h">{title} <span aria-hidden="true">›</span></h2>
+      {sec.cards.length + sec.items.length === 0 ? <div className="fn-sec-list"><Skel n={4} /></div> : (
+        <>
+          {sec.cards.length > 0 && (
+            <div className="fn-sec-cards">
+              {sec.cards.map((s) => (
+                <a key={s.url} className="fn-card" href={s.url} onClick={(e) => { e.preventDefault(); openUrl(s.url); }}>
+                  <Img s={s} cls="fn-colimg" />
+                  <b>{s.title}</b><Meta s={s} />
+                </a>
+              ))}
+            </div>
+          )}
+          {sec.items.length > 0 && <div className="fn-sec-list">{sec.items.map((s) => <Item key={s.url} s={s} />)}</div>}
+        </>
+      )}
+    </section>
+  );
 
   const strip = ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "TRX", "LINK", "AVAX"].map((s) => bySym.get(s)).filter((c): c is MarketCoin => !!c);
   const matches = q.trim() ? coinsS.filter((c) => c.symbol.toLowerCase().startsWith(q.toLowerCase()) || c.name.toLowerCase().includes(q.toLowerCase())).slice(0, 6) : [];
@@ -320,16 +330,11 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
               </div>
               )
             )}
-            <div className="fn-cols">
-              <Column title={t("financeNews.topStories")} items={topCol} />
-              <Column title={t("financeNews.economy")} items={econCol} />
-              <Column title={t("financeNews.tech")} items={techCol} />
-            </div>
+            <Section title={t("financeNews.topStories")} sec={topSec} />
+            <Section title={t("financeNews.crypto")} sec={cryptoSec} />
+            <Section title={t("financeNews.economy")} sec={econSec} />
+            <Section title={t("financeNews.tech")} sec={techSec} />
           </div>
-          <aside className="fn-side-news">
-            <h2 className="fn-h">{t("financeNews.crypto")} <span aria-hidden="true">›</span></h2>
-            {(feeds.crypto ?? []).length === 0 ? <Skel n={7} /> : cryptoCol.map((s) => <Item key={s.url} s={s} />)}
-          </aside>
         </div>
 
         <aside className="fn-side">
