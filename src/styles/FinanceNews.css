@@ -243,10 +243,11 @@
   .fn-side-news { padding: 24px 0 0; border-top: 1px solid var(--fn-line); margin-top: 24px; }
 }
 @media (max-width: 760px) {
-  .fn-strip { padding: 8px 16px; margin-bottom: 14px; }
+  .fn-strip { padding: 0; margin-bottom: 0; }
   /* Phones: the app shell already gives the global 16px side padding. */
   .fn-body { padding: 0; gap: 22px; }
-  .fn-stripwrap { padding-left: 0; padding-right: 0; }
+  /* Ticker: tighter above/below and no divider line on phones. */
+  .fn-stripwrap { padding: 2px 0; margin-bottom: 12px; border-bottom: 0; }
   .fn-lead { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .fn-cols { grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .fn-col { padding: 0; border-left: 0; }

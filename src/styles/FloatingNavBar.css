@@ -57,6 +57,10 @@
    tap as a pan, cancel the press and drop the click. */
 .fnb-bar,
 .fnb-bar * { touch-action: none; }
+/* Mobile web (Safari): the browser's own floating toolbar already leaves a
+   gap under the page, so 20px more made the bar float too high above it.
+   The native app keeps 20px above the home indicator. */
+html:not(.is-native-app) .fnb-bar { bottom: 4px; }
 .fnb-bar--raised {
   z-index: 200010;
 }
