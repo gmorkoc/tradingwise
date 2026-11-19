@@ -3,11 +3,10 @@
 // (coin lookup, trending, paper portfolio, recently viewed, top gainers).
 // Headlines come from our /finance-news route (lib/financeNews.ts); prices from
 // the app's own market data.
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Browser } from "@capacitor/browser";
 import { useTranslation } from "react-i18next";
-import { useRef } from "react";
 import { getMarkets, getTrending, getGlobal, requestSparklines, useSparklines, withSparklines, type MarketCoin, type TrendingCoin, type GlobalStats } from "../services/marketData";
 import { fetchPortfolio, type PaperPortfolio } from "../services/paperTrading";
 import { useAuth } from "../contexts/AuthContext";
@@ -118,12 +117,39 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   useEffect(() => { if (user) fetchPortfolio(user.id).then(setPf).catch(() => {}); }, [user]);
 
   // 7-day sparklines for every coin shown (strip + sidebar), loaded on demand.
+  // Ticker tape motion: drifts left on its own (paused on hover, still with
+  // reduced motion); the arrows nudge it by most of its visible width. The
+  // track holds two copies, so the offset wraps at half its width seamlessly.
+  const tapeRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const tape = useRef({ x: 0, nudge: 0, paused: false });
+  useEffect(() => {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let raf = 0, last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(64, now - last); last = now;
+      const s = tape.current, track = trackRef.current;
+      if (track) {
+        const half = track.scrollWidth / 2;
+        if (!s.paused && !still) s.x += dt * 0.035; // ~35px per second
+        if (s.nudge) { const step = Math.abs(s.nudge) < 1 ? s.nudge : s.nudge * 0.14; s.x += step; s.nudge -= step; }
+        if (half > 0) s.x = ((s.x % half) + half) % half;
+        track.style.transform = `translate3d(${-s.x}px,0,0)`;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const nudgeTape = (d: 1 | -1) => { tape.current.nudge += d * (tapeRef.current?.clientWidth ?? 600) * 0.8; };
   const sparkV = useSparklines();
   const coinsS = useMemo(() => withSparklines(coins), [coins, sparkV]);
   const bySym = useMemo(() => new Map(coinsS.map((c) => [c.symbol.toUpperCase(), c])), [coinsS]);
   useEffect(() => {
     if (!coins.length) return;
-    const want = new Set(["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "TRX", "LINK", "AVAX", ...trend.map((x) => x.symbol.toUpperCase()), ...recentCoins]);
+    const want = new Set([...trend.map((x) => x.symbol.toUpperCase()), ...recentCoins]);
+    // The ticker tape: the top 50 coins by market cap.
+    coins.filter((c) => c.market_cap_rank && c.market_cap_rank <= 50).forEach((c) => want.add(c.symbol.toUpperCase()));
     const top = [...coins].filter((c) => c.market_cap_rank && c.market_cap_rank <= 100).sort((a, b) => (b.price_change_percentage_24h ?? 0) - (a.price_change_percentage_24h ?? 0)).slice(0, 5);
     top.forEach((c) => want.add(c.symbol.toUpperCase()));
     requestSparklines(coins.filter((c) => want.has(c.symbol.toUpperCase())));
@@ -137,8 +163,6 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
     const id = window.setInterval(() => { if (!document.hidden) setHotStep((n) => n + 1); }, 6000);
     return () => window.clearInterval(id);
   }, [hotPaused]);
-  const stripRef = useRef<HTMLDivElement>(null);
-  const scrollStrip = (d: 1 | -1) => stripRef.current?.scrollBy({ left: d * stripRef.current.clientWidth * 0.8, behavior: "smooth" });
   const ago = (ms: number) => {
     const m = Math.max(1, Math.round((Date.now() - ms) / 60000));
     return m < 60 ? t("financeNews.ago.m", { n: m }) : m < 1440 ? t("financeNews.ago.h", { n: Math.round(m / 60) }) : t("financeNews.ago.d", { n: Math.round(m / 1440) });
@@ -229,7 +253,8 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
     </section>
   );
 
-  const strip = ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "TRX", "LINK", "AVAX"].map((s) => bySym.get(s)).filter((c): c is MarketCoin => !!c);
+  // Ticker tape: the top 50 coins by market cap, in rank order.
+  const strip = coinsS.filter((c) => c.market_cap_rank && c.market_cap_rank <= 50).sort((a, b) => (a.market_cap_rank ?? 0) - (b.market_cap_rank ?? 0));
   const matches = q.trim() ? coinsS.filter((c) => c.symbol.toLowerCase().startsWith(q.toLowerCase()) || c.name.toLowerCase().includes(q.toLowerCase())).slice(0, 6) : [];
   const gainers = [...coinsS].filter((c) => c.market_cap_rank && c.market_cap_rank <= 100 && !/usd|dai/i.test(c.symbol))
     .sort((a, b) => (b.price_change_percentage_24h ?? 0) - (a.price_change_percentage_24h ?? 0)).slice(0, 5);
@@ -281,29 +306,40 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   return (
     <div className="fn">
       <div className="fn-stripwrap">
-      <div className="fn-strip" ref={stripRef}>
-        {glob && (
-          <div className="fn-q fn-q--glob">
-            <span className="fn-q-n">{t("financeNews.mcap")}</span>
-            <b>{fmtBig(glob.total_market_cap.usd)}</b>
-            <span className={glob.market_cap_change_percentage_24h_usd >= 0 ? "up" : "down"}>{glob.market_cap_change_percentage_24h_usd >= 0 ? "+" : ""}{glob.market_cap_change_percentage_24h_usd.toFixed(2)}%</span>
-          </div>
-        )}
-        {strip.map((c) => {
-          const ch = c.price_change_percentage_24h ?? 0;
-          return (
-            <button key={c.id} type="button" className="fn-q" onClick={() => onSelectCoin(c.symbol.toUpperCase())}>
-              <span className="fn-q-n">{c.name}</span>
-              <span className="fn-q-v"><span className="fn-q-txt"><b>{fmtPrice(c.current_price)}</b><span className={ch >= 0 ? "up" : "down"}>{chgAbs(c)} {ch >= 0 ? "+" : ""}{ch.toFixed(2)}%</span></span><Spark data={c.sparkline_in_7d?.price} /></span>
-            </button>
-          );
-        })}
+      {/* Ticker tape: market cap + the top 50 coins, scrolling continuously
+          (two copies back to back for a seamless loop; pauses on hover). */}
+      <div className="fn-strip" ref={tapeRef}
+        onMouseEnter={() => { tape.current.paused = true; }} onMouseLeave={() => { tape.current.paused = false; }}
+        onFocus={() => { tape.current.paused = true; }} onBlur={() => { tape.current.paused = false; }}>
+        <div className="fn-strip-track" ref={trackRef}>
+          {[0, 1].map((copy) => (
+            <Fragment key={copy}>
+              {glob && (
+                <div className="fn-q fn-q--glob" aria-hidden={copy === 1 || undefined}>
+                  <span className="fn-q-n">{t("financeNews.mcap")}</span>
+                  <b>{fmtBig(glob.total_market_cap.usd)}</b>
+                  <span className={glob.market_cap_change_percentage_24h_usd >= 0 ? "up" : "down"}>{glob.market_cap_change_percentage_24h_usd >= 0 ? "+" : ""}{glob.market_cap_change_percentage_24h_usd.toFixed(2)}%</span>
+                </div>
+              )}
+              {strip.map((c) => {
+                const ch = c.price_change_percentage_24h ?? 0;
+                return (
+                  <button key={`${copy}-${c.id}`} type="button" className="fn-q" onClick={() => onSelectCoin(c.symbol.toUpperCase())}
+                    aria-hidden={copy === 1 || undefined} tabIndex={copy === 1 ? -1 : undefined}>
+                    <span className="fn-q-n">{c.name}</span>
+                    <span className="fn-q-v"><span className="fn-q-txt"><b>{fmtPrice(c.current_price)}</b><span className={ch >= 0 ? "up" : "down"}>{chgAbs(c)} {ch >= 0 ? "+" : ""}{ch.toFixed(2)}%</span></span><Spark data={c.sparkline_in_7d?.price} /></span>
+                  </button>
+                );
+              })}
+            </Fragment>
+          ))}
+        </div>
       </div>
       <span className="fn-strip-nav">
-        <button type="button" className="fn-strip-arr" onClick={() => scrollStrip(-1)} aria-label={t("financeNews.prev")}>
+        <button type="button" className="fn-strip-arr" onClick={() => nudgeTape(-1)} aria-label={t("financeNews.prev")}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
         </button>
-        <button type="button" className="fn-strip-arr" onClick={() => scrollStrip(1)} aria-label={t("financeNews.next")}>
+        <button type="button" className="fn-strip-arr" onClick={() => nudgeTape(1)} aria-label={t("financeNews.next")}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
         </button>
       </span>

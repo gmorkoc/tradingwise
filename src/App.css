@@ -4106,8 +4106,7 @@ html[data-theme="light"] .top-nav-bar {
   .top-nav-bar {
     transition: padding-left .55s cubic-bezier(.32, .72, 0, 1), padding-right .55s cubic-bezier(.32, .72, 0, 1);
   }
-}
-/* News "side curtains" (App.tsx .news-curtains): soft panels over the empty
+}/* News "side curtains" (App.tsx .news-curtains): soft panels over the empty
    side gutters beside the centred 1520px News column. They slide in from
    the screen edges on entering News and back out on leaving, in step with
    the header glide above. */

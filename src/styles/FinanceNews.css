@@ -12,8 +12,13 @@
 .fn-live::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--fn-up); opacity: 0; animation: fn-ping 2s ease-out infinite; }
 @keyframes fn-ping { 0% { transform: scale(.5); opacity: .7; } 100% { transform: scale(1.5); opacity: 0; } }
 .fn-strip-nav { flex: none; display: inline-flex; gap: 6px; padding-left: 8px; align-self: stretch; align-items: center; }
-.fn-strip { flex: 1; min-width: 0; display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
+/* Ticker tape: the track holds two copies and slides left by one copy's
+   width, looping seamlessly; edges fade out; hover pauses it. */
+.fn-strip { flex: 1; min-width: 0; overflow: hidden; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent); mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent); }
 .fn-strip::-webkit-scrollbar { display: none; }
+/* Moved by FinanceNews.tsx (drifts left, arrows nudge it). */
+.fn-strip-track { display: flex; width: max-content; will-change: transform; }
 .fn-strip-arr { flex: none; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
   border: 1px solid var(--fn-line); background: var(--color-surface); color: var(--color-text); transition: background .15s, border-color .15s; }
 .fn-strip-arr svg { display: block; }
@@ -127,6 +132,10 @@
 .fn-hero-txt h1 { max-width: 34ch; }
 /* Hot now beside the headline: a frosted dark panel on the photo's right. */
 @media (min-width: 761px) {
+  /* Hero sits flush under the ticker tape: square corners, no gap or divider,
+     and only the hero drops the column's 20px side padding (bleeds to its edges). */
+  .fn-hero { border-radius: 0; margin-left: -20px; margin-right: -20px; }
+  .fn:has(.fn-hero) .fn-stripwrap { margin-bottom: 0; border-bottom: 0; }
   .fn-hero .fn-leadimg { min-height: 420px; }
   .fn-hero-txt { right: 440px; background: linear-gradient(to top, rgba(0,0,0,.86) 0%, rgba(0,0,0,.55) 50%, transparent 100%); }
   .fn-hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(to left, rgba(0,0,0,.5), transparent 55%); pointer-events: none; }
