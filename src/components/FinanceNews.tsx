@@ -3,7 +3,7 @@
 // (coin lookup, trending, paper portfolio, recently viewed, top gainers).
 // Headlines come from our /finance-news route (lib/financeNews.ts); prices from
 // the app's own market data.
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Browser } from "@capacitor/browser";
 import { useTranslation } from "react-i18next";
@@ -83,6 +83,16 @@ const chgAbs = (c: MarketCoin) => {
   const v = a >= 1 ? a.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Number(a.toPrecision(3)).toString();
   return `${s}${v}`;
 };
+
+// Real photos only: a story without one (or whose photo fails) shows no
+// image box at all. Defined outside FinanceNews (and memoised) so a re-render
+// — e.g. each ticker sparkline arriving — keeps the same <img> element:
+// an inner component remounted it every time, which flickered on Safari.
+const Img = memo(function Img({ s, cls }: { s: Story; cls: string }) {
+  return s.image
+    ? <img className={cls} src={s.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = "none"; }} />
+    : null;
+});
 
 export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   onSelectCoin: (sym: string) => void;
@@ -214,11 +224,6 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
     })}</>
   );
   const Meta = ({ s }: { s: Story }) => <span className="fn-meta"><span>{s.source}</span><span>·</span><span>{ago(s.time)}</span><Chips s={s} /></span>;
-  // Real photos only: a story without one (or whose photo fails) shows no
-  // image box at all.
-  const Img = ({ s, cls }: { s: Story; cls: string }) => s.image
-    ? <img className={cls} src={s.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.style.display = "none"; }} />
-    : null;
   const Item = ({ s }: { s: Story }) => (
     <a className="fn-item" href={s.url} onClick={(e) => { e.preventDefault(); openUrl(s.url); }}>
       <b>{s.title}</b><Meta s={s} />
@@ -375,10 +380,13 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
               </div>
               )
             )}
-            <Section title={t("financeNews.topStories")} sec={topSec} />
-            <Section title={t("financeNews.crypto")} sec={cryptoSec} />
-            <Section title={t("financeNews.economy")} sec={econSec} />
-            <Section title={t("financeNews.tech")} sec={techSec} />
+            {/* Called as functions, not <Section/>: an inner component type is
+                new on every render, so React would remount (and Safari
+                re-flash) every card photo whenever the page re-renders. */}
+            {Section({ title: t("financeNews.topStories"), sec: topSec })}
+            {Section({ title: t("financeNews.crypto"), sec: cryptoSec })}
+            {Section({ title: t("financeNews.economy"), sec: econSec })}
+            {Section({ title: t("financeNews.tech"), sec: techSec })}
           </div>
         </div>
 
