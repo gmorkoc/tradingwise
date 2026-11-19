@@ -4096,11 +4096,39 @@ html[data-theme="light"] .top-nav-bar {
   .top-nav-bar {
     padding-left: 13px;
   }
-  /* News page only: header content sits in the same centred 1400px column
+  /* News page only: header content sits in the same centred 1520px column
      as the page (FinanceNews.css .fn-body). */
   .top-nav-bar.top-nav-bar--centered {
-    padding-inline: max(13px, calc((100% - 1400px) / 2 + 20px));
+    padding-inline: max(13px, calc((100% - 1520px) / 2 + 20px));
   }
+  /* Animated switch: the header content glides in to the centred column
+     when opening News and back out to full width when leaving it. */
+  .top-nav-bar {
+    transition: padding-left .55s cubic-bezier(.32, .72, 0, 1), padding-right .55s cubic-bezier(.32, .72, 0, 1);
+  }
+}
+/* News "side curtains" (App.tsx .news-curtains): soft panels over the empty
+   side gutters beside the centred 1520px News column. They slide in from
+   the screen edges on entering News and back out on leaving, in step with
+   the header glide above. */
+.news-curtain {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 2000;
+  width: 0;
+  pointer-events: none;
+  transition: width .55s cubic-bezier(.32, .72, 0, 1);
+  --curtain: color-mix(in srgb, var(--color-text) 6%, var(--color-background));
+}
+/* Solid, so nothing under them (the header's and market strip's full-width
+   bottom borders) shows past the News column's edges. */
+.news-curtain--l { left: 0; background: var(--curtain); }
+.news-curtain--r { right: 0; background: var(--curtain); }
+.news-curtains--on .news-curtain { width: max(0px, calc((100vw - 1520px) / 2)); }
+@media (min-width: 769px) and (prefers-reduced-motion: reduce) {
+  .news-curtain { transition: none; }
+  .top-nav-bar { transition: none; }
 }
 
 /* Wordmark before the search bar, Yahoo-style — text only, no icon mark

@@ -2,7 +2,7 @@
   "nav": { "news": "Haberler" },
   "sectionBanner": { "news": { "title": "Haberler", "desc": "Yahoo Finance'ten piyasa, kripto ve teknoloji haberleri.", "tags": ["Piyasalar", "Kripto", "Teknoloji ve YZ"] } },
   "financeNews": {
-    "topStories": "Öne çıkanlar", "economy": "Piyasalar ve ekonomi", "tech": "Teknoloji ve YZ", "crypto": "Kripto", "hotNow": "Şu an gündemde", "newTag": "YENİ",
+    "topStories": "Öne çıkanlar", "economy": "Piyasalar ve ekonomi", "tech": "Teknoloji ve YZ", "crypto": "Kripto", "hotNow": "Şu an gündemde", "newTag": "YENİ", "nextTag": "SIRADA",
     "lookup": "Coin ara", "lookupPh": "Bir coin ara…", "trending": "Trend coinler", "recent": "Son görüntülenenler",
     "gainers": "En çok yükselenler", "portfolio": "Sanal portföy", "signInPortfolio": "Sanal portföyünü görmek için giriş yap",
     "signIn": "Giriş yap", "cash": "Nakit", "positions": "Açık pozisyonlar", "openPaper": "Sanal işlemi aç",

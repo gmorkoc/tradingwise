@@ -134,7 +134,7 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   const [hotPaused, setHotPaused] = useState(false);
   useEffect(() => {
     if (hotPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => { if (!document.hidden) setHotStep((n) => n + 1); }, 4000);
+    const id = window.setInterval(() => { if (!document.hidden) setHotStep((n) => n + 1); }, 6000);
     return () => window.clearInterval(id);
   }, [hotPaused]);
   const stripRef = useRef<HTMLDivElement>(null);
@@ -147,20 +147,19 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   const top = feeds.top ?? [];
   const lead = top.find((s) => s.image) ?? top[0];
   const rest = top.filter((s) => s !== lead);
-  // Each column skips stories already shown higher up (feeds overlap), and
-  // leads with its newest story that has a real photo.
-  // Hot now: a 6-story window sliding down the 18 newest stories after the
-  // lead (newest first). The top story leaves, the next joins at the bottom;
-  // after the oldest it starts over from the newest, so times always read in
-  // order.
   const HOT_SHOW = 4;
-  // Hot now shows no photos, so it takes the newest photo-less stories first
-  // and leaves the photo stories for the section cards below.
-  const noPic = rest.filter((s) => !s.image);
-  const hotPool = (noPic.length >= 12 ? noPic : rest).slice(0, 24);
+  // Rotating hero: a queue of the newest photo stories, starting with the
+  // lead. Every few seconds the next one takes over the hero (photo +
+  // headline) and Hot now lists the 4 coming up after it, wrapping round.
+  const heroQ = lead?.image ? [lead, ...rest.filter((s) => s.image)].slice(0, 12) : [];
+  // Text-only fallback (no lead photo): Hot now slides down the newest stories.
+  const hotPool = heroQ.length ? heroQ : rest.slice(0, 16);
   const hotSpan = Math.max(1, hotPool.length - HOT_SHOW + 1);
-  const hotAt = hotStep % hotSpan;
-  const hotVisible = hotPool.slice(hotAt, hotAt + HOT_SHOW);
+  const hotAt = heroQ.length ? hotStep % heroQ.length : hotStep % hotSpan;
+  const hero = heroQ.length ? heroQ[hotAt] : lead;
+  const hotVisible = heroQ.length
+    ? Array.from({ length: Math.min(HOT_SHOW, heroQ.length - 1) }, (_, k) => heroQ[(hotAt + 1 + k) % heroQ.length])
+    : hotPool.slice(hotAt, hotAt + HOT_SHOW);
   const used = new Set<string>([lead?.url ?? "", ...hotPool.map((s) => s.url)]);
   // Each section: up to 4 photo cards (newest stories with a real photo)
   // plus a list of the next ones, skipping stories already shown above.
@@ -206,7 +205,13 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   const Section = ({ title, sec }: { title: string; sec: { cards: Story[]; items: Story[] } }) => (
     <section className="fn-sec">
       <h2 className="fn-h">{title} <span aria-hidden="true">›</span></h2>
-      {sec.cards.length + sec.items.length === 0 ? <div className="fn-sec-list"><Skel n={4} /></div> : (
+      {sec.cards.length + sec.items.length === 0 ? (
+        // Loading: placeholders shaped like the real cards and list rows.
+        <>
+          <div className="fn-sec-cards">{Array.from({ length: SEC_CARDS }).map((_, i) => <div key={i} className="fn-skel fn-skel--card" />)}</div>
+          <div className="fn-sec-list fn-sec-list--skel"><Skel n={4} /></div>
+        </>
+      ) : (
         <>
           {sec.cards.length > 0 && (
             <div className="fn-sec-cards">
@@ -246,9 +251,9 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
     <div className="fn-hot">
       <div className="fn-hot-head">
         <i className="fn-hot-pulse" aria-hidden="true" /><b>{t("financeNews.hotNow")}</b><span className="fn-hot-live">LIVE</span>
-        {hotPool.length > HOT_SHOW && (
+        {(heroQ.length > 1 || hotPool.length > HOT_SHOW) && (
           <span className="fn-hot-count">
-            {hotAt + 1}–{Math.min(hotAt + HOT_SHOW, hotPool.length)} / {hotPool.length}
+            {heroQ.length ? `${hotAt + 1} / ${heroQ.length}` : `${hotAt + 1}–${Math.min(hotAt + HOT_SHOW, hotPool.length)} / ${hotPool.length}`}
             {/* Small ring filling up to the next rotation (holds while paused). */}
             <svg key={hotStep} className={`fn-hot-ring${hotPaused ? " paused" : ""}`} viewBox="0 0 16 16" aria-hidden="true">
               <circle cx="8" cy="8" r="6" className="bg" /><circle cx="8" cy="8" r="6" className="fg" />
@@ -258,11 +263,14 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
       </div>
       <ol className="fn-tl" onMouseEnter={() => setHotPaused(true)} onMouseLeave={() => setHotPaused(false)}>
         {hotVisible.map((s, i, a) => (
-          <li key={s.url} className={`fn-tl-item${i === a.length - 1 ? " fn-tl-item--last" : ""}${hotStep > 0 && (hotAt === 0 || i === a.length - 1) ? " fn-tl-item--new" : ""}${i === 0 ? " fn-tl-item--hot" : ""}`}>
+          <li key={s.url} className={`fn-tl-item${i === a.length - 1 ? " fn-tl-item--last" : ""}${hotStep > 0 && (heroQ.length ? i === a.length - 1 : hotAt === 0 || i === a.length - 1) ? " fn-tl-item--new" : ""}${i === 0 ? " fn-tl-item--hot" : ""}`}>
             <i className="fn-tl-dot" aria-hidden="true" />
-            <a className="fn-tl-link" href={s.url} onClick={(e) => { e.preventDefault(); openUrl(s.url); }}>
-              <span className="fn-tl-time"><em className="fn-tl-new">{t("financeNews.newTag")}</em>{ago(s.time)} · {s.source}</span>
-              <span className="fn-tl-title">{s.title}</span>
+            <a className={`fn-tl-link${s.image ? " fn-tl-link--pic" : ""}`} href={s.url} onClick={(e) => { e.preventDefault(); openUrl(s.url); }}>
+              <span className="fn-tl-txt">
+                <span className="fn-tl-time"><em className="fn-tl-new">{heroQ.length ? t("financeNews.nextTag") : t("financeNews.newTag")}</em>{ago(s.time)} · {s.source}</span>
+                <span className="fn-tl-title">{s.title}</span>
+              </span>
+              <Img s={s} cls="fn-tl-thumb" />
             </a>
           </li>
         ))}
@@ -304,12 +312,13 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
       <div className="fn-body">
         {/* Hero across the full page width: the headline sits on the photo
             (dark fade behind it). */}
-        {lead?.image && (
+        {hero?.image && (
           <div className="fn-hero">
-            <a href={lead.url} onClick={(e) => { e.preventDefault(); openUrl(lead.url); }} tabIndex={-1} aria-hidden="true"><Img s={lead} cls="fn-leadimg" /></a>
-            <div className="fn-hero-txt">
-              <a className="fn-lead-link" href={lead.url} onClick={(e) => { e.preventDefault(); openUrl(lead.url); }}><h1>{lead.title}</h1></a>
-              <Meta s={lead} />
+            {/* Keyed by story so each rotation fades the next photo + headline in. */}
+            <a key={`img-${hero.url}`} className="fn-hero-img" href={hero.url} onClick={(e) => { e.preventDefault(); openUrl(hero.url); }} tabIndex={-1} aria-hidden="true"><Img s={hero} cls="fn-leadimg" /></a>
+            <div key={`txt-${hero.url}`} className="fn-hero-txt">
+              <a className="fn-lead-link" href={hero.url} onClick={(e) => { e.preventDefault(); openUrl(hero.url); }}><h1>{hero.title}</h1></a>
+              <Meta s={hero} />
             </div>
             {/* Hot now on the side of the headline, in a frosted panel. */}
             <div className="fn-hero-side">{hotFeed}</div>

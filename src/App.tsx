@@ -3807,6 +3807,14 @@ function AppDashboard({
           {isDesktopWidth && !Capacitor.isNativePlatform() && activeSection === "advance-chart"
             ? <div id="adv-pvbar-slot" />
             : isDesktopWidth && promoStripEl}
+          {/* News page "side curtains": two soft panels slide in from the screen
+              edges to frame the centred News column, and back out on leaving.
+              They only ever cover the empty side gutters (pointer-events: none). */}
+          {!Capacitor.isNativePlatform() && isDesktopWidth && (
+            <div className={`news-curtains${activeSection === "news" ? " news-curtains--on" : ""}`} aria-hidden="true">
+              <i className="news-curtain news-curtain--l" /><i className="news-curtain news-curtain--r" />
+            </div>
+          )}
           {!Capacitor.isNativePlatform() && isDesktopWidth && (
             <div className={`top-nav-bar top-nav-bar--guest${user ? " top-nav-bar--signed" : ""}${activeSection === "news" ? " top-nav-bar--centered" : ""}`}>
               {/* Logo beside the search bar while the side menu is collapsed
