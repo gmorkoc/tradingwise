@@ -6,6 +6,7 @@ import { Capacitor } from "@capacitor/core";
 import { Browser } from "@capacitor/browser";
 import { Keyboard } from "@capacitor/keyboard";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
+import { requestAiConsent } from "../services/aiConsent";
 import { SpeechRecognition } from "@capacitor-community/speech-recognition";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase, hasAccess } from "../services/supabase";
@@ -109,6 +110,176 @@ const openNewsLink = (e: React.MouseEvent<HTMLAnchorElement>, url: string) => {
     Browser.open({ url });
   }
 };
+
+// Thought process → checkpoint list. The agent writes its walkthrough as
+// "N. **Label**: sentence" items (trading-agent-reply prompt); this splits
+// it into an intro, the items and a closing line. Older one-line messages
+// ("1. **Trend**: … 2. **RSI**: …") parse too. No items → plain text.
+// Item: "N. **Label** (bullish|bearish|neutral): sentence" — the lean tag is
+// optional (older messages have none; it's then guessed from the wording).
+const TP_ITEM_RE = /(?:^|\s)(\d{1,2})\.\s+\*\*([^*\n]{1,48})\*\*\s*(?:[([]\s*(bullish|bearish|neutral|bull|bear)\s*[)\]])?\s*:?\s*/gi;
+const stripMd = (s: string) => s.replace(/\*\*/g, "").trim();
+type TpLean = "bull" | "bear" | "neutral";
+interface TpItem { n: string; label: string; body: string; lean: TpLean; value: string | null }
+const normLean = (s?: string): TpLean | null => !s ? null : /^bull/i.test(s) ? "bull" : /^bear/i.test(s) ? "bear" : "neutral";
+// Fallback when the agent didn't tag a checkpoint: count lean words.
+function guessLean(body: string): TpLean {
+  const b = body.toLowerCase();
+  const bear = (b.match(/\b(bearish|down(trend|ward)?|negative|below|lower|falling|weak|selling|sell-off|drops?|declin\w*|low participation|not convincing|crowded long|overbought)\b/g) || []).length;
+  const bull = (b.match(/\b(bullish|up(trend|ward)?|positive|above|higher|rising|strong|buying|support|recover\w*|oversold|new money|confirms?)\b/g) || []).length;
+  return bull > bear ? "bull" : bear > bull ? "bear" : "neutral";
+}
+// The checkpoint's key reading for the scanner cell (e.g. "39.3", "−67.68", "0.67×", "+0.01%").
+function keyValue(body: string): string | null {
+  const m = body.match(/(?:^|[^\w.])([+\-−]?\$?\d[\d,]*(?:\.\d+)?)\s*(%|x|×|k|K|M|B)?(?![\w-]|\s?(?:hour|hr|day|week|min)s?\b)/);
+  if (!m) return null;
+  const raw = m[1].replace(/[,$]/g, "").replace("−", "-");
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return null;
+  const abs = Math.abs(num);
+  const txt = abs >= 1000 && !m[2] ? `${(num / 1000).toFixed(abs >= 1e4 ? 0 : 1)}k` : abs >= 100 ? num.toFixed(0) : abs >= 1 ? num.toFixed(abs >= 10 ? 1 : 2) : num.toFixed(abs >= 0.01 ? 2 : 4);
+  const unit = m[2] === "x" || m[2] === "×" ? "×" : m[2] ?? "";
+  return (m[1].startsWith("$") ? "$" : "") + txt.replace("-", "−") + unit;
+}
+function parseThoughtProcess(text: string, minItems = 2): { intro: string; items: TpItem[]; outro: string } | null {
+  const starts = [...text.matchAll(TP_ITEM_RE)];
+  if (starts.length < minItems) return null;
+  const items: TpItem[] = starts.map((m, i) => {
+    const from = (m.index ?? 0) + m[0].length;
+    const to = i + 1 < starts.length ? starts[i + 1].index ?? text.length : text.length;
+    // The model sometimes puts the colon (or the tag) inside the bold.
+    let label = stripMd(m[2]).replace(/[:：]\s*$/, "");
+    let tag = m[3];
+    const inLabel = label.match(/\s*[([]\s*(bullish|bearish|neutral)\s*[)\]]\s*$/i);
+    if (inLabel) { tag = tag ?? inLabel[1]; label = label.slice(0, inLabel.index).trim(); }
+    return { n: m[1], label, body: text.slice(from, to), lean: normLean(tag) ?? "neutral", value: null, _tagged: !!tag } as TpItem & { _tagged: boolean };
+  });
+  // A closing line after the last item (new format puts it on its own line).
+  let outro = "";
+  const last = items[items.length - 1];
+  const nl = last.body.trim().indexOf("\n");
+  if (nl > 0) { outro = last.body.trim().slice(nl + 1); last.body = last.body.trim().slice(0, nl); }
+  items.forEach((it) => {
+    it.body = stripMd(it.body);
+    if (!(it as TpItem & { _tagged?: boolean })._tagged) it.lean = guessLean(it.body);
+    it.value = keyValue(it.body);
+  });
+  return { intro: stripMd(text.slice(0, starts[0].index ?? 0)), items, outro: stripMd(outro) };
+}
+// How many checkpoints the agent walks through per trade (see the
+// trading-agent-reply prompt) — drives the "5 / 14" progress while live.
+const TP_TOTAL = 14;
+// Translated words the checkpoint card shows.
+interface TpWords { title: string; bull: string; bear: string; flat: string; bias: string; showAll: (count: number) => string; showLess: string; conclusion: string }
+// Onboarding-style checklist: a progress bar with a % on top, then one row
+// per checkpoint: a round icon, the label (struck through once done) with
+// the agent's sentence under it, and a round check badge on the right.
+// Folded (saved message): the first 3 rows + "Show all 14". live=true while
+// thinking: the newest 3 rows, the one being written with a spinner badge.
+const TP_PREVIEW = 3;
+// Stroke icon (24×24 viewBox) per checkpoint, matched on the label.
+const TP_ICONS: [RegExp, string][] = [
+  [/trend/i, "M3 17l6-6 4 4 8-8M15 7h6v6"],
+  [/rsi/i, "M4 18a8 8 0 1 1 16 0M12 18l4-6"],
+  [/macd/i, "M4 20V10M10 20V4M16 20v-7M22 20H2"],
+  [/volume/i, "M5 20v-6M10 20V8M15 20v-9M20 20V5"],
+  [/bollinger|band/i, "M2 8c4-4 8 4 12 0s6-2 8 0M2 16c4-4 8 4 12 0s6-2 8 0M2 12c4-3 8 3 12 0s6-1 8 0"],
+  [/funding/i, "M19 5L5 19M7 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"],
+  [/open interest|\boi\b/i, "M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"],
+  [/volatil|atr/i, "M2 12h4l3-8 6 16 3-8h4"],
+  [/news/i, "M4 5h13v14H6a2 2 0 0 1-2-2V5zM17 9h3v8a2 2 0 0 1-2 2M8 9h5M8 13h5"],
+  [/liquidity/i, "M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"],
+  [/liquidation/i, "M12 3l10 18H2L12 3zM12 10v5M12 18h.01"],
+  [/margin/i, "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"],
+  [/cost|fee/i, "M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6"],
+  [/risk|siz/i, "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 12h.01"],
+];
+const tpIcon = (label: string) => TP_ICONS.find(([re]) => re.test(label))?.[1] ?? "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 8v4l3 2";
+function ThoughtChecklist({ text, live = false, w }: { text: string; live?: boolean; w: TpWords }) {
+  const [open, setOpen] = useState(false);
+  const parsed = parseThoughtProcess(text, live ? 1 : 2);
+  if (!parsed) return null;
+  const items = parsed.items;
+  const n = items.length;
+  const total = Math.max(TP_TOTAL, n);
+  const settled = live ? items.slice(0, -1) : items;
+  const bulls = settled.filter((i) => i.lean === "bull").length;
+  const bears = settled.filter((i) => i.lean === "bear").length;
+  const flats = settled.length - bulls - bears;
+  const bias: TpLean = bulls > bears ? "bull" : bears > bulls ? "bear" : "neutral";
+  const word = (l: TpLean) => (l === "bull" ? w.bull : l === "bear" ? w.bear : w.flat);
+  const shown = live ? items.slice(-TP_PREVIEW) : open ? items : items.slice(0, TP_PREVIEW);
+  const pct = Math.round((Math.min(settled.length, total) / total) * 100);
+  return (
+    <div className={`ta-steps${live ? " ta-steps--live" : ""}`}>
+      <div className="ta-steps-head">
+        <span className="ta-steps-title">{live && <i className="ta-steps-live" aria-hidden="true" />}{w.title}</span>
+        {settled.length > 0 && (
+          <span className={`ta-steps-bias ta-steps-bias--${bias}`}>
+            {w.bias}: <b>{word(bias)}</b>
+            <span className="ta-steps-tally"><i className="b">{bulls}</i><i className="r">{bears}</i><i className="n">{flats}</i></span>
+          </span>
+        )}
+      </div>
+      <div className="ta-steps-progress">
+        <span className="ta-steps-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+          <i style={{ width: `${pct}%` }} />
+        </span>
+        <span className="ta-steps-pct">{pct}%</span>
+      </div>
+      <ol className="ta-steps-list">
+        {shown.map((it) => {
+          const typing = live && it === items[n - 1];
+          return (
+            <li key={it.n} className={`ta-step ta-step--${typing ? "typing" : it.lean}`}>
+              <span className="ta-step-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={tpIcon(it.label)} /></svg>
+              </span>
+              <span className="ta-step-main">
+                <span className="ta-step-head">{it.label}{it.value && !typing ? <span className="ta-step-val"> · {it.value}</span> : null}</span>
+                {it.body && (
+                  <span className="ta-step-note">
+                    {!typing && <span className="ta-step-lean">{word(it.lean)} · </span>}
+                    {it.body}{typing && <i className="ta-step-cursor" aria-hidden="true" />}
+                  </span>
+                )}
+              </span>
+              <span className="ta-step-check" title={typing ? undefined : word(it.lean)}>
+                {!typing && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={it.lean === "neutral" ? 2.6 : 2} strokeLinecap="round" strokeLinejoin="round" aria-label={word(it.lean)} role="img">
+                  {it.lean === "bull" ? (
+                    // Uptrend: zig-zag line rising to an arrow head.
+                    <path d="M3 17l6-6 4 4 8-8M15 7h6v6" />
+                  ) : it.lean === "bear" ? (
+                    // Downtrend: zig-zag line falling to an arrow head.
+                    <path d="M3 7l6 6 4-4 8 8M15 17h6v-6" />
+                  ) : (
+                    <path d="M6 12h12" />
+                  )}
+                </svg>}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {open && parsed.outro && (
+        <div className={`ta-steps-outro ta-steps-outro--${bias}`}>
+          <span className="ta-steps-outro-title">{w.conclusion}</span>
+          <p>{parsed.outro}</p>
+        </div>
+      )}
+      {!live && n > TP_PREVIEW && (
+        <button type="button" className="ta-steps-more" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+          {open ? w.showLess : w.showAll(n)}
+        </button>
+      )}
+    </div>
+  );
+}
+function ThoughtProcessBody({ text, w }: { text: string; w: TpWords }) {
+  return parseThoughtProcess(text)
+    ? <ThoughtChecklist text={text} w={w} />
+    : <p className="ta-thought-process-text">{stripMd(text)}</p>;
+}
 
 // No-op on web/desktop. Medium rather than Light — Light was hard to feel
 // reliably on-device (same tuning already used in PriceChart.tsx).
@@ -725,6 +896,11 @@ function ActionProposalCard({
 export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers, onNavigateToSection, onAgentLocked, onReportIssue, showIntroShowcase, triggerLabel = "Agent ready", triggerCapturesChart }: Props) {
   const { user, tier, profile } = useAuth();
   const { t } = useTranslation();
+  const tpWords: TpWords = {
+    title: t("tradingAgent.feed.thoughtProcess"), bull: t("tradingAgent.feed.tpBull"),
+    bear: t("tradingAgent.feed.tpBear"), flat: t("tradingAgent.feed.tpFlat"), bias: t("tradingAgent.feed.tpBias"),
+    showAll: (count: number) => t("tradingAgent.feed.tpShowAll", { count }), showLess: t("tradingAgent.feed.tpShowLess"), conclusion: t("tradingAgent.feed.tpConclusion"),
+  };
   const isDesktop = useIsDesktop();
 
   // Elite-only (not Pro) — a live chat agent burns through the AI quota far
@@ -1644,6 +1820,8 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
     // An attached image with no text still sends, with a default question.
     const content = overrideContent ?? (draft.trim() || (pendingImage ? "What do you see in this image?" : ""));
     if (!content || sending) return;
+    // Ask before anything goes to OpenAI (App Store 5.1.2); "Not now" sends nothing.
+    if (!(await requestAiConsent())) return;
     // Reset immediately (not after the round trip) so a typed message sent
     // while a voice reply would otherwise still be pending doesn't also
     // get spoken aloud — only the question that actually came in by voice
@@ -1766,6 +1944,7 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
   const saveEdit = async (m: AgentMessage) => {
     const text = editText.trim();
     if (!text || !user || sending) return;
+    if (!(await requestAiConsent())) return;
     setEditingId(null);
     setMessages((prev) => prev.filter((x) => x.id < m.id));
     try {
@@ -2294,7 +2473,7 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
         </span>
         {isMobile ? (
           <div className="ta-head-actions">
-            <button type="button" className="ta-head-icon-btn ta-head-icon-btn--labelled" onClick={() => setHubOpen(true)} title={t("tradingAgent.head.agentActions")} aria-label={t("tradingAgent.head.agentActions")}>
+            <button type="button" className={`ta-head-icon-btn ta-head-icon-btn--labelled${hubOpen ? " ta-head-icon-btn--on" : ""}`} onClick={() => setHubOpen((v) => !v)} aria-expanded={hubOpen} title={t("tradingAgent.head.agentActions")} aria-label={t("tradingAgent.head.agentActions")}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
               <span>{t("tradingAgent.head.menu")}</span>
             </button>
@@ -2693,10 +2872,14 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
                     render it once as a normal reply bubble, not as the
                     dim/italic thought-process styling. */}
                 {m.thoughtProcess && m.content.replace(/\s+/g, " ").trim() !== m.thoughtProcess.replace(/\s+/g, " ").trim() && (
-                  <div className="ta-thought-process">
-                    <span className="ta-thought-process-label">{t("tradingAgent.feed.thoughtProcess")}</span>
-                    <p className="ta-thought-process-text">{m.thoughtProcess}</p>
-                  </div>
+                  parseThoughtProcess(m.thoughtProcess) ? (
+                    <ThoughtProcessBody text={m.thoughtProcess} w={tpWords} />
+                  ) : (
+                    <div className="ta-thought-process">
+                      <span className="ta-thought-process-label">{t("tradingAgent.feed.thoughtProcess")}</span>
+                      <ThoughtProcessBody text={m.thoughtProcess} w={tpWords} />
+                    </div>
+                  )
                 )}
                 {m.imageUrl && (
                   <img src={m.imageUrl} alt={t("tradingAgent.feed.chartScreenshot")} className="ta-msg-image" />
@@ -3210,8 +3393,14 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
                 >
                   <span className="ta-thinking-orb" />
                   <span className="ta-thinking-copy">
+                    {/* Checkpoints stream in as their own live card (below the
+                        orb row); the plain text shows only for non-checklist
+                        narration. */}
+                    {liveThinking && parseThoughtProcess(liveThinking, 1) && (
+                      <ThoughtChecklist text={liveThinking.replace(/(\.\.\.|…)\s*$/, "")} live w={tpWords} />
+                    )}
                     <span className="ta-thinking-label">
-                      {liveThinking ? liveThinking.replace(/(\.\.\.|…)\s*$/, "") : t("tradingAgent.feed.thinking")}
+                      {liveThinking && !parseThoughtProcess(liveThinking, 1) ? liveThinking.replace(/(\.\.\.|…)\s*$/, "").replace(/\*\*/g, "") : t("tradingAgent.feed.thinking")}
                       <span className="ta-dots" aria-hidden="true"><i /><i /><i /></span>
                     </span>
                     <span className="ta-thinking-interrupt-hint">{t("tradingAgent.feed.tapToInterrupt")}</span>
@@ -3276,6 +3465,9 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
             {/* Input + Send share one field box (.ta-composer-field) so the
                 Send button reads as embedded inside the input. */}
             <div className="ta-composer-field">
+            {/* Agent orb at the pill's left end (phones only, see the mobile
+                block at the end of TradingAgent.css). Direct child, no wrapper. */}
+            <span className="ta-trigger-orb ta-composer-orb" aria-hidden="true" />
             {/* Attach an image (chart screenshot etc.) — it shows as the
                 pending thumbnail above and goes with the next message. */}
             <button
@@ -3322,7 +3514,7 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
               value={draft}
               onChange={(e) => { setDraft(e.target.value); lastSendWasVoiceRef.current = false; noteTyping(); }}
               onKeyDown={(e) => { if (e.key === "Enter") { setTyping(false); handleSend(); } }}
-              onFocus={() => { if (hubOpen) setHubOpen(false); }}
+              onFocus={() => { hapticTap(); if (hubOpen) setHubOpen(false); }}
               placeholder={listening ? t("tradingAgent.composer.listening") : t("tradingAgent.composer.placeholder")}
               disabled={sending || listening}
             />

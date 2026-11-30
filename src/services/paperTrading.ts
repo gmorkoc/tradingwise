@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import { fetchLivePrice } from "./coinglass";
+import { hasAiConsent } from "./aiConsent";
 
 // supabase-js's functions.invoke() buffers the whole response before
 // resolving — no good for streaming the agent's live reasoning text, so
@@ -485,6 +486,8 @@ export async function sendAgentMessage(
   // existing positional call site keeps working unchanged.
   imageDataUrl?: string | null,
 ): Promise<AgentMessage> {
+  // Backstop: never reach OpenAI without the user's AI permission (services/aiConsent.ts).
+  if (!hasAiConsent()) throw new Error("AI permission needed");
   await insertMessage(userId, conversationId, "user", content, null, null, null, null, null, null, null, null, null, null, imageDataUrl ?? null);
 
   const { data: { session } } = await supabase.auth.getSession();
@@ -568,6 +571,7 @@ export async function sendAgentMessage(
 // mode). Caller is responsible for revoking the URL (URL.revokeObjectURL)
 // once playback finishes, same as any other object URL.
 export async function synthesizeAgentSpeech(text: string): Promise<string> {
+  if (!hasAiConsent()) throw new Error("AI permission needed");
   const { data: { session } } = await supabase.auth.getSession();
   const token = session?.access_token;
   if (!token) throw new Error("Not signed in");

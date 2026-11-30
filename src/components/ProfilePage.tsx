@@ -22,6 +22,7 @@ import { isPushAvailable, completePushPriming } from "../services/pushNotificati
 import { FirebaseMessaging } from "@capacitor-firebase/messaging";
 import { useAIQuota } from "../hooks/useAIQuota";
 import { useWhaleAlertsEnabled } from "../hooks/useNotificationsEnabled";
+import { hasAiConsent, requestAiConsent, revokeAiConsent } from "../services/aiConsent";
 import "../styles/ProfilePage.css";
 
 interface ProfilePageProps {
@@ -157,6 +158,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, onOpe
   });
 
   const [tab, setTab] = useState<Tab>("overview");
+  const [aiAllowed, setAiAllowed] = useState(hasAiConsent);
 
   const [profile, setProfile] = useState<ProfileData>(blankFromAuth);
   const [draft,   setDraft]   = useState<ProfileData>(blankFromAuth);
@@ -678,6 +680,24 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, onOpe
                     )}
                   </>
                 )}
+
+                <div className="pp-divider" />
+
+                {/* AI data sharing (services/aiConsent.ts): turn the OpenAI
+                    permission off, or back on via the same Allow sheet. */}
+                <h3 className="pp-pane-title">{t("aiConsent.settingsTitle")}</h3>
+                <p className="pp-upgrade-hint">{aiAllowed ? t("aiConsent.settingsOn") : t("aiConsent.settingsOff")}</p>
+                <div className="pp-actions">
+                  <button
+                    className="pp-btn pp-btn--ghost"
+                    onClick={async () => {
+                      if (aiAllowed) { revokeAiConsent(); setAiAllowed(false); }
+                      else setAiAllowed(await requestAiConsent());
+                    }}
+                  >
+                    {aiAllowed ? t("aiConsent.turnOff") : t("aiConsent.turnOn")}
+                  </button>
+                </div>
 
                 <div className="pp-divider" />
 

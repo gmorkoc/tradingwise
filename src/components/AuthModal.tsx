@@ -37,7 +37,7 @@ const GOOGLE_ICON = (
 );
 
 const APPLE_ICON = (
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="#fff">
+  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
     <path d="M16.365 1.43c0 1.14-.468 2.184-1.207 2.97-.836.9-2.16 1.593-3.348 1.494-.166-1.107.468-2.29 1.166-3.01.83-.87 2.28-1.526 3.39-1.454zM20.6 17.196c-.51 1.17-.75 1.69-1.4 2.72-.91 1.44-2.19 3.23-3.78 3.24-1.41.02-1.78-.92-3.7-.91-1.92.01-2.32.93-3.73.91-1.59-.02-2.8-1.63-3.72-3.07-2.55-3.97-2.82-8.64-1.24-11.12.99-1.55 2.55-2.46 4.03-2.46 1.5 0 2.44.92 3.68.92 1.2 0 1.94-.92 3.68-.92 1.32 0 2.72.72 3.72 1.96-3.27 1.79-2.74 6.45.28 7.75z"/>
   </svg>
 );
@@ -478,9 +478,12 @@ export const AuthModal: React.FC<Props> = ({ onClose, initialView }) => {
               {GOOGLE_ICON} {t("auth.continueWithGoogle")}
             </button>
             {canPasskey && (
-              <button className="auth-google auth-passkey" type="button" onClick={handlePasskey} disabled={busy}>
-                {PASSKEY_ICON} {t("authModal2.passkey")}
-              </button>
+              <>
+                <div className="auth-divider auth-divider--passkey"><span>{t("auth.divider")}</span></div>
+                <button className="auth-google auth-passkey" type="button" onClick={handlePasskey} disabled={busy}>
+                  {PASSKEY_ICON} {t("authModal2.passkey")}
+                </button>
+              </>
             )}
 
             <p className="auth-switch">

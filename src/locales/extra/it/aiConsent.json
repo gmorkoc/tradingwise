@@ -1,0 +1,26 @@
+{
+  "aiConsent": {
+    "title": "Consentire le funzioni IA?",
+    "lead": "Le funzioni IA di coinhintz (Agent ready e Chart Analyzer) inviano la tua richiesta a OpenAI, l'azienda che ha creato ChatGPT, tramite i nostri server. Non viene inviato nulla finché non lo consenti.",
+    "sentLabel": "Cosa viene inviato a OpenAI",
+    "sent": {
+      "typed": "Ciò che scrivi o dici all'IA e la conversazione recente (la voce viene trasformata in testo sul tuo dispositivo; nessun audio viene inviato)",
+      "images": "Le immagini dei grafici che alleghi o scegli di analizzare",
+      "paper": "Per Agent ready: i tuoi dati di trading simulato (saldo virtuale, posizioni, operazioni e impostazioni)",
+      "alerts": "Il testo degli avvisi che crei con l'assistente",
+      "market": "Dati di mercato e notizie pubbliche"
+    },
+    "notSentLabel": "Mai inviati",
+    "notSent": "Nome, email, nome utente, posizione, contatti, identificativi del dispositivo, dati di pagamento o qualsiasi conto finanziario reale. Le richieste non contengono alcun identificativo dell'account.",
+    "protection": "OpenAI usa questi dati solo per generare la risposta, non li usa per addestrare i suoi modelli e li protegge con lo stesso livello della nostra Informativa sulla privacy.",
+    "privacyLink": "Leggi l'Informativa sulla privacy",
+    "settingsTitle": "Condivisione dati con l'IA",
+    "settingsOn": "Attiva. Quando usi una funzione IA, ciò che le invii va a OpenAI per generare la risposta.",
+    "settingsOff": "Disattivata. Non viene inviato nulla a OpenAI. Te lo chiederemo di nuovo quando userai una funzione IA.",
+    "turnOff": "Disattiva",
+    "turnOn": "Attiva",
+    "allow": "Consenti",
+    "notNow": "Non ora",
+    "foot": "Se scegli Non ora, non viene inviato nulla e le funzioni IA restano disattivate. Te lo chiederemo di nuovo la prossima volta che ne usi una."
+  }
+}

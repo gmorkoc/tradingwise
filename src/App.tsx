@@ -56,6 +56,7 @@ import { OnboardingWizard } from "./components/OnboardingWizard";
 import { DailyBrief } from "./components/DailyBrief";
 import { MarketStories } from "./components/MarketStories";
 import { PushToast } from "./components/PushToast";
+import AiConsentHost from "./components/AiConsentHost";
 import { OfflineBanner } from "./components/OfflineBanner";
 import { FloatingNavBar } from "./components/FloatingNavBar";
 import { NotificationsCenter } from "./components/NotificationsCenter";
@@ -5330,6 +5331,8 @@ function AppDashboard({
       {/* end app-shell-body */}
 
       <PushToast />
+      {/* "Allow AI features?" — asked before anything is sent to OpenAI. */}
+      <AiConsentHost />
       <TradingAgent
         selectedCoin={coin}
         // No floating trigger on the Advance Chart (desktop) — it sat over

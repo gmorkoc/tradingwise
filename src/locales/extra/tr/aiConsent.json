@@ -1,0 +1,26 @@
+{
+  "aiConsent": {
+    "title": "Yapay zeka özelliklerine izin verilsin mi?",
+    "lead": "coinhintz'in yapay zeka özellikleri (Agent ready ve Chart Analyzer), isteğini sunucularımız üzerinden ChatGPT'yi geliştiren şirket olan OpenAI'ya gönderir. Sen izin verene kadar hiçbir şey gönderilmez.",
+    "sentLabel": "OpenAI'ya gönderilenler",
+    "sent": {
+      "typed": "Yapay zekaya yazdıkların veya söylediklerin ve son konuşma (ses cihazında yazıya çevrilir; ses kaydı gönderilmez)",
+      "images": "Eklediğin veya analiz etmek için seçtiğin grafik görüntüleri",
+      "paper": "Agent ready için: sanal işlem verilerin (sanal bakiye, pozisyonlar, işlemler ve ayarlar)",
+      "alerts": "Asistanla oluşturduğun alarmların metni",
+      "market": "Herkese açık piyasa verileri ve haberler"
+    },
+    "notSentLabel": "Asla gönderilmez",
+    "notSent": "Adın, e-postan, kullanıcı adın, konumun, kişilerin, cihaz kimliklerin, ödeme bilgilerin veya herhangi bir gerçek finansal hesabın. İsteklerde hesap kimliği bulunmaz.",
+    "protection": "OpenAI bu verileri yalnızca yanıtı oluşturmak için kullanır, modellerini eğitmek için kullanmaz ve Gizlilik Politikamızla aynı düzeyde korur.",
+    "privacyLink": "Gizlilik Politikası'nı oku",
+    "settingsTitle": "Yapay zeka veri paylaşımı",
+    "settingsOn": "Açık. Bir yapay zeka özelliğini kullandığında gönderdiğin içerik, yanıtı oluşturmak için OpenAI'ya gider.",
+    "settingsOff": "Kapalı. OpenAI'ya hiçbir şey gönderilmez. Bir yapay zeka özelliğini kullandığında tekrar sorulur.",
+    "turnOff": "Kapat",
+    "turnOn": "Aç",
+    "allow": "İzin ver",
+    "notNow": "Şimdi değil",
+    "foot": "Şimdi değil'i seçersen hiçbir şey gönderilmez ve yapay zeka özellikleri kapalı kalır. Bir dahaki kullanımda tekrar sorulur."
+  }
+}

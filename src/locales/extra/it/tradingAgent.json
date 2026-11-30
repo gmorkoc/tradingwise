@@ -136,6 +136,8 @@
     "feed": {
       "emptyHint": "Prova \"compra $200 di BTC\", \"vendi metà dei miei ETH\" o \"cosa ne pensi di SOL?\" — qui è tutto simulato, niente denaro reale né exchange coinvolti.",
       "thoughtProcess": "Ragionamento",
+      "tpBull": "Rialzista", "tpBear": "Ribassista", "tpFlat": "Neutrale", "tpBias": "Nel complesso",
+      "tpShowAll": "Mostra tutti i {{count}} punti", "tpShowLess": "Mostra meno", "tpConclusion": "Conclusione",
       "chartScreenshot": "Screenshot del grafico",
       "cancel": "Annulla",
       "saveResend": "Salva e reinvia",
@@ -187,7 +189,7 @@
       "cancelRecording": "Annulla registrazione",
       "attachImage": "Allega un'immagine",
       "listening": "In ascolto…",
-      "placeholder": "Di' all'agente cosa fare…",
+      "placeholder": "Chiedi ad Agent ready",
       "stopRecording": "Interrompi registrazione",
       "speakToAgent": "Parla con l'agente",
       "send": "Invia",

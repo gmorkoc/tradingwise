@@ -136,6 +136,8 @@
     "feed": {
       "emptyHint": "Try \"buy $200 of BTC\", \"sell half my ETH\", or \"what do you think about SOL?\" — everything here is simulated, no real money or exchange involved.",
       "thoughtProcess": "Thought process",
+      "tpBull": "Bullish", "tpBear": "Bearish", "tpFlat": "Neutral", "tpBias": "Overall",
+      "tpShowAll": "Show all {{count}} checkpoints", "tpShowLess": "Show less", "tpConclusion": "Conclusion",
       "chartScreenshot": "Chart screenshot",
       "cancel": "Cancel",
       "saveResend": "Save & resend",
@@ -187,7 +189,7 @@
       "cancelRecording": "Cancel recording",
       "attachImage": "Attach an image",
       "listening": "Listening…",
-      "placeholder": "Tell the agent what to do…",
+      "placeholder": "Ask Agent ready",
       "stopRecording": "Stop recording",
       "speakToAgent": "Speak to the agent",
       "send": "Send",

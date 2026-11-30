@@ -1776,6 +1776,10 @@ html:not([data-theme="light"]) .gmh-pill--ask { color: #bfdbfe; }
   }
   .gmh-block .gmh::-webkit-scrollbar { display: none; }
   .gmh-block .gmh > .gmh-card { scroll-snap-align: start; height: 236px; }
+  /* Market Status: the right column's three tiles overflowed onto the
+     card's bottom border — let them shrink to fit with tighter padding. */
+  .gmh-ms-col > .gmh-tile { min-height: 0; }
+  .gmh-ms-col:last-child > .gmh-tile { padding-top: 4px; padding-bottom: 4px; gap: 1px; }
   .gmh-dots { display: flex; justify-content: center; gap: 6px; }
   .gmh-dots span {
     width: 6px;

@@ -323,6 +323,11 @@
 }
 .auth-apple:hover { background: #1a1a1a; }
 .auth-apple:disabled { opacity: 0.55; cursor: not-allowed; }
+/* Dark theme: black blended into the dark card, so use Apple's white
+   style (white button, black logo + text), the one the HIG recommends
+   on dark backgrounds. */
+html:not([data-theme="light"]) .auth-apple { background: #fff; border-color: #fff; color: #000; }
+html:not([data-theme="light"]) .auth-apple:hover { background: #ececec; }
 
 .auth-divider {
   display: flex;
@@ -494,7 +499,11 @@
 /* ── Passkey sign-in ─────────────────────────────────────────────────────
    Same outline button as Google, just a key icon. On the welcome screen
    it's a quieter text link under "I already have an account". */
-.auth-passkey { margin-top: 10px; }
+/* Even 10px gaps between Apple, Google and passkey (each gets it below). */
+.auth-apple, .auth-google { margin-bottom: 10px; }
+.auth-passkey { margin-top: 0; }
+/* "or" between Google and passkey. */
+.auth-divider--passkey { margin: 2px 0 12px; }
 .auth-welcome-passkey {
   display: inline-flex;
   align-items: center;

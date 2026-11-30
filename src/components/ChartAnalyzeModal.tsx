@@ -8,6 +8,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { AIQuotaWall } from "./AIQuotaWall";
 import { PaywallPromo } from "./PaywallPromo";
 import { BottomSheet } from "./BottomSheet";
+import { requestAiConsent } from "../services/aiConsent";
 import "../styles/ChartAnalyzeModal.css";
 
 interface Props {
@@ -251,6 +252,8 @@ export const ChartAnalyzeModal: React.FC<Props> = ({ isOpen, onClose, onOpenUpgr
 
   const handleAnalyze = async () => {
     if (images.length === 0 || analyzing) return;
+    // Ask before the chart images go to OpenAI; "Not now" sends nothing.
+    if (!(await requestAiConsent())) return;
     setAnalyzing(true);
     setError("");
     try {

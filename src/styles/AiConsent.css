@@ -1,0 +1,13 @@
+/* "Allow AI features?" prompt (AiConsentHost.tsx). Sits above every panel,
+   including the full-screen Agent ready panel (z 300100). */
+.bs-backdrop:has(.ai-consent-sheet) { z-index: 300200; }
+.aic { display: grid; gap: 10px; padding: 4px 18px 22px; color: var(--color-text); font-size: 0.92rem; line-height: 1.45; }
+.aic-lead { margin: 0; }
+.aic-label { margin: 6px 0 0; font-size: 0.74rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-muted); }
+.aic-list { margin: 0; padding-left: 18px; display: grid; gap: 5px; }
+.aic-text { margin: 0; color: var(--color-text-secondary, var(--color-text)); }
+.aic-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 48px; margin: 4px 0 22px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: 12px; background: transparent; font: inherit; color: var(--color-primary, #3a6ff2); font-weight: 600; text-align: left; cursor: pointer; }
+.aic-actions { display: grid; gap: 8px; margin-top: 8px; }
+.aic-btn { font: inherit; font-weight: 700; padding: 13px 16px; border-radius: 14px; border: 1px solid var(--color-border); background: transparent; color: var(--color-text); cursor: pointer; }
+.aic-btn--primary { border-color: transparent; background: #3a6ff2; color: #fff; }
+.aic-foot { margin: 2px 0 0; font-size: 0.78rem; color: var(--color-text-muted); text-align: center; }

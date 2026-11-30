@@ -1,5 +1,6 @@
 import { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { requestAiConsent } from "./aiConsent";
 
 export interface CoinComment {
   id: number;
@@ -68,6 +69,10 @@ export async function postCoinComment(
   // Chat used) — everything else still requires real text.
   const trimmed = body.trim().slice(0, BODY_MAX) || (imageUrl ? "Please analyse this image." : "");
   if (!trimmed) throw new Error("Comment can't be empty.");
+  // A message addressed to the @MarketPulse bot is sent to OpenAI for its
+  // reply — ask first. "Not now" still posts the comment; the bot just
+  // isn't asked, so nothing goes to OpenAI.
+  const askBot = /@MarketPulse\b/i.test(trimmed) && (await requestAiConsent());
   const { data, error } = await supabase
     .from("coin_comments")
     .insert({ coin, user_id: userId, body: trimmed, reply_to_id: replyToId ?? null, image_url: imageUrl ?? null })
@@ -84,7 +89,7 @@ export async function postCoinComment(
   // Same fire-and-forget pattern — market-pulse-reply itself decides
   // whether this comment was actually addressed to the bot (a no-op for
   // most messages), so it's cheap to call unconditionally here.
-  supabase.functions.invoke("market-pulse-reply", { body: { commentId: data.id } }).catch(() => {});
+  if (askBot) supabase.functions.invoke("market-pulse-reply", { body: { commentId: data.id } }).catch(() => {});
 
   return data as CoinComment;
 }

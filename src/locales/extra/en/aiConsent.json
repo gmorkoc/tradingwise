@@ -1,0 +1,26 @@
+{
+  "aiConsent": {
+    "title": "Allow AI features?",
+    "lead": "coinhintz's AI features (Agent ready and Chart Analyzer) work by sending your request to OpenAI, the company behind ChatGPT, through our servers. Nothing is sent until you allow it.",
+    "sentLabel": "What's sent to OpenAI",
+    "sent": {
+      "typed": "What you type or say to the AI, and the recent conversation (voice is turned into text on your device; no audio is sent)",
+      "images": "Chart images you attach or choose to analyze",
+      "paper": "For Agent ready: your simulated paper-trading data (virtual balance, positions, trades and settings)",
+      "alerts": "The text of alerts you create with the assistant",
+      "market": "Public market data and news"
+    },
+    "notSentLabel": "Never sent",
+    "notSent": "Your name, email, username, location, contacts, device identifiers, payment details or any real financial account. Requests carry no account identifier.",
+    "protection": "OpenAI only uses this data to produce the reply, doesn't use it to train its models, and protects it to the same standard as our Privacy Policy.",
+    "privacyLink": "Read the Privacy Policy",
+    "settingsTitle": "AI data sharing",
+    "settingsOn": "On. When you use an AI feature, what you send it goes to OpenAI to produce the reply.",
+    "settingsOff": "Off. Nothing is sent to OpenAI. You'll be asked again when you use an AI feature.",
+    "turnOff": "Turn off",
+    "turnOn": "Turn on",
+    "allow": "Allow",
+    "notNow": "Not now",
+    "foot": "If you choose Not now, nothing is sent and the AI features stay off. You'll be asked again next time you use one."
+  }
+}

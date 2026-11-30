@@ -136,6 +136,8 @@
     "feed": {
       "emptyHint": "\"200$'lık BTC al\", \"ETH'imin yarısını sat\" veya \"SOL hakkında ne düşünüyorsun?\" gibi şeyler dene — buradaki her şey simüledir, gerçek para veya borsa yoktur.",
       "thoughtProcess": "Düşünce süreci",
+      "tpBull": "Yükseliş", "tpBear": "Düşüş", "tpFlat": "Nötr", "tpBias": "Genel",
+      "tpShowAll": "{{count}} kontrolün tümünü göster", "tpShowLess": "Daha az göster", "tpConclusion": "Sonuç",
       "chartScreenshot": "Grafik ekran görüntüsü",
       "cancel": "İptal",
       "saveResend": "Kaydet ve yeniden gönder",
@@ -187,7 +189,7 @@
       "cancelRecording": "Kaydı iptal et",
       "attachImage": "Görsel ekle",
       "listening": "Dinleniyor…",
-      "placeholder": "Agent'a ne yapacağını söyle…",
+      "placeholder": "Agent ready'ye sor",
       "stopRecording": "Kaydı durdur",
       "speakToAgent": "Agent ile konuş",
       "send": "Gönder",
