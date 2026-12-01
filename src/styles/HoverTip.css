@@ -14,7 +14,9 @@
   letter-spacing: normal;
   white-space: normal;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-  z-index: 100000;
+  /* Above everything (Buy & Sell Signals' panel is 200001, sheets go to
+     300k+) — a tooltip never takes clicks, so it can safely sit on top. */
+  z-index: 2147483000;
   pointer-events: none;
   animation: hovertip-in 0.08s ease;
 }

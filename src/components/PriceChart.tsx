@@ -2321,10 +2321,14 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   useEffect(() => {
     if (!consensusOn || !isPaid) { setScanSignal(null); return; }
     let alive = true;
-    supabase.from("buy_signals").select("direction, is_active").eq("coin", coin).maybeSingle()
+    // Two rows per coin (a buy AND a sell score) — maybeSingle() errored on
+    // that, so this always came back empty ("Signals – No setup"). Read
+    // both and use the active one, if any.
+    supabase.from("buy_signals").select("direction, is_active").eq("coin", coin)
       .then(({ data }) => {
         if (!alive) return;
-        const d = data as { direction: "buy" | "sell"; is_active: boolean } | null;
+        const list = (data ?? []) as { direction: "buy" | "sell"; is_active: boolean }[];
+        const d = list.find((r) => r.is_active) ?? list[0] ?? null;
         setScanSignal(d ? { direction: d.direction, active: d.is_active } : null);
       });
     return () => { alive = false; };

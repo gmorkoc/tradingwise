@@ -46,6 +46,9 @@
       "neutral": "Neutral"
     },
     "paperTrade": "Paper trading con {{coin}}",
+    "analyzeCandle": "Analizar {{coin}} en Candle Insights",
+    "watchSignals": "Seguir señales de {{coin}}",
+    "watchingSignals": "Siguiendo señales de {{coin}}",
     "website": "Sitio web",
     "whitepaper": "Whitepaper",
     "socials": "Redes",

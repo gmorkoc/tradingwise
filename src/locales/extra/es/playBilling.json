@@ -1,0 +1,41 @@
+{
+  "planSheet": {
+    "legalGoogle": ". Las suscripciones se renuevan automáticamente hasta que las canceles. Cancela cuando quieras, al menos 24 horas antes de la renovación, en tus suscripciones de Google Play.",
+    "errStoreGoogle": "No se pudo conectar con Google Play. Inténtalo de nuevo en un momento.",
+    "errNothingGoogle": "No hay compras para esta cuenta de Google."
+  },
+  "pvPaywall": {
+    "trustGoogle": "{{price}}/año, facturado a través de Google Play · se renueva automáticamente salvo que se cancele al menos 24 horas antes del final del período · cancela cuando quieras en Google Play",
+    "trustTrialGoogle": "{{days}} días gratis, luego {{price}}/año con Google Play · se renueva automáticamente salvo que se cancele al menos 24 horas antes del final de la prueba o del período · cancela cuando quieras en Google Play",
+    "errNotInStoreGoogle": "ProVision aún no está disponible en Google Play. Inténtalo más tarde."
+  },
+  "profile2": {
+    "deleteGoogleNotice": "Tu suscripción de Google Play NO se cancelará automáticamente. Para evitar cargos futuros, cancélala en tus suscripciones de Google Play."
+  },
+  "profile": {
+    "subscription": {
+      "manageGoogleSubscription": "Gestionar suscripción (Google Play)"
+    }
+  },
+  "upgradeModal": {
+    "footer": {
+      "securePaymentGoogle": " · Pago seguro a través de Google Play",
+      "subscriptionTermsGoogle": "Pro y Elite son suscripciones mensuales de renovación automática facturadas a través de Google Play. Las suscripciones se renuevan automáticamente a menos que se cancelen al menos 24 horas antes del final del período actual — gestiona o cancela en cualquier momento en tus suscripciones de Google Play. Consulta nuestros"
+    },
+    "deviceMismatch": {
+      "googleBody": "Esta suscripción se compró a través de Google Play. Para mejorarla, reducirla o cancelarla, usa el dispositivo Android con el que te suscribiste — o gestiónala directamente en la app de Google Play → Perfil → Pagos y suscripciones → Suscripciones."
+    }
+  },
+  "upgradeModal2": {
+    "googleCancelBody": "Cancelarás desde tus suscripciones de Google Play. Conservas todas tus funciones actuales hasta el final del periodo de facturación.",
+    "googleRefundNote": "Se factura a través de Google Play. Los reembolsos se gestionan según la política de reembolsos de Google Play.",
+    "managePlayStore": "Gestionar en Google Play",
+    "cancelInPlayStore": "Cancela o cambia tu plan en cualquier momento en tus suscripciones de Google Play.",
+    "alreadySubscribedGoogle": "¿Ya estás suscrito con esta cuenta de Google?",
+    "googleBilling1": "<strong>Las suscripciones se renuevan automáticamente</strong> al precio indicado y se cobran a través de Google Play. Se renuevan salvo que las canceles al menos 24 horas antes del final del periodo actual.",
+    "googleBilling2": "<strong>Reembolsos.</strong> Las compras realizadas en la app de Android las factura Google Play. Los reembolsos se gestionan según la política de reembolsos de Google Play; puedes solicitarlo desde tu historial de pedidos de Google Play.",
+    "googleBilling3": "<strong>Cancelación.</strong> Puedes cancelar en cualquier momento desde tus suscripciones de Google Play. La cancelación se aplica al final del periodo de facturación actual: conservas el acceso completo hasta entonces y después tu cuenta vuelve al plan Gratis.",
+    "googleBilling4": "<strong>Las mejoras de plan</strong> se aplican de inmediato; Google Play aplica cualquier prorrateo según sus normas de suscripción.",
+    "googleBilling5": "<strong>Las bajadas de plan</strong> se aplican en tu próxima renovación. Conservas el acceso al plan superior hasta entonces."
+  }
+}

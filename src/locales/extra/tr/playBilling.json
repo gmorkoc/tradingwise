@@ -1,0 +1,41 @@
+{
+  "planSheet": {
+    "legalGoogle": "'nı kabul edersin. Abonelikler iptal edilene kadar otomatik yenilenir. Yenilemeden en az 24 saat önce Google Play aboneliklerinden istediğin zaman iptal et.",
+    "errStoreGoogle": "Google Play'e ulaşılamadı. Biraz sonra tekrar dene.",
+    "errNothingGoogle": "Bu Google hesabı için satın alım bulunamadı."
+  },
+  "pvPaywall": {
+    "trustGoogle": "{{price}}/yıl, Google Play üzerinden faturalandırılır · dönem bitiminden en az 24 saat önce iptal edilmezse otomatik yenilenir · istediğin zaman Google Play'den iptal et",
+    "trustTrialGoogle": "{{days}} gün ücretsiz, ardından Google Play üzerinden {{price}}/yıl · deneme veya dönem bitiminden en az 24 saat önce iptal edilmezse otomatik yenilenir · istediğin zaman Google Play'den iptal et",
+    "errNotInStoreGoogle": "ProVision henüz Google Play'de yok. Lütfen daha sonra tekrar dene."
+  },
+  "profile2": {
+    "deleteGoogleNotice": "Google Play aboneliğin otomatik olarak İPTAL EDİLMEZ. Gelecekteki ödemeleri durdurmak için Google Play aboneliklerinden iptal et."
+  },
+  "profile": {
+    "subscription": {
+      "manageGoogleSubscription": "Aboneliği Yönet (Google Play)"
+    }
+  },
+  "upgradeModal": {
+    "footer": {
+      "securePaymentGoogle": " · Google Play üzerinden güvenli ödeme",
+      "subscriptionTermsGoogle": "Pro ve Elite, Google Play üzerinden faturalandırılan otomatik yenilenen aylık aboneliklerdir. Abonelikler, mevcut dönemin bitiminden en az 24 saat önce iptal edilmedikçe otomatik olarak yenilenir — Google Play aboneliklerinizden istediğiniz zaman yönetebilir veya iptal edebilirsiniz. Bkz."
+    },
+    "deviceMismatch": {
+      "googleBody": "Bu abonelik Google Play üzerinden satın alındı. Yükseltmek, düşürmek veya iptal etmek için abone olduğunuz Android cihazı kullanın — ya da doğrudan Google Play uygulaması → Profil → Ödemeler ve abonelikler → Abonelikler bölümünden yönetin."
+    }
+  },
+  "upgradeModal2": {
+    "googleCancelBody": "İptal işlemini Google Play aboneliklerinden yapacaksın. Fatura döneminin sonuna kadar mevcut tüm özelliklerini kullanmaya devam edersin.",
+    "googleRefundNote": "Google Play üzerinden faturalandırılır. İadeler Google Play iade politikasına göre yapılır.",
+    "managePlayStore": "Google Play'de yönet",
+    "cancelInPlayStore": "Planını istediğin zaman Google Play aboneliklerinden iptal edebilir veya değiştirebilirsin.",
+    "alreadySubscribedGoogle": "Bu Google hesabıyla zaten abone misin?",
+    "googleBilling1": "<strong>Abonelikler</strong> belirtilen fiyattan Google Play üzerinden faturalandırılır ve mevcut dönemin bitiminden en az 24 saat önce iptal edilmedikçe otomatik olarak yenilenir.",
+    "googleBilling2": "<strong>İadeler.</strong> Android uygulamasında yapılan satın alımlar Google Play tarafından faturalandırılır. İadeler Google Play iade politikasına göre yapılır; Google Play sipariş geçmişinden talep edebilirsin.",
+    "googleBilling3": "<strong>İptal.</strong> Aboneliğini istediğin zaman Google Play aboneliklerinden iptal edebilirsin. İptal, mevcut fatura döneminin sonunda geçerli olur; o tarihe kadar tüm özelliklere erişimin devam eder, sonra hesabın Ücretsiz plana döner.",
+    "googleBilling4": "<strong>Plan yükseltmeleri</strong> hemen geçerli olur; Google Play olası kısmi ücretlendirmeyi kendi abonelik kurallarına göre uygular.",
+    "googleBilling5": "<strong>Plan düşürmeleri</strong> bir sonraki yenilemede geçerli olur. O zamana kadar üst plan erişimin devam eder."
+  }
+}

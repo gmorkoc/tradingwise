@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../contexts/AuthContext";
 import { useStorePrices } from "../hooks/useStorePrices";
 import { PRICE_IDS, redirectToCheckout } from "../services/stripeService";
-import { getIAPPlans, isIAPAvailable, purchaseIAPPlan, restorePurchases, syncIAPEntitlement } from "../services/revenuecat";
+import { getIAPPlans, isIAPAvailable, purchaseIAPPlan, restorePurchases, storeKey, syncIAPEntitlement } from "../services/revenuecat";
 import "../styles/PlanSheet.css";
 
 const LEGAL_LANGS = ["es", "it", "tr"];
@@ -267,7 +267,7 @@ export function TierPlanSheet({ open, onClose, promoted, onOpenAuth, withAnalyze
     try {
       if (iap) {
         const plan = (await getIAPPlans()).find((pl) => pl.tier === tab);
-        if (!plan) { setError(t("planSheet.errStore")); return; }
+        if (!plan) { setError(t(storeKey("planSheet.errStore"))); return; }
         const res = await purchaseIAPPlan(plan);
         if (res.cancelled) return;
         if (!res.success) { setError(res.error ?? t("planSheet.errPurchase")); return; }
@@ -288,7 +288,7 @@ export function TierPlanSheet({ open, onClose, promoted, onOpenAuth, withAnalyze
     setBusy(true); setError(null);
     try {
       const res = await restorePurchases();
-      if (!res.success) { setError(t("planSheet.errNothing")); return; }
+      if (!res.success) { setError(t(storeKey("planSheet.errNothing"))); return; }
       await syncIAPEntitlement();
       await refreshProfile();
       onClose();
@@ -319,7 +319,7 @@ export function TierPlanSheet({ open, onClose, promoted, onOpenAuth, withAnalyze
       cta={{ label: ctaLabel, onClick: buy, disabled: current || included }}
       error={error}
       busy={busy}
-      legalTail={t(iap ? "planSheet.legalApple" : "planSheet.legalWeb")}
+      legalTail={t(iap ? storeKey("planSheet.legalApple") : "planSheet.legalWeb")}
       onRestore={iap ? restore : undefined}
     />
   );

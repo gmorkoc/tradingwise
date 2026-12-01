@@ -26,7 +26,11 @@ const BB_PERIOD = 20;
 const VOL_PERIOD = 20;
 const TREND_SMA_PERIOD = 200;     // ~33 days of 4h candles — medium-term trend context, not "200-day"
 const MOVE_LOOKBACK_CANDLES = 12; // 48h window for the volatility-normalized move check
-const MOVE_ATR_MULTIPLE = 2;      // move must be >= 2x ATR(14) to count — scales per coin instead of a flat %
+// Move must be >= 3.5x ATR(14) to count — scales per coin instead of a flat
+// %. Was 2x, but ATR is one 4h candle's range and the window is 12 candles,
+// so almost any steady two-day trend cleared it (~√12 ≈ 3.5 scales it to
+// the window).
+const MOVE_ATR_MULTIPLE = 3.5;
 const RSI_OVERSOLD = 30;
 const RSI_OVERBOUGHT = 70;
 const VOL_RATIO_THRESHOLD = 1.3;
@@ -116,11 +120,11 @@ function scoreCoin(
     signals.push({ id: "bb", label: `At/${isBuy ? "below" : "above"} ${isBuy ? "lower" : "upper"} Bollinger Band`, value: bbPct });
   }
   if (movePct !== null && moveThresholdPct !== null && (isBuy ? movePct <= -moveThresholdPct : movePct >= moveThresholdPct)) {
-    signals.push({ id: "move", label: `${isBuy ? "Down" : "Up"} ${Math.abs(movePct).toFixed(1)}% over 48h (2x+ ATR)`, value: movePct });
+    signals.push({ id: "move", label: `${isBuy ? "Down" : "Up"} ${Math.abs(movePct).toFixed(1)}% over 48h (3.5x+ ATR)`, value: movePct });
   }
-  if (volRatio !== null && volRatio > VOL_RATIO_THRESHOLD) {
-    signals.push({ id: "volume", label: `Elevated volume — ${volRatio.toFixed(1)}x 20-period avg`, value: volRatio });
-  }
+  // Volume has no direction (it scored for buy AND sell at once), so it's
+  // pushed after the others and only kept as confirmation of another check.
+  const volumeHit = volRatio !== null && volRatio > VOL_RATIO_THRESHOLD;
   if (macdCross) {
     signals.push({ id: "macd", label: `MACD ${isBuy ? "bullish" : "bearish"} cross`, value: macdHist ?? 0 });
   }
@@ -133,6 +137,9 @@ function scoreCoin(
       label: isBuy ? "Crowded short positioning" : "Crowded long positioning",
       value: fundingRate ?? longShortRatio ?? 0,
     });
+  }
+  if (volumeHit && signals.length > 0) {
+    signals.push({ id: "volume", label: `Elevated volume — ${volRatio!.toFixed(1)}x 20-period avg`, value: volRatio! });
   }
 
   return {
@@ -183,7 +190,12 @@ Deno.serve(async (req) => {
         const result = scoreCoin(direction, candles, positioning);
         if (!result) continue;
 
-        const isActive = result.score >= ACTIVE_THRESHOLD;
+        // Active needs 4+ checks AND a real stretch — RSI past 30/70 or price
+        // through a Bollinger Band. Without that gate, one sharp pump scored
+        // band-adjacent + 48h move + volume + trend and flagged a "sell" with
+        // RSI only in the 60s.
+        const hasExtreme = result.signals.some((s) => s.id === "rsi" || s.id === "bb");
+        const isActive = result.score >= ACTIVE_THRESHOLD && hasExtreme;
 
         const { data: prev } = await supabaseAdmin
           .from("buy_signals")

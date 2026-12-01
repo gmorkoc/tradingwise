@@ -191,6 +191,8 @@ interface Props {
   onOpenAuth?: () => void;
   // Opens this coin's paper-trading ticket (#trade, paper mode).
   onTradeCoin?: (symbol: string) => void;
+  /** "Analyze" column: open this coin on the Candle Insights page. */
+  onAnalyzeCoin?: (symbol: string) => void;
 }
 
 // Logged out: signals on the first few rows only, the rest invite sign-up.
@@ -200,7 +202,7 @@ const FREE_ROWS = 3;
 const PV_ROWS = 10;
 const PV_COINS = new Set(COINS.map((c) => c.symbol.toUpperCase()));
 
-export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, onTradeCoin }: Props) {
+export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, onTradeCoin, onAnalyzeCoin }: Props) {
   const { t } = useTranslation();
   // 7-day hourly prices (sparkline + signal) arrive separately, per coin
   // shown — see the requestSparklines effect below.
@@ -359,18 +361,19 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
   // number columns share whatever width is left. Below the summed minimum
   // the table scrolls sideways instead of clipping the last column.
   // # · Name · Trade · Price · …  Name gets 1.6 shares, Trade a fixed 72px.
-  const fixed = [72, 72];
+  // + Analyze (82px) right after Trade → opens the coin in Candle Insights.
+  const fixed = [72, 72, 82];
   const flex = [{ w: "200px", fr: 1.6 }, { w: "100px", fr: 1 }, ...visible.map((c) => ({ w: c.w, fr: 1 }))];
   // Spare width (wide screens) is shared: Name takes 5 shares, each number
   // column 1 — the number columns stay fairly close together, Name grows a
   // bit more, and there's no empty space at the end.
   // Price sits close to Trade (88px, not the flex 112px).
-  const gridCols = ["72px", "minmax(200px, 5fr)", "72px", "88px", ...flex.slice(2).map((c) => `minmax(${parseInt(c.w, 10) + 12}px, 1fr)`)].join(" ");
+  const gridCols = ["72px", "minmax(200px, 5fr)", "72px", "82px", "88px", ...flex.slice(2).map((c) => `minmax(${parseInt(c.w, 10) + 12}px, 1fr)`)].join(" ");
   const GAP = 16;
   const minW = fixed.reduce((a, n) => a + n, 0) + flex.reduce((a, c) => a + parseInt(c.w, 10), 0) + GAP * (fixed.length + flex.length - 1) + 24;
   // Phones: same table, tighter fixed columns; it scrolls sideways with
   // star · # · Name pinned on the left (CoinMarketCap's mobile table).
-  const gridColsM = ["58px", "128px", "56px", "70px", ...visible.map((c) => c.w)].join(" ");
+  const gridColsM = ["58px", "128px", "56px", "66px", "70px", ...visible.map((c) => c.w)].join(" ");
   const has = (k: ColKey) => cols.includes(k);
   const extraFilters = (sigF !== "any" ? 1 : 0) + (chgF !== "any" ? 1 : 0) + (hideStables ? 1 : 0);
   const anyFilter = capIdx > 0 || volIdx > 0 || extraFilters > 0;
@@ -639,6 +642,7 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
           <span className="mst-c-rank">{head("rank", "#")}</span>
           <span className="mst-c-coin">{head("name", t("marketSignals.name"), { left: true })}</span>
           <span className="mst-c-trade"><span className="mst-h mst-h--static mst-h--center">{t("marketSignals.trade")}</span></span>
+          <span className="mst-c-trade mst-c-analyze"><span className="mst-h mst-h--static mst-h--center">{t("marketSignals.analyzeHead")}</span></span>
           <span className="mst-c-px">
             {head("price", t("marketSignals.sorts.price"))}
           </span>
@@ -709,6 +713,22 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
                   </button>
                 ) : (
                   <span className="mst-muted" title={t("marketSignals.tradeUnavailable")}>—</span>
+                )}
+              </span>
+              {/* Analyze → this coin on the Candle Insights page. */}
+              <span className="mst-c-trade mst-c-analyze">
+                {PV_COINS.has(sym) ? (
+                  <button
+                    type="button"
+                    className="mst-trade mst-analyze"
+                    title={t("marketSignals.analyzeCoin", { sym })}
+                    aria-label={t("marketSignals.analyzeCoin", { sym })}
+                    onClick={(e) => { e.stopPropagation(); if (!isRealTap()) return; hapticTap(); onAnalyzeCoin?.(sym); }}
+                  >
+                    {t("marketSignals.analyze")}
+                  </button>
+                ) : (
+                  <span className="mst-muted">—</span>
                 )}
               </span>
               <span className="mst-c-px">

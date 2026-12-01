@@ -58,7 +58,7 @@ const SIGNAL_DEFS: {
   },
   {
     id: "move",
-    label: (r) => r.move_pct != null ? `${r.direction === "buy" ? "Down" : "Up"} ${Math.abs(r.move_pct).toFixed(1)}% over 48h (2x+ ATR)` : `${r.direction === "buy" ? "Down" : "Up"} sharply over 48h (2x+ ATR)`,
+    label: (r) => r.move_pct != null ? `${r.direction === "buy" ? "Down" : "Up"} ${Math.abs(r.move_pct).toFixed(1)}% over 48h (3.5x+ ATR)` : `${r.direction === "buy" ? "Down" : "Up"} sharply over 48h (3.5x+ ATR)`,
     hit: (r) => r.move_pct == null ? null : (r.direction === "buy" ? r.move_pct < 0 : r.move_pct > 0), // sign check only — exact ATR threshold isn't stored, this reflects direction of the qualifying move
   },
   {
@@ -88,6 +88,9 @@ const SIGNAL_DEFS: {
     },
   },
 ];
+
+// localStorage key for coins hidden with "Don't watch".
+const HIDDEN_KEY = "buySignalsHidden_v1";
 
 const COIN_COLORS: Record<string, string> = {
   BTC: "#f7931a", ETH: "#627eea", SOL: "#9945ff", BNB: "#f3ba2f", XRP: "#23292f",
@@ -254,6 +257,23 @@ export function BuySignals({ onOpenUpgrade, hideTrigger, columnTarget }: Props) 
 
   const mutedCoins = profile?.signal_muted_coins ?? [];
 
+  // "Don't watch": coins the user hid from the live signals list. Kept on
+  // this device (localStorage) — it only filters what's shown here; alerts
+  // are still controlled by mute. Unhide from the "N hidden" row.
+  const [hiddenCoins, setHiddenCoins] = useState<string[]>(() => {
+    try { const v = JSON.parse(localStorage.getItem(HIDDEN_KEY) || "[]"); return Array.isArray(v) ? v : []; } catch { return []; }
+  });
+  const [showHidden, setShowHidden] = useState(false);
+  const saveHidden = (next: string[]) => {
+    setHiddenCoins(next);
+    try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(next)); } catch { /* storage off */ }
+  };
+  const hideCoin = (coin: string) => saveHidden([...hiddenCoins.filter((c) => c !== coin), coin]);
+  const unhideCoin = (coin: string) => saveHidden(hiddenCoins.filter((c) => c !== coin));
+  const visibleRows = rows.filter((r) => !hiddenCoins.includes(r.coin));
+  // Live list below the watchlist: skip coins already shown up there.
+  const liveRows = visibleRows.filter((r) => !(profile?.signal_watchlist_coins ?? []).includes(r.coin));
+
   const handleWatchlist = async (coin: string) => {
     if (!user || watchlistingCoin) return;
     setWatchlistingCoin(coin);
@@ -271,7 +291,7 @@ export function BuySignals({ onOpenUpgrade, hideTrigger, columnTarget }: Props) 
   // same card, same checklist, since a watchlisted coin's row carries its
   // current score/signals either way (buy-signal-scan upserts every
   // scanned coin every 4h regardless of is_active).
-  const renderCard = (row: BuySignalRow) => {
+  const renderCard = (row: BuySignalRow, hideable = false) => {
     const confidence = confidenceOf(row);
     const isMuted = mutedCoins.includes(row.coin);
     const isWatched = watchlistCoins.includes(row.coin);
@@ -305,21 +325,24 @@ export function BuySignals({ onOpenUpgrade, hideTrigger, columnTarget }: Props) 
               {confidence === "high" ? t("buySignals.high", "High") : confidence === "medium" ? t("buySignals.medium", "Medium") : t("buySignals.low", "Low")}
             </span>
           </div>
+          <HoverTip className="buysig-tip" text={isWatched ? t("buySignals.unwatch", "Remove {{coin}} from watchlist", { coin: row.coin }) : t("buySignals.watch", "Add {{coin}} to watchlist", { coin: row.coin })}>
           <button
             type="button"
             className={`buysig-card-watch${isWatched ? " buysig-card-watch--active" : ""}`}
             onClick={() => handleWatchlist(row.coin)}
             disabled={watchlistingCoin === row.coin}
-            title={isWatched ? t("buySignals.unwatch", "Remove {{coin}} from watchlist", { coin: row.coin }) : t("buySignals.watch", "Add {{coin}} to watchlist", { coin: row.coin })}
+            aria-label={isWatched ? t("buySignals.unwatch", "Remove {{coin}} from watchlist", { coin: row.coin }) : t("buySignals.watch", "Add {{coin}} to watchlist", { coin: row.coin })}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill={isWatched ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.8 21 12 17.3 6.2 21 7.8 14.1 2.5 9.5 9.5 8.9 12 2.5l2.5 6.4 7 .6-5.3 4.6z" /></svg>
           </button>
+          </HoverTip>
+          <HoverTip className="buysig-tip" text={isMuted ? t("buySignals.unmute", "Unmute {{coin}}", { coin: row.coin }) : t("buySignals.mute", "Mute {{coin}}", { coin: row.coin })}>
           <button
             type="button"
             className={`buysig-card-mute${isMuted ? " buysig-card-mute--active" : ""}`}
             onClick={() => handleMute(row.coin)}
             disabled={mutingCoin === row.coin}
-            title={isMuted ? t("buySignals.unmute", "Unmute {{coin}}", { coin: row.coin }) : t("buySignals.mute", "Mute {{coin}}", { coin: row.coin })}
+            aria-label={isMuted ? t("buySignals.unmute", "Unmute {{coin}}", { coin: row.coin }) : t("buySignals.mute", "Mute {{coin}}", { coin: row.coin })}
           >
             {isMuted ? (
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z" /><line x1="23" y1="9" x2="17" y2="15" /><line x1="17" y1="9" x2="23" y2="15" /></svg>
@@ -327,10 +350,28 @@ export function BuySignals({ onOpenUpgrade, hideTrigger, columnTarget }: Props) 
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07" /></svg>
             )}
           </button>
+          </HoverTip>
+          {hideable && (
+            <HoverTip className="buysig-tip" text={t("buySignals.hide", { coin: row.coin })}>
+            <button
+              type="button"
+              className="buysig-card-mute buysig-card-hide"
+              onClick={() => hideCoin(row.coin)}
+              aria-label={t("buySignals.hide", { coin: row.coin })}
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19M14.12 14.12a3 3 0 11-4.24-4.24" /><line x1="1" y1="1" x2="23" y2="23" /></svg>
+            </button>
+            </HoverTip>
+          )}
         </div>
         <div className="buysig-card-checks">
           {SIGNAL_DEFS.map((def) => {
-            const hit = def.hit(row);
+            // Tick exactly what the scan counted (row.signals = the checks
+            // that fired) so the ticks always add up to the score. The
+            // client-side re-checks were looser for the 48h move (sign only,
+            // not 2× ATR) and MACD (side of the signal line, not a fresh
+            // cross) — e.g. a 1/7 card showed 2 ticks.
+            const hit = Array.isArray(row.signals) ? row.signals.some((s) => s.id === def.id) : def.hit(row);
             return (
               <div key={def.id} className={`buysig-check${hit ? " buysig-check--hit" : ""}`}>
                 {hit ? (
@@ -358,14 +399,14 @@ export function BuySignals({ onOpenUpgrade, hideTrigger, columnTarget }: Props) 
         <HoverTip className="top-nav-icon-tip" placement="left" text={t("buySignals.title", "Buy & Sell Signals")}>
           <button
             ref={bellRef}
-            className={`buysig-bell${rows.length > 0 ? " buysig-bell--active" : ""}`}
+            className={`buysig-bell${visibleRows.length > 0 ? " buysig-bell--active" : ""}`}
             onClick={handleClick}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 17l6-6 4 4 8-8" />
               <path d="M15 7h6v6" />
             </svg>
-            {rows.length > 0 && <span className="buysig-bell-count">{rows.length}</span>}
+            {visibleRows.length > 0 && <span className="buysig-bell-count">{visibleRows.length}</span>}
           </button>
         </HoverTip>
       )}
@@ -450,7 +491,12 @@ export function BuySignals({ onOpenUpgrade, hideTrigger, columnTarget }: Props) 
                       <p className="buysig-empty">{t("buySignals.watchlistEmpty", "Add a coin to always see its current signal status here, even when it's not actively flashing.")}</p>
                     ) : (
                       watchlistCoins.map((coin) => {
-                        const coinRows = watchlistRows.filter((r) => r.coin === coin);
+                        // The scan keeps a buy AND a sell row per coin — show
+                        // just one: the active one, else the stronger setup.
+                        const coinRows = watchlistRows
+                          .filter((r) => r.coin === coin)
+                          .sort((a, b) => Number(!!b.is_active) - Number(!!a.is_active) || b.score / (b.max_score || 1) - a.score / (a.max_score || 1))
+                          .slice(0, 1);
                         if (coinRows.length === 0) {
                           return (
                             <div key={coin} className="buysig-watch-pending">
@@ -469,10 +515,32 @@ export function BuySignals({ onOpenUpgrade, hideTrigger, columnTarget }: Props) 
                   {loading && rows.length === 0 && (
                     <p className="buysig-empty">{t("buySignals.loading", "Scanning…")}</p>
                   )}
+                  {/* Only "nothing flashing" when nothing is — not when every
+                      live signal is already in the watchlist or hidden. */}
                   {!loading && rows.length === 0 && (
                     <p className="buysig-empty">{t("buySignals.empty", "No coins are currently in a buy or sell zone. Check back after the next scan.")}</p>
                   )}
-                  {rows.map((row) => renderCard(row))}
+                  {!loading && rows.length > 0 && liveRows.length === 0 && (
+                    <p className="buysig-empty">{t("buySignals.allShownOrHidden")}</p>
+                  )}
+                  {liveRows.map((row) => renderCard(row, true))}
+                  {/* Coins hidden with "Don't watch" — tap Show to bring one back. */}
+                  {hiddenCoins.length > 0 && (
+                    <div className="buysig-hidden">
+                      <button type="button" className="buysig-hidden-toggle" onClick={() => setShowHidden((v) => !v)} aria-expanded={showHidden}>
+                        {t("buySignals.hiddenCount", { count: hiddenCoins.length })} · {showHidden ? t("buySignals.hiddenHideList") : t("buySignals.hiddenShow")}
+                      </button>
+                      {showHidden && (
+                        <div className="buysig-hidden-list">
+                          {hiddenCoins.map((coin) => (
+                            <button key={coin} type="button" className="buysig-hidden-chip" onClick={() => unhideCoin(coin)} title={t("buySignals.unhide", { coin })}>
+                              {coin} <span aria-hidden="true">↺</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <p className="buysig-disclaimer">

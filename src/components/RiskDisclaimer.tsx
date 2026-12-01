@@ -58,7 +58,10 @@ export const RiskDisclaimer = forwardRef<HTMLLabelElement, Props>(
           {[1, 2, 3, 4, 5].map((n) => (
             <p key={n} dangerouslySetInnerHTML={{ __html: Capacitor.getPlatform() === "ios"
               ? t(`upgradeModal2.appleBilling${n}`)
-              : t(`auth.disclaimer.billing${n}`) }} />
+              // Android app: the same terms, billed by Google Play.
+              : Capacitor.getPlatform() === "android"
+                ? t(`upgradeModal2.googleBilling${n}`)
+                : t(`auth.disclaimer.billing${n}`) }} />
           ))}
           <p dangerouslySetInnerHTML={{ __html: t("auth.disclaimer.billing6") }} />
         </div>

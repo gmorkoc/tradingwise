@@ -45,6 +45,9 @@
       "neutral": "Nötr"
     },
     "paperTrade": "{{coin}} ile sanal işlem yap",
+    "analyzeCandle": "{{coin}}'i Candle Insights'ta analiz et",
+    "watchSignals": "{{coin}} sinyallerini takip et",
+    "watchingSignals": "{{coin}} sinyalleri takip ediliyor",
     "website": "Web sitesi",
     "whitepaper": "Whitepaper",
     "socials": "Sosyal medya",

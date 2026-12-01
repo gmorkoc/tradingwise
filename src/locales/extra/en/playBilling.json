@@ -1,0 +1,41 @@
+{
+  "planSheet": {
+    "legalGoogle": ". Subscriptions renew automatically until cancelled. Cancel anytime, at least 24 hours before renewal, in your Google Play subscriptions.",
+    "errStoreGoogle": "Couldn't reach Google Play. Try again in a moment.",
+    "errNothingGoogle": "No purchases found for this Google account."
+  },
+  "pvPaywall": {
+    "trustGoogle": "{{price}}/year, billed via Google Play · renews automatically unless cancelled at least 24 hours before the period ends · cancel anytime in Google Play",
+    "trustTrialGoogle": "{{days}} days free, then {{price}}/year via Google Play · renews automatically unless cancelled at least 24 hours before the trial or period ends · cancel anytime in Google Play",
+    "errNotInStoreGoogle": "ProVision isn't available on Google Play yet. Please try again later."
+  },
+  "profile2": {
+    "deleteGoogleNotice": "Your Google Play subscription will NOT be cancelled automatically. To stop future charges, cancel it in your Google Play subscriptions."
+  },
+  "profile": {
+    "subscription": {
+      "manageGoogleSubscription": "Manage Subscription (Google Play)"
+    }
+  },
+  "upgradeModal": {
+    "footer": {
+      "securePaymentGoogle": " · Secure payment via Google Play",
+      "subscriptionTermsGoogle": "Pro and Elite are auto-renewing monthly subscriptions billed through Google Play. Subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period — manage or cancel anytime in your Google Play subscriptions. See our"
+    },
+    "deviceMismatch": {
+      "googleBody": "This subscription was purchased through Google Play. To upgrade, downgrade, or cancel it, use the Android device you subscribed on — or manage it directly in the Google Play app → Profile → Payments & subscriptions → Subscriptions."
+    }
+  },
+  "upgradeModal2": {
+    "googleCancelBody": "You'll cancel in your Google Play subscriptions. You keep all your current features until the end of your billing period.",
+    "googleRefundNote": "Billed through Google Play. Refunds are handled under Google Play's refund policy.",
+    "managePlayStore": "Manage in Google Play",
+    "cancelInPlayStore": "Cancel or change your plan any time in your Google Play subscriptions.",
+    "alreadySubscribedGoogle": "Already subscribed on this Google account?",
+    "googleBilling1": "<strong>Subscriptions auto-renew</strong> at the listed price and are billed through Google Play. They renew automatically unless cancelled at least 24 hours before the end of the current period.",
+    "googleBilling2": "<strong>Refunds.</strong> Purchases made in the Android app are billed by Google Play. Refunds are handled under Google Play's refund policy — you can request one from your Google Play order history.",
+    "googleBilling3": "<strong>Cancellation.</strong> You can cancel at any time in your Google Play subscriptions. Cancellation takes effect at the end of your current billing period — you keep full access until then, after which your account reverts to the Free tier.",
+    "googleBilling4": "<strong>Plan upgrades</strong> take effect immediately; Google Play applies any proration under its subscription rules.",
+    "googleBilling5": "<strong>Plan downgrades</strong> take effect at your next renewal. You keep your higher-tier access until then."
+  }
+}

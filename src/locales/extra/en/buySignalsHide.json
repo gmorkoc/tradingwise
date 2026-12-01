@@ -1,0 +1,11 @@
+{
+  "buySignals": {
+    "hide": "Don't watch {{coin}}",
+    "unhide": "Show {{coin}} again",
+    "hiddenCount_one": "{{count}} hidden",
+    "hiddenCount_other": "{{count}} hidden",
+    "hiddenShow": "Show",
+    "hiddenHideList": "Hide list",
+    "allShownOrHidden": "Every live signal right now is in your watchlist above or hidden."
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Capacitor } from "@capacitor/core";
 import { hapticTap } from "../utils/haptics";
 import "../styles/FloatingNavBar.css";
 
@@ -67,6 +68,28 @@ interface Props {
 //   "expand"  = only the active tab shows its label; its pill widens to fit.
 //   "glass"   = liquid-glass lift/slide pill (iOS 26 style).
 const NAV_STYLE = "stretch" as "glass" | "expand" | "stretch";
+
+// Nav taps act on finger-up. Android then still fires the browser's own
+// click ~100ms later at the same spot — by then the tap has opened a panel
+// (search, news, signals…) or moved the page, so that late click landed on
+// whatever is now under the finger and closed the panel again or opened
+// something else (nav taps looked dead). iOS mostly drops it on its own.
+// Swallow the next real click anywhere, once, within 600ms of a nav tap.
+// Android app only — iOS and the website keep their existing behaviour.
+const IS_ANDROID_APP = Capacitor.getPlatform() === "android";
+function swallowNextClick() {
+  if (!IS_ANDROID_APP) return;
+  const until = Date.now() + 600;
+  const onClick = (e: MouseEvent) => {
+    document.removeEventListener("click", onClick, true);
+    if (!e.isTrusted || Date.now() > until) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+  };
+  document.addEventListener("click", onClick, true);
+  setTimeout(() => document.removeEventListener("click", onClick, true), 650);
+}
 
 // localStorage keys for the one-time "Hold for menu" tip.
 const HOLD_TIP_DONE = "fnb-hold-tip-done";
@@ -416,6 +439,7 @@ export function FloatingNavBar({
     tapRef.current = null;
     if (!d || d.key !== key || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 24) return;
     firedAtRef.current = Date.now();
+    swallowNextClick();
     hapticTap(); // every nav tap buzzes (iOS app only)
     run();
   };

@@ -338,6 +338,36 @@ html:not([data-theme="light"]) .cip { --cip-blue: #6188ff; }
 }
 .cip-cta:hover { filter: brightness(1.05); }
 .cip-cta:active { filter: brightness(0.95); }
+/* "Watch {coin} signals" (under Analyze): outlined; amber + filled star
+   once the coin is on the Buy & Sell Signals watchlist. */
+.cip-cta.cip-cta--watch,
+.cip-cta.cip-cta--watch:hover {
+  margin-top: 8px;
+  background: transparent;
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+.cip-cta.cip-cta--watch:hover { box-shadow: inset 0 0 0 1px var(--color-text-muted); filter: none; }
+.cip-cta.cip-cta--watch.cip-cta--watching,
+.cip-cta.cip-cta--watch.cip-cta--watching:hover {
+  color: #d97706;
+  background: color-mix(in srgb, #f59e0b 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #f59e0b 40%, transparent);
+}
+html:not([data-theme="light"]) .cip-cta.cip-cta--watch.cip-cta--watching { color: #fbbf24; }
+.cip-cta.cip-cta--watch:disabled { opacity: 0.6; cursor: default; }
+/* Compare, at the bottom of the panel (after Tags): a quieter secondary
+   button in the app's blue, so it doesn't compete with the coral
+   "Analyze in Candle Insights" one up top. Theme-aware. */
+.cip-cta.cip-cta--bottom,
+.cip-cta.cip-cta--bottom:hover {
+  margin-top: 18px;
+  background: color-mix(in srgb, #3a6ff2 12%, transparent);
+  color: #2f5fd6;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #3a6ff2 28%, transparent);
+}
+html:not([data-theme="light"]) .cip-cta.cip-cta--bottom,
+html:not([data-theme="light"]) .cip-cta.cip-cta--bottom:hover { color: #8db0ff; background: color-mix(in srgb, #3a6ff2 18%, transparent); }
 /* Comparison open: softer "Hide comparison" state. */
 .cip-cta.cip-cta--on,
 .cip-cta.cip-cta--on:hover { background: rgba(247, 115, 90, 0.12); color: #e5533a; box-shadow: inset 0 0 0 1px rgba(247, 115, 90, 0.45); }
@@ -511,3 +541,12 @@ html:not([data-theme="light"]) .chart-trade-cta.cmch-cta.cip-compare {
   background: rgba(96, 165, 250, 0.14);
   color: #93c5fd;
 }
+/* iOS / Android app: "Analyze {coin} in Candle Insights" in the Compare
+   spot — the desktop panel's coral; Compare (soft blue) sits at the bottom. */
+html .chart-trade-cta.cmch-cta.cip-compare.cip-analyze,
+html[data-theme] .chart-trade-cta.cmch-cta.cip-compare.cip-analyze,
+html:not([data-theme="light"]) .chart-trade-cta.cmch-cta.cip-compare.cip-analyze {
+  background: #f7735a;
+  color: #fff;
+}
+.cip-compare.cip-compare--bottom { margin: 14px 0 4px; }

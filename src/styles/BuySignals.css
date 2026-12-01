@@ -94,7 +94,8 @@ html:not([data-theme="light"]) .buysig-bell:hover {
   max-width: none;
   max-height: none;
   box-shadow: none;
-  border-radius: 12px;
+  border: none;
+  border-radius: 0;
   animation: none;
 }
 /* Desktop dropdown under the top-bar icon (top/right set inline). */
@@ -290,6 +291,16 @@ html:not([data-theme="light"]) .buysig-bell:hover {
   cursor: pointer;
   transition: background 0.15s, color 0.15s, border-color 0.15s;
 }
+/* HoverTip wrapper around each card button: keeps the row's flex layout. */
+.buysig-tip { display: flex; flex-shrink: 0; }
+/* "Don't watch" (hide from the live list): same round button as mute. */
+.buysig-hidden { margin: 4px 0 8px; text-align: center; }
+.buysig-hidden-toggle { all: unset; cursor: pointer; font-size: 0.74rem; font-weight: 600; color: var(--color-text-muted); }
+.buysig-hidden-toggle:hover { color: var(--color-text); }
+.buysig-hidden-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+.buysig-hidden-chip { all: unset; cursor: pointer; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--color-border);
+  font-size: 0.74rem; font-weight: 700; color: var(--color-text); }
+.buysig-hidden-chip:hover { border-color: var(--color-text-muted); }
 .buysig-card-mute:hover:not(:disabled) {
   color: var(--color-text);
   border-color: var(--color-text-muted);

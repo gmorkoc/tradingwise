@@ -17,6 +17,9 @@ import {
   restorePurchases,
   syncIAPEntitlement,
   openManageSubscriptions,
+  IAP_STORE,
+  knownIAPStore,
+  storeKey,
   type IAPPlan,
 } from "../services/revenuecat";
 import { TIER_RANK, fetchProfile, subscriptionProvider, type Tier } from "../services/supabase";
@@ -267,9 +270,10 @@ export const UpgradeModal: React.FC<Props> = ({ onClose, onOpenAuth, focus, feat
   // into each other. If the user is viewing from the *other* platform, block
   // every plan action here instead of letting them hit a confusing failure
   // (or, worse for an upgrade, end up buying a second, separate subscription).
-  const actualProvider = subscriptionProvider(profile, tier);
+  const actualProvider = subscriptionProvider(profile, tier, knownIAPStore());
   const providerMismatch = isPaid && actualProvider !== null && (
-    (actualProvider === "apple"  && !iap) ||
+    (actualProvider === "apple"  && IAP_STORE !== "apple") ||
+    (actualProvider === "google" && IAP_STORE !== "google") ||
     (actualProvider === "stripe" && iap)
   );
 
@@ -482,7 +486,7 @@ export const UpgradeModal: React.FC<Props> = ({ onClose, onOpenAuth, focus, feat
             <div className="upgrade-confirm-icon" style={{ color: "#38bdf8", fontSize: "2.8rem" }}>📱</div>
             <h2 className="upgrade-title">{t("upgradeModal.deviceMismatch.title")}</h2>
             <p className="upgrade-sub">
-              {actualProvider === "apple" ? t("upgradeModal.deviceMismatch.appleBody") : t("upgradeModal.deviceMismatch.webBody")}
+              {actualProvider === "google" ? t("upgradeModal.deviceMismatch.googleBody") : actualProvider === "apple" ? t("upgradeModal.deviceMismatch.appleBody") : t("upgradeModal.deviceMismatch.webBody")}
             </p>
             <button className="upgrade-plan-cta" style={{ maxWidth: 260, marginTop: 16 }} onClick={onClose}>
               {t("upgradeModal.deviceMismatch.gotIt")}
@@ -518,7 +522,7 @@ export const UpgradeModal: React.FC<Props> = ({ onClose, onOpenAuth, focus, feat
 
             {/* What happens */}
             {confirm.kind === "cancel" && (
-              <p className="upgrade-sub">{iap ? t("upgradeModal2.appleCancelBody") : t("upgradeModal.confirm.cancelBody")}</p>
+              <p className="upgrade-sub">{iap ? t(storeKey("upgradeModal2.appleCancelBody")) : t("upgradeModal.confirm.cancelBody")}</p>
             )}
             {confirm.kind === "upgrade" && confirm.amountDue !== undefined && (
               <p className="upgrade-sub"
@@ -551,7 +555,7 @@ export const UpgradeModal: React.FC<Props> = ({ onClose, onOpenAuth, focus, feat
             )}
 
             {confirm.kind === "upgrade" && (
-              <p className="upgrade-footer upgrade-footer--policy" style={{ marginBottom: 8 }}>{iap ? t("upgradeModal2.appleRefundNote") : t("upgradeModal.footer.noRefundNote")}</p>
+              <p className="upgrade-footer upgrade-footer--policy" style={{ marginBottom: 8 }}>{iap ? t(storeKey("upgradeModal2.appleRefundNote")) : t("upgradeModal.footer.noRefundNote")}</p>
             )}
 
             <div className="upgrade-confirm-actions">
@@ -811,19 +815,19 @@ export const UpgradeModal: React.FC<Props> = ({ onClose, onOpenAuth, focus, feat
             <p className="upgrade-footer">
               {isPaid
                 ? (iap
-                    ? <button className="upgrade-manage-link" onClick={handleManageBilling}>{t("upgradeModal2.manageAppStore")}</button>
+                    ? <button className="upgrade-manage-link" onClick={handleManageBilling}>{t(storeKey("upgradeModal2.manageAppStore"))}</button>
                     : <>{t("upgradeModal.footer.proratedNote")}<button className="upgrade-manage-link" onClick={handleManageBilling} disabled={loading === "portal"}>{loading === "portal" ? t("upgradeModal.footer.loadingPortal") : t("upgradeModal.footer.manageBilling")}</button></>)
                 : t("upgradeModal.footer.cancelAnytime")
-              }{iap ? t("upgradeModal.footer.securePaymentApple") : t("upgradeModal.footer.securePayment")}
+              }{iap ? t(storeKey("upgradeModal.footer.securePaymentApple")) : t("upgradeModal.footer.securePayment")}
               {/* Plain-text trust note (was its own icon row above the cards). */}
               {!isPaid && ` · ${t("upgradeModal2.instantAccess")}`}
               {/* Refund note and the subscription terms on the same line,
                   not their own paragraphs. */}
               {/* App Store purchases: Apple decides refunds, not us. */}
-              {" · "}{iap ? t("upgradeModal2.appleRefundNote") : t("upgradeModal.footer.noRefundNote")}
+              {" · "}{iap ? t(storeKey("upgradeModal2.appleRefundNote")) : t("upgradeModal.footer.noRefundNote")}
               {!isPaid && (
                 <>
-                  {" "}{iap ? t("upgradeModal.footer.subscriptionTermsApple") : t("upgradeModal.footer.subscriptionTermsWeb")}{" "}
+                  {" "}{iap ? t(storeKey("upgradeModal.footer.subscriptionTermsApple")) : t("upgradeModal.footer.subscriptionTermsWeb")}{" "}
                   <a href={`https://coinhintz.io/terms${legalSuffix}.html`} target="_blank" rel="noopener noreferrer" className="upgrade-manage-link">{t("upgradeModal.footer.termsLink")}</a>
                   {" · "}
                   <a href={`https://coinhintz.io/privacy${legalSuffix}.html`} target="_blank" rel="noopener noreferrer" className="upgrade-manage-link">{t("upgradeModal.footer.privacyLink")}</a>
@@ -840,7 +844,7 @@ export const UpgradeModal: React.FC<Props> = ({ onClose, onOpenAuth, focus, feat
                 this app has no visibility to drive that flow itself. */}
             {isPaid && iap && (
               <p className="upgrade-footer upgrade-footer--cancel">
-                {t("upgradeModal2.cancelInAppStore")}
+                {t(storeKey("upgradeModal2.cancelInAppStore"))}
               </p>
             )}
             {isPaid && !iap && (
@@ -870,7 +874,7 @@ export const UpgradeModal: React.FC<Props> = ({ onClose, onOpenAuth, focus, feat
             )}
             {!isPaid && iap && (
               <p className="upgrade-footer upgrade-footer--cancel">
-                {t("upgradeModal2.alreadySubscribed")}{" "}
+                {t(storeKey("upgradeModal2.alreadySubscribed"))}{" "}
                 <button
                   className="upgrade-manage-link"
                   onClick={handleRestorePurchases}

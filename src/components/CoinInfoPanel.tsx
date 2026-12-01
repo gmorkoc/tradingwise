@@ -9,6 +9,8 @@ import {
   type CoinDetails,
 } from "../services/marketData";
 import { BottomSheet } from "./BottomSheet";
+import { useAuth } from "../contexts/AuthContext";
+import { hasAccess, toggleWatchlistSignalCoin } from "../services/supabase";
 import { PeerCompare } from "./PeerCompare";
 import "../styles/CoinInfoPanel.css";
 
@@ -64,8 +66,11 @@ function readWatch(): string[] {
   try { const v = JSON.parse(localStorage.getItem(WATCH_KEY) ?? "null"); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
-export function CoinInfoPanel({ coin, ticker, onTrade, stats, onPickCoin, phone, onCompare, peersShown, noHeader }: {
+export function CoinInfoPanel({ coin, ticker, onTrade, stats, onPickCoin, phone, onCompare, onAnalyze, peersShown, noHeader }: {
   coin: string;
+  /** Desktop: the panel's main button becomes "Analyze {coin} in Candle
+   *  Insights" — takes priority over onCompare. */
+  onAnalyze?: () => void;
   /** Leave out the name/star/share row and the price row (the chart header
    *  right above already shows them — iPad 13" "Statistics" section). */
   noHeader?: boolean;
@@ -87,6 +92,28 @@ export function CoinInfoPanel({ coin, ticker, onTrade, stats, onPickCoin, phone,
   const name = COINS.find((c) => c.symbol === coin)?.name ?? coin;
   const { t } = useTranslation();
   const [compareOpen, setCompareOpen] = useState(false);
+  // "Watch signals": adds/removes this coin on the Buy & Sell Signals
+  // watchlist (same list as the ☆ in the Signals panel). Signals are Pro+:
+  // anyone else goes through the panel's own gate (upgrade / sign-in).
+  const { user, profile, tier, refreshProfile } = useAuth();
+  const watchingSignals = (profile?.signal_watchlist_coins ?? []).includes(coin);
+  const [sigBusy, setSigBusy] = useState(false);
+  const toggleSignalWatch = async () => {
+    if (!user || !hasAccess(tier, "pro")) {
+      window.dispatchEvent(new CustomEvent("open-buy-signals", { detail: { coin } }));
+      return;
+    }
+    if (sigBusy) return;
+    setSigBusy(true);
+    try {
+      await toggleWatchlistSignalCoin(user.id, coin, profile?.signal_watchlist_coins ?? []);
+      await refreshProfile();
+    } catch (err) {
+      console.error("Failed to update the signals watchlist:", err);
+    } finally {
+      setSigBusy(false);
+    }
+  };
 
   // Top-250 list (shared cache with Markets) + global stats (dominance).
   const [rows, setRows] = useState<MarketRow[] | null>(null);
@@ -361,12 +388,23 @@ export function CoinInfoPanel({ coin, ticker, onTrade, stats, onPickCoin, phone,
           look as the chart's green "Trade BTC" button). */}
       {phone && (
         <>
-          <button type="button" className="chart-trade-cta cmch-cta cip-compare" onClick={() => setCompareOpen(true)}>
-            {t("peerCompare.compareCoin", { coin })}
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M7 4 3 8l4 4" /><path d="M3 8h13" /><path d="m17 20 4-4-4-4" /><path d="M21 16H8" />
-            </svg>
-          </button>
+          {onAnalyze ? (
+            // iOS / Android app: "Analyze {coin} in Candle Insights" here;
+            // Compare moves to the bottom of the panel (same as desktop).
+            <button type="button" className="chart-trade-cta cmch-cta cip-compare cip-analyze" onClick={onAnalyze}>
+              {t("coinInfo.analyzeCandle", { coin })}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M3 3v18h18" /><path d="M7 7h2v10H7z" /><path d="M13 11h2v6h-2z" /><path d="M10 13h2v4h-2z" />
+              </svg>
+            </button>
+          ) : (
+            <button type="button" className="chart-trade-cta cmch-cta cip-compare" onClick={() => setCompareOpen(true)}>
+              {t("peerCompare.compareCoin", { coin })}
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M7 4 3 8l4 4" /><path d="M3 8h13" /><path d="m17 20 4-4-4-4" /><path d="M21 16H8" />
+              </svg>
+            </button>
+          )}
           <BottomSheet open={compareOpen} onClose={() => setCompareOpen(false)} title={t("peerCompare.title")} ariaLabel={t("peerCompare.title")} className="pc-sheet">
             <PeerCompare coin={coin} theme={document.documentElement.dataset.theme === "light" ? "light" : "dark"} variant="sheet" />
           </BottomSheet>
@@ -385,7 +423,16 @@ export function CoinInfoPanel({ coin, ticker, onTrade, stats, onPickCoin, phone,
       {/* Desktop: "Compare {coin}" (in place of CMC's Boost) — shows/hides
           Peers for comparison under the chart. Falls back to Paper trade
           where no compare handler is given. */}
-      {onCompare ? (
+      {phone ? null : onAnalyze ? (
+        // Desktop: open this coin on the Candle Insights page (replaces Compare).
+        // (Phones show their own Analyze button above the Signal score.)
+        <button type="button" className="cip-cta" onClick={onAnalyze}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 3v18h18" /><path d="M7 7h2v10H7z" /><path d="M13 11h2v6h-2z" /><path d="M10 13h2v4h-2z" />
+          </svg>
+          {t("coinInfo.analyzeCandle", { coin })}
+        </button>
+      ) : onCompare ? (
         <button type="button" className={`cip-cta${peersShown ? " cip-cta--on" : ""}`} onClick={onCompare} aria-expanded={!!peersShown}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M7 4 3 8l4 4" /><path d="M3 8h13" /><path d="m17 20 4-4-4-4" /><path d="M21 16H8" />
@@ -396,6 +443,21 @@ export function CoinInfoPanel({ coin, ticker, onTrade, stats, onPickCoin, phone,
         <button type="button" className="cip-cta" onClick={onTrade}>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8" /><path d="M15 7h6v6" /></svg>
           {t("coinInfo.paperTrade", { coin })}
+        </button>
+      )}
+      {/* Desktop: put this coin on the Buy & Sell Signals watchlist. */}
+      {!phone && onAnalyze && (
+        <button
+          type="button"
+          className={`cip-cta cip-cta--watch${watchingSignals ? " cip-cta--watching" : ""}`}
+          onClick={toggleSignalWatch}
+          disabled={sigBusy}
+          aria-pressed={watchingSignals}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill={watchingSignals ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M17.8 21 12 17.3 6.2 21 7.8 14.1 2.5 9.5 9.5 8.9 12 2.5l2.5 6.4 7 .6-5.3 4.6z" />
+          </svg>
+          {watchingSignals ? t("coinInfo.watchingSignals", { coin }) : t("coinInfo.watchSignals", { coin })}
         </button>
       )}
 
@@ -556,6 +618,25 @@ export function CoinInfoPanel({ coin, ticker, onTrade, stats, onPickCoin, phone,
             </button>
           )}
         </section>
+      )}
+      {/* Desktop: "Compare {coin}" moved down here once the main button
+          became "Analyze in Candle Insights" — shows/hides Peers. */}
+      {/* Phones (iOS / Android app): Compare, moved down here, still opens its sheet. */}
+      {phone && onAnalyze && (
+        <button type="button" className="chart-trade-cta cmch-cta cip-compare cip-compare--bottom" onClick={() => setCompareOpen(true)}>
+          {t("peerCompare.compareCoin", { coin })}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M7 4 3 8l4 4" /><path d="M3 8h13" /><path d="m17 20 4-4-4-4" /><path d="M21 16H8" />
+          </svg>
+        </button>
+      )}
+      {!phone && onAnalyze && onCompare && (
+        <button type="button" className={`cip-cta cip-cta--bottom${peersShown ? " cip-cta--on" : ""}`} onClick={onCompare} aria-expanded={!!peersShown}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M7 4 3 8l4 4" /><path d="M3 8h13" /><path d="m17 20 4-4-4-4" /><path d="M21 16H8" />
+          </svg>
+          {peersShown ? t("peerCompare.hidePeers") : t("peerCompare.compareCoin", { coin })}
+        </button>
       )}
       {/* CoinPaprika's free tier requires a credit — only while its data is shown. */}
       {paprikaShown && <div className="cip-source-note">{t("globalMarkets.dataCoinPaprika")}</div>}

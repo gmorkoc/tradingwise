@@ -168,6 +168,11 @@ html:not([data-theme="light"]) .mst { --mst-blue: #60a5fa; }
 .mst-trade--on,
 .mst-trade--on:hover { background: color-mix(in srgb, var(--mst-blue) 10%, transparent); }
 .mst-trade:active { transform: scale(0.96); }
+/* "Analyze" (→ Candle Insights): Trade's pill shape in the app's coral,
+   no border — a soft coral fill instead. */
+.mst-analyze,
+.mst-analyze:hover { color: #f7735a; border-color: transparent; background: color-mix(in srgb, #f7735a 10%, transparent); }
+.mst-analyze:hover { background: color-mix(in srgb, #f7735a 16%, transparent); }
 
 /* Numbers */
 .mst-c-px { display: flex; justify-content: flex-end; }

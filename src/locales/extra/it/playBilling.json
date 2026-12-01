@@ -1,0 +1,41 @@
+{
+  "planSheet": {
+    "legalGoogle": ". Gli abbonamenti si rinnovano automaticamente fino all'annullamento. Annulla quando vuoi, almeno 24 ore prima del rinnovo, negli abbonamenti di Google Play.",
+    "errStoreGoogle": "Impossibile raggiungere Google Play. Riprova tra poco.",
+    "errNothingGoogle": "Nessun acquisto trovato per questo account Google."
+  },
+  "pvPaywall": {
+    "trustGoogle": "{{price}}/anno, addebitato tramite Google Play · si rinnova automaticamente salvo annullamento almeno 24 ore prima della fine del periodo · annulla quando vuoi in Google Play",
+    "trustTrialGoogle": "{{days}} giorni gratis, poi {{price}}/anno tramite Google Play · si rinnova automaticamente salvo annullamento almeno 24 ore prima della fine della prova o del periodo · annulla quando vuoi in Google Play",
+    "errNotInStoreGoogle": "ProVision non è ancora disponibile su Google Play. Riprova più tardi."
+  },
+  "profile2": {
+    "deleteGoogleNotice": "Il tuo abbonamento Google Play NON verrà annullato automaticamente. Per evitare addebiti futuri, disdicilo negli abbonamenti di Google Play."
+  },
+  "profile": {
+    "subscription": {
+      "manageGoogleSubscription": "Gestisci abbonamento (Google Play)"
+    }
+  },
+  "upgradeModal": {
+    "footer": {
+      "securePaymentGoogle": " · Pagamento sicuro tramite Google Play",
+      "subscriptionTermsGoogle": "Pro ed Elite sono abbonamenti mensili a rinnovo automatico addebitati tramite Google Play. Gli abbonamenti si rinnovano automaticamente a meno che non vengano annullati almeno 24 ore prima della fine del periodo corrente — gestisci o annulla in qualsiasi momento negli abbonamenti di Google Play. Consulta i nostri"
+    },
+    "deviceMismatch": {
+      "googleBody": "Questo abbonamento è stato acquistato tramite Google Play. Per aggiornarlo, ridurlo o annullarlo, usa il dispositivo Android con cui ti sei abbonato — oppure gestiscilo direttamente nell'app Google Play → Profilo → Pagamenti e abbonamenti → Abbonamenti."
+    }
+  },
+  "upgradeModal2": {
+    "googleCancelBody": "Disdirai dagli abbonamenti di Google Play. Mantieni tutte le funzioni attuali fino alla fine del periodo di fatturazione.",
+    "googleRefundNote": "Addebitato tramite Google Play. I rimborsi sono gestiti secondo le norme sui rimborsi di Google Play.",
+    "managePlayStore": "Gestisci in Google Play",
+    "cancelInPlayStore": "Annulla o cambia il piano quando vuoi negli abbonamenti di Google Play.",
+    "alreadySubscribedGoogle": "Già abbonato con questo account Google?",
+    "googleBilling1": "<strong>Gli abbonamenti si rinnovano automaticamente</strong> al prezzo indicato e sono addebitati tramite Google Play. Si rinnovano salvo disdetta almeno 24 ore prima della fine del periodo in corso.",
+    "googleBilling2": "<strong>Rimborsi.</strong> Gli acquisti effettuati nell'app Android sono fatturati da Google Play. I rimborsi sono gestiti secondo le norme sui rimborsi di Google Play; puoi richiederne uno dalla cronologia ordini di Google Play.",
+    "googleBilling3": "<strong>Disdetta.</strong> Puoi disdire in qualsiasi momento dagli abbonamenti di Google Play. La disdetta ha effetto alla fine del periodo di fatturazione in corso: mantieni l'accesso completo fino ad allora, poi il tuo account torna al piano Gratuito.",
+    "googleBilling4": "<strong>Gli upgrade del piano</strong> hanno effetto immediato; Google Play applica l'eventuale ripartizione secondo le proprie regole sugli abbonamenti.",
+    "googleBilling5": "<strong>I downgrade del piano</strong> hanno effetto al prossimo rinnovo. Mantieni l'accesso al piano superiore fino ad allora."
+  }
+}

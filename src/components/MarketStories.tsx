@@ -338,8 +338,6 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
     // `open` = what clicking anywhere on the panel does.
     const list: { key: string; el: React.ReactNode; size?: "wide" | "odds"; open: () => void }[] = [];
     const pushNews = (n: BriefItem) => list.push({ key: `n:${n.url}`, el: <NewsBlock item={n} tickers={coinTickers} />, open: () => openLink(n.url) });
-    const pushCoin = (c: CgCoin, label: string) =>
-      list.push({ key: `c:${c.id}`, el: <CoinBlock coin={c} eyebrow={label} />, open: () => onSelectCoin(c.symbol.toUpperCase()) });
     // Odds stories pick their matching news first so the generic ones don't take it.
     const oddsStories = odds.map((ev) => ({ ev, story: take(ev.match) }));
     const lead = take();
@@ -383,52 +381,22 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
       }
       return list;
     }
+    // Desktop: news and odds only — no gainer/loser cards.
     pushOdds(0);
-    if (gainer) pushCoin(gainer, "topGainer");
     const second = take();
     if (second) pushNews(second);
     pushOdds(1);
-    if (loser && loser !== gainer) pushCoin(loser, "topLoser");
-    // Then every remaining story, each followed by a mover card.
-    // Generic-cover stories are spread evenly between the ones with photos
-    // (never two side by side); any extras get a mover card between them.
+    // Then every remaining story. Generic-cover stories are spread evenly
+    // between the ones with photos; any extra covers go at the end.
     const rest = news.filter((x) => !used.has(x.url));
     const photos = rest.filter((x) => !generic(x));
     const covers = rest.filter(generic);
-    const ordered: BriefItem[] = [];
     let ci = 0;
     photos.forEach((p, i) => {
-      ordered.push(p);
-      if (ci < covers.length && i + 1 >= Math.round(((ci + 1) * photos.length) / (covers.length + 1))) ordered.push(covers[ci++]);
+      pushNews(p);
+      if (ci < covers.length && i + 1 >= Math.round(((ci + 1) * photos.length) / (covers.length + 1))) pushNews(covers[ci++]);
     });
-    const leftover = covers.slice(ci);
-    // If the movers run out, the remaining stories are left out rather
-    // than shown side by side.
-    // Never two stories side by side: a mover goes between every pair.
-    let run = 0;
-    for (const n of ordered) {
-      if (run >= 1) {
-        const m = extraMovers.shift();
-        if (!m) break;
-        pushCoin(m.coin, m.label);
-        run = 0;
-      }
-      pushNews(n);
-      run++;
-    }
-    // Extra covers each get a mover in front (never two covers together).
-    for (const n of leftover) {
-      const m = extraMovers.shift();
-      if (!m) break;
-      pushCoin(m.coin, m.label);
-      pushNews(n);
-      run = 1;
-    }
-    // The loop wraps back to the opening story — don't end on a story.
-    if (run >= 1 && extraMovers.length) {
-      const m = extraMovers.shift()!;
-      pushCoin(m.coin, m.label);
-    }
+    for (const n of covers.slice(ci)) pushNews(n);
     return list;
   }, [storyNews, odds, coins, onSelectCoin, isPhone, coinTickers, sparkVersion, phoneSeed]);
 

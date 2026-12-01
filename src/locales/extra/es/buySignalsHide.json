@@ -1,0 +1,11 @@
+{
+  "buySignals": {
+    "hide": "No seguir {{coin}}",
+    "unhide": "Volver a mostrar {{coin}}",
+    "hiddenCount_one": "{{count}} oculta",
+    "hiddenCount_other": "{{count}} ocultas",
+    "hiddenShow": "Mostrar",
+    "hiddenHideList": "Ocultar lista",
+    "allShownOrHidden": "Todas las señales activas ahora mismo están en tu lista de seguimiento de arriba o ocultas."
+  }
+}

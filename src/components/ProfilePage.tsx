@@ -17,7 +17,7 @@ import { Avatar } from "./Avatar";
 import { PasskeysPanel } from "./PasskeysPanel";
 import { playAlertSoundFile } from "../utils/alertSound";
 import { redirectToBillingPortal } from "../services/stripeService";
-import { isIAPAvailable, openManageSubscriptions } from "../services/revenuecat";
+import { isIAPAvailable, openManageSubscriptions, IAP_STORE, knownIAPStore, storeKey } from "../services/revenuecat";
 import { isPushAvailable, completePushPriming } from "../services/pushNotifications";
 import { FirebaseMessaging } from "@capacitor-firebase/messaging";
 import { useAIQuota } from "../hooks/useAIQuota";
@@ -137,16 +137,18 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, onOpe
   // Stripe (web) and Apple IAP (iOS) are separate billing systems with no
   // visibility into each other — billing actions only work from the
   // platform that actually sold the subscription.
-  const actualProvider = subscriptionProvider(authProfile, tier);
+  const actualProvider = subscriptionProvider(authProfile, tier, knownIAPStore());
   // iOS: an App Store subscription (a paid plan, or ProVision not bought on
   // the web) keeps billing after account deletion — the delete screen says
-  // so and links to Apple's subscription settings.
+  // so and links to Apple's subscription settings. Android: same for a
+  // Google Play subscription.
   const provisionLive = ["active", "trialing", "past_due"].includes(authProfile?.provision_status ?? "");
   const hasAppleSub = isIAPAvailable() && (
-    actualProvider === "apple" || (provisionLive && !authProfile?.provision_stripe_sub_id)
+    actualProvider === IAP_STORE || (provisionLive && !authProfile?.provision_stripe_sub_id)
   );
   const providerMismatch = isPaid && actualProvider !== null && (
-    (actualProvider === "apple"  && !isIAPAvailable()) ||
+    (actualProvider === "apple"  && IAP_STORE !== "apple") ||
+    (actualProvider === "google" && IAP_STORE !== "google") ||
     (actualProvider === "stripe" && isIAPAvailable())
   );
 
@@ -704,7 +706,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, onOpe
                 {portalError && <p className="pp-msg pp-msg--error">{portalError}</p>}
                 {isPaid && providerMismatch && (
                   <p className="pp-msg pp-msg--warning">
-                    {actualProvider === "apple" ? t("upgradeModal.deviceMismatch.appleBody") : t("upgradeModal.deviceMismatch.webBody")}
+                    {actualProvider === "google" ? t("upgradeModal.deviceMismatch.googleBody") : actualProvider === "apple" ? t("upgradeModal.deviceMismatch.appleBody") : t("upgradeModal.deviceMismatch.webBody")}
                   </p>
                 )}
                 <div className="pp-actions">
@@ -714,7 +716,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, onOpe
                         {portalLoading
                           ? t("profile.subscription.loadingPortal")
                           : isIAPAvailable()
-                          ? t("profile.subscription.manageAppleSubscription")
+                          ? t(storeKey("profile.subscription.manageAppleSubscription"))
                           : t("profile.subscription.manageBilling")}
                       </button>
                     )
@@ -731,7 +733,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, onOpe
                           {portalLoading
                             ? t("profile.subscription.loadingPortal")
                             : isIAPAvailable()
-                            ? t("profile.subscription.manageAppleSubscription")
+                            ? t(storeKey("profile.subscription.manageAppleSubscription"))
                             : t("profile.subscription.manageBilling")}
                         </button>
                       )}
@@ -1106,7 +1108,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, onOpe
                           deleting the account doesn't stop Apple billing. */}
                       {hasAppleSub && (
                         <div className="pp-delete-apple">
-                          <p>{t("profile2.deleteAppleNotice")}</p>
+                          <p>{t(storeKey("profile2.deleteAppleNotice"))}</p>
                           <button type="button" className="pp-btn pp-btn--ghost" onClick={() => openManageSubscriptions()}>
                             {t("profile2.deleteAppleManage")}
                           </button>

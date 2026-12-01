@@ -1,0 +1,11 @@
+{
+  "buySignals": {
+    "hide": "{{coin}} takip etme",
+    "unhide": "{{coin}} yeniden göster",
+    "hiddenCount_one": "{{count}} gizli",
+    "hiddenCount_other": "{{count}} gizli",
+    "hiddenShow": "Göster",
+    "hiddenHideList": "Listeyi gizle",
+    "allShownOrHidden": "Şu anki tüm aktif sinyaller yukarıdaki izleme listende ya da gizli."
+  }
+}

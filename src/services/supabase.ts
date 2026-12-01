@@ -76,11 +76,15 @@ export function hasAccess(userTier: Tier, required: Tier): boolean {
 // to upgrade/downgrade/cancel from the platform that *didn't* sell them
 // the subscription (web vs iOS use entirely separate billing systems with
 // no visibility into each other).
-export type SubscriptionProvider = "stripe" | "apple";
+export type SubscriptionProvider = "stripe" | "apple" | "google";
 
-export function subscriptionProvider(profile: Profile | null, tier: Tier): SubscriptionProvider | null {
+// iapStore: which store sold the in-app plan, when the device knows it
+// (revenuecat.ts knownIAPStore — only the Android app reports it). Without
+// it, in-app plans count as Apple, exactly as before.
+export function subscriptionProvider(profile: Profile | null, tier: Tier, iapStore?: "apple" | "google" | null): SubscriptionProvider | null {
   if (tier === "free") return null;
-  return profile?.stripe_customer_id ? "stripe" : "apple";
+  if (profile?.stripe_customer_id) return "stripe";
+  return iapStore === "google" ? "google" : "apple";
 }
 
 export async function fetchProfile(userId: string): Promise<Profile | null> {

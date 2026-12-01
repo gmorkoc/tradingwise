@@ -111,6 +111,9 @@ function hapticTap() {
 // Native app: flag <html> so CSS can turn off web-style text selection/copy.
 if (Capacitor.isNativePlatform() && typeof document !== "undefined") {
   document.documentElement.classList.add("is-native-app");
+  // Android app only: lets Android fixes target html.is-android-app without
+  // touching iOS (which never gets this class).
+  if (Capacitor.getPlatform() === "android") document.documentElement.classList.add("is-android-app");
 }
 
 // Mobile header pill only — drops the decimal portion for prices >= $1000
@@ -4436,6 +4439,11 @@ function AppDashboard({
                         else window.setTimeout(() => document.querySelector(".ptc-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 450);
                       }}
                       onSelectCoin={(symbol) => { openChartCoin(symbol, { recent: true, navigate: true }); }}
+                      // Coins table "Analyze" → that coin on Candle Insights
+                      // (Elite; others get its promo, like the menu).
+                      onAnalyzeCoin={(symbol) => {
+                        if (openChartCoin(symbol, { recent: true }) && openSection("candleai")) window.scrollTo({ top: 0 });
+                      }}
                     />
                     {/* Site footer — desktop website only (not phones, not
                         the iOS app, whose bundle lacks those pages). Also
@@ -4671,7 +4679,15 @@ function AppDashboard({
                         )}
                         {activeSection === "chart" && !isDesktopWidth && (
                           <>
-                            <CoinInfoPanel phone coin={coin} ticker={coinTickers.get(coin)} />
+                            <CoinInfoPanel
+                              phone
+                              coin={coin}
+                              ticker={coinTickers.get(coin)}
+                              // iOS / Android app only: "Analyze in Candle
+                              // Insights" up top, Compare at the bottom.
+                              // Mobile web keeps Compare up top.
+                              onAnalyze={Capacitor.isNativePlatform() ? () => { openSection("candleai"); window.scrollTo({ top: 0 }); } : undefined}
+                            />
                             {/* Bitcoin only: Puell Multiple, Pi Cycle Top, Rainbow. */}
                             <MarketCycles coin={coin} theme={theme} />
                             {/* "Bitcoin News" (CMC app layout). */}
@@ -4696,6 +4712,7 @@ function AppDashboard({
                                   ticker={coinTickers.get(coin)}
                                   noHeader
                                   onTrade={() => setTradeColTab("paper")}
+                                  onAnalyze={() => { openSection("candleai"); window.scrollTo({ top: 0 }); }}
                                   peersShown={peersOpen}
                                   onCompare={() => {
                                     setPeersOpen((o) => {
@@ -4803,8 +4820,9 @@ function AppDashboard({
                           onPickCoin={(el) => openCoinPicker(el)}
                           // "Paper trade" button → open the Paper Trading tab on the right.
                           onTrade={() => setTradeColTab("paper")}
-                          // Desktop: the panel's button is "Compare {coin}" —
-                          // shows/hides Peers for comparison and scrolls to it.
+                          // Desktop: the panel's button opens this coin on
+                          // Candle Insights (Elite — others get its promo).
+                          onAnalyze={() => { openSection("candleai"); window.scrollTo({ top: 0 }); }}
                           peersShown={peersOpen}
                           onCompare={() => {
                             setPeersOpen((o) => {
@@ -4816,7 +4834,12 @@ function AppDashboard({
                       </div>
                       )}
                       {chartColumnEl}
-                      {chartTradeColEl}
+                      {/* Desktop: Buy & Sell Signals takes this column's
+                          place while it's open (hidden, not unmounted, so
+                          the ticket keeps its state); back when it closes. */}
+                      <div style={{ display: signalsOpen && isWideDesktop ? "none" : "contents" }}>
+                        {chartTradeColEl}
+                      </div>
                     </div>
                   )
                 ) : (
@@ -5042,7 +5065,8 @@ function AppDashboard({
                 its "2col"/"2row"/"3col" layouts — showing the flyout too
                 on that page would duplicate it side by side. */}
             {paperTradingFlyoutOpen && activeSection !== "chart" && (
-              <div className="activated-panel">
+              // Hidden (kept mounted) while Buy & Sell Signals has the column.
+              <div className="activated-panel" style={signalsOpen ? { display: "none" } : undefined}>
                 <div className="activated-panel-head">
                   <button
                     type="button"

@@ -11,7 +11,7 @@ import { onProVisionPaywall, useProVisionGate } from "../hooks/useProVisionGate"
 import { useAuth } from "../contexts/AuthContext";
 import { startProVisionTrial } from "../services/supabase";
 import { PROVISION_PRICE_ID, redirectToCheckout } from "../services/stripeService";
-import { checkProVisionTrialEligible, knownProVisionTrialEligible, getProVisionIAPPackage, isIAPAvailable, purchaseProVisionIAP, restoreProVisionIAP, syncIAPEntitlement } from "../services/revenuecat";
+import { checkProVisionTrialEligible, knownProVisionTrialEligible, getProVisionIAPPackage, isIAPAvailable, purchaseProVisionIAP, restoreProVisionIAP, storeKey, syncIAPEntitlement } from "../services/revenuecat";
 import { useStorePrices } from "../hooks/useStorePrices";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -140,7 +140,7 @@ export function ProVisionPaywall({
         ) : undefined}
         error={error}
         busy={busy}
-        legalTail={iap ? t(showsTrial ? "planSheet.legalTrialApple" : "planSheet.legalApple", { days: PV_TRIAL_DAYS, price: PV_PLAN_PRICE }) : t("planSheet.legalWeb")}
+        legalTail={iap ? t(showsTrial ? "planSheet.legalTrialApple" : storeKey("planSheet.legalApple"), { days: PV_TRIAL_DAYS, price: PV_PLAN_PRICE }) : t("planSheet.legalWeb")}
         onRestore={iap ? onRestore : undefined}
       />
     );
@@ -228,14 +228,14 @@ export function ProVisionPaywall({
 
         <p className="upgrade-footer">
           {appleNoTrial
-                  ? t("pvPaywall.trustApple", { price: PV_PLAN_PRICE })
+                  ? t(storeKey("pvPaywall.trustApple"), { price: PV_PLAN_PRICE })
                   : reason === "trial-available" && iap
-                  ? t("pvPaywall.trustTrialApple", { days: PV_TRIAL_DAYS, price: PV_PLAN_PRICE })
+                  ? t(storeKey("pvPaywall.trustTrialApple"), { days: PV_TRIAL_DAYS, price: PV_PLAN_PRICE })
                   : reason === "signin" || reason === "trial-available"
                   ? t("pvPaywall.trustTrial", { days: PV_TRIAL_DAYS, price: PV_PLAN_PRICE })
                   : iap
                     // App Store: Apple handles billing and refunds.
-                    ? t("pvPaywall.trustApple", { price: PV_PLAN_PRICE })
+                    ? t(storeKey("pvPaywall.trustApple"), { price: PV_PLAN_PRICE })
                     : t("pvPaywall.trustWeb")}
           {" · "}{t("pvPaywall.notAdvice")}{" "}
           <a href={`https://coinhintz.io/terms${legalSuffix}.html`} target="_blank" rel="noopener noreferrer" className="upgrade-manage-link">{t("upgradeModal.footer.termsLink")}</a>
@@ -313,7 +313,7 @@ export function ProVisionPaywallHost({ onOpenAuth, onOpenUpgrade }: { onOpenAuth
     try {
       if (isIAPAvailable()) {
         const found = await getProVisionIAPPackage();
-        if (!found) throw new Error(t("pvPaywall.errNotInStore"));
+        if (!found) throw new Error(t(storeKey("pvPaywall.errNotInStore")));
         const res = await purchaseProVisionIAP(found.pkg);
         if (res.cancelled) return;
         if (!res.success) throw new Error(res.error ?? t("pvPaywall.errPurchase"));

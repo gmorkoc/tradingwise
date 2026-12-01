@@ -22,7 +22,8 @@
 .mkst-track::-webkit-scrollbar { display: none; }
 .mkst-panel {
   /* 340px content → photos ~340×234, same as Coinbase's. */
-  flex: 0 0 436px;
+  /* Widened ~12% (was 436px). */
+  flex: 0 0 490px;
   box-sizing: border-box;
   padding: 32px 48px 28px;
   transition: background 0.18s ease;
@@ -34,14 +35,17 @@
   align-items: center;
 }
 .mkst-panel:last-child { border-right: none; }
+/* Full-bleed photo cards butt straight against each other — the 1px
+   divider showed as a white line between two photos. */
+.mkst-panel:has(> .mkst-news) { border-right: none; }
 /* Performance (iOS especially): the loop renders 3 copies of every card —
    the browser skips layout, paint and animations for the off-screen ones. */
 /* Placeholder HEIGHT only — a placeholder width (the old "auto 400px" set
    both) made skipped cards 400px wide, wider than a 390px iPhone, so iOS
    briefly zoomed out on load and showed the off-screen side menu. */
 .mkst-panel { content-visibility: auto; contain-intrinsic-width: none; contain-intrinsic-height: auto 400px; }
-.mkst-panel--wide { flex-basis: 824px; }
-.mkst-panel--odds { flex-basis: 490px; }
+.mkst-panel--wide { flex-basis: 920px; }
+.mkst-panel--odds { flex-basis: 548px; }
 /* Super light grey behind the item you're pointing at. */
 .mkst-panel:hover { background: color-mix(in srgb, var(--color-text) 1.2%, transparent); }
 /* Dark backgrounds need a stronger tint to read at all. */
@@ -434,9 +438,9 @@ html:not([data-theme="light"]) .mkst-panel:hover { background: rgba(255, 255, 25
 @keyframes mkst-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 @media (max-width: 1512px) {
-  .mkst-panel { flex-basis: 384px; padding: 26px 38px 22px; }
-  .mkst-panel--wide { flex-basis: 760px; }
-  .mkst-panel--odds { flex-basis: 430px; }
+  .mkst-panel { flex-basis: 430px; padding: 26px 38px 22px; }
+  .mkst-panel--wide { flex-basis: 850px; }
+  .mkst-panel--odds { flex-basis: 482px; }
   .mkst-pair { gap: 38px; }
   .mkst-title,
   .mkst-title:hover { font-size: 24px; }
