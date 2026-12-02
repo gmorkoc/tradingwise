@@ -2239,8 +2239,13 @@ function buildTodaysRead(o: {
     else watch += T("read.watchEither");
   }
   // Mixed reads already name both outcomes; only clear leans get a cancel level.
-  if (cancel != null && (tone === "up" || tone === "down"))
-    watch += " " + T(`read.cancel${tone === "down" ? "Above" : "Below"}${o.chart ? "Chart" : "Ew"}`, { price: $(cancel) });
+  // Above/below comes from where the cancel level sits vs the price — not
+  // the overall tone: a bullish pattern inside a bearish read is cancelled
+  // by a move BELOW its level ("A move above $57,873…" at $59,480 was wrong).
+  if (cancel != null && (tone === "up" || tone === "down")) {
+    const side = o.price != null ? (cancel > o.price ? "Above" : "Below") : (tone === "down" ? "Above" : "Below");
+    watch += " " + T(`read.cancel${side}${o.chart ? "Chart" : "Ew"}`, { price: $(cancel) });
+  }
 
   // Momentum context.
   let momentum: string | null = null;

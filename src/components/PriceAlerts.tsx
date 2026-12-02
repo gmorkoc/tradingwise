@@ -78,8 +78,7 @@ export function PriceAlerts({ coin, currentPrice }: Props) {
   // direction/reference price is accurate the moment it's selected), and
   // every coin any pending alert is watching — not just one. The
   // currently-charted coin doesn't need its own poll here — the
-  // currentPrice-sync effect below already keeps prices[coin] fresh from
-  // the prop, and it's only ever read as a fallback when it equals selectedCoin.
+  // prop (currentPrice) is only a display fallback for that same coin.
   const trackedCoins = useMemo(() => {
     const set = new Set<string>([selectedCoin]);
     for (const a of alerts) if (!a.triggered) set.add(a.coin);
@@ -105,9 +104,12 @@ export function PriceAlerts({ coin, currentPrice }: Props) {
     return () => { cancelled = true; clearInterval(id); };
   }, [trackedCoinsKey]);
 
-  useEffect(() => {
-    if (currentPrice) setPrices((prev) => ({ ...prev, [coin]: currentPrice }));
-  }, [coin, currentPrice]);
+  // The charted coin's price (prop) is NOT merged into `prices` any more:
+  // on a coin switch `coin` changes before `currentPrice` does, so the old
+  // coin's price was briefly stored under the new coin — e.g. ZEC's $877
+  // as "BTC", which fired a "BTC dropped to $57,873" alert. Triggers now use
+  // only each alert coin's own live poll; currentPrice is display-only
+  // (the `?? currentPrice` fallbacks below).
 
   useEffect(() => { saveAlerts(alerts); }, [alerts]);
 
@@ -128,6 +130,8 @@ export function PriceAlerts({ coin, currentPrice }: Props) {
         const price = prices[alert.coin];
         const prev = prevPrices[alert.coin];
         if (price == null || prev == null) return alert;
+        // A >20% jump between two 3-second polls is bad data, not a move.
+        if (prev > 0 && Math.abs(price - prev) / prev > 0.2) return alert;
         const hit =
           alert.direction === "above"
             ? prev < alert.targetPrice && price >= alert.targetPrice
@@ -161,7 +165,10 @@ export function PriceAlerts({ coin, currentPrice }: Props) {
   const addAlert = () => {
     const price = parseFloat(input.replace(/,/g, ""));
     if (!price || isNaN(price) || price <= 0) return;
-    const refPrice = prices[selectedCoin] ?? currentPrice;
+    // The charted coin's price only stands in for the coin it belongs to —
+    // never for another coin (that picked the wrong above/below).
+    const refPrice = prices[selectedCoin] ?? (selectedCoin === coin ? currentPrice : undefined);
+    if (refPrice == null || !(refPrice > 0)) return;
     const direction: "above" | "below" = price > refPrice ? "above" : "below";
     const alert = makePriceAlert(selectedCoin, price, direction);
     setAlerts((prev) => [...prev, alert].sort((a, b) => b.targetPrice - a.targetPrice));
