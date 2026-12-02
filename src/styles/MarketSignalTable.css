@@ -168,11 +168,44 @@ html:not([data-theme="light"]) .mst { --mst-blue: #60a5fa; }
 .mst-trade--on,
 .mst-trade--on:hover { background: color-mix(in srgb, var(--mst-blue) 10%, transparent); }
 .mst-trade:active { transform: scale(0.96); }
-/* "Analyze" (→ Candle Insights): Trade's pill shape in the app's coral,
-   no border — a soft coral fill instead. */
+/* Trade + Analyze as a matched pair: same soft, borderless pill — Trade in
+   the app's blue, Analyze (→ Candle Insights, AI) in violet with a ✦. */
+.mst-trade,
+.mst-trade:hover { border-color: transparent; background: color-mix(in srgb, var(--mst-blue) 10%, transparent); }
+.mst-trade:hover,
+.mst-trade--on:hover { background: color-mix(in srgb, var(--mst-blue) 17%, transparent); }
 .mst-analyze,
-.mst-analyze:hover { color: #f7735a; border-color: transparent; background: color-mix(in srgb, #f7735a 10%, transparent); }
-.mst-analyze:hover { background: color-mix(in srgb, #f7735a 16%, transparent); }
+.mst-analyze:hover { --mst-violet: #7c3aed; color: var(--mst-violet); border-color: transparent; background: color-mix(in srgb, var(--mst-violet) 10%, transparent); }
+.mst-analyze:hover { background: color-mix(in srgb, var(--mst-violet) 17%, transparent); }
+html:not([data-theme="light"]) .mst-analyze { --mst-violet: #a78bfa; }
+.mst-analyze::before { content: "✦"; display: inline-block; margin-right: 4px; font-size: 9px; }
+/* Tapped: the ✦ spins, a light sweep runs across the pill and it pulses
+   gently — then the Candle Insights analysis opens. */
+.mst-analyze,
+.mst-analyze:hover { position: relative; overflow: hidden; }
+.mst-analyze--busy { pointer-events: none; animation: mst-analyze-pulse 0.75s ease-in-out infinite; }
+.mst-analyze--busy::before { animation: mst-analyze-spin 0.75s linear infinite; }
+.mst-analyze--busy::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--mst-violet) 35%, transparent) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: mst-analyze-sweep 0.75s ease-in-out infinite;
+}
+/* Same width before and during the steps, so the pill never jumps. */
+.mst-analyze,
+.mst-analyze:hover { min-width: 86px; text-align: center; }
+/* Each status word fades/slides in as it replaces the last. */
+.mst-analyze-step { display: inline-block; animation: mst-analyze-step-in 0.22s ease both; }
+@keyframes mst-analyze-step-in { from { opacity: 0; transform: translateY(3px); } }
+@keyframes mst-analyze-spin { to { transform: rotate(360deg); } }
+@keyframes mst-analyze-sweep { to { transform: translateX(100%); } }
+@keyframes mst-analyze-pulse { 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) {
+  .mst-analyze--busy, .mst-analyze--busy::before, .mst-analyze--busy::after { animation: none; }
+  .mst-analyze--busy { opacity: 0.7; }
+}
 
 /* Numbers */
 .mst-c-px { display: flex; justify-content: flex-end; }

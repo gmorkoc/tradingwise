@@ -53,7 +53,11 @@ interface Props {
   ticker?: Ticker24h;
   /** Opens App's coin picker (same one the Trade chart uses). */
   onOpenCoinPicker?: (anchor: HTMLElement) => void;
+  /** Receives the chart legend's O/H/L/C + change whenever it changes. */
+  onLegend?: (legend: CwLegend | null) => void;
 }
+
+export interface CwLegend { open: number; high: number; low: number; close: number; abs: number | null; pct: number | null }
 
 // "FORECAST · BULLISH · WEAK" chart badge — off; it overlapped the coin name.
 const SHOW_FORECAST_BADGE: boolean = false;
@@ -2568,7 +2572,7 @@ function AiCooldown({ until, coin, variant }: { until: number; coin: string; var
     : <span className="cw-ai-start-note cw-ai-start-note--warn" role="status">{t("candleInsights.ai.cooldown", { coin, time: fmtMmSs(left) })}</span>;
 }
 
-export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpenUpgrade, onReady, visible = true, ticker, onOpenCoinPicker }) => {
+export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpenUpgrade, onReady, visible = true, ticker, onOpenCoinPicker, onLegend }) => {
   const { tier, user, profile } = useAuth();
   // Named tA (not t): this component uses `t` for local timers/counters.
   const { t: tA } = useTranslation();
@@ -4373,6 +4377,16 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
   const heroPrice  = ticker?.price ?? lastPrice;
   const pctChange  = lastPrice && secondLast ? ((lastPrice - secondLast) / secondLast) * 100 : null;
   const absChange  = lastPrice && secondLast ? lastPrice - secondLast : null;
+
+  // Report the chart's O/H/L/C line (same numbers as its legend) to a host
+  // that wants it — the Markets "Analyze" sheet shows it under its title.
+  const legendLast = candles.length ? candles[candles.length - 1] : null;
+  useEffect(() => {
+    if (!onLegend) return;
+    onLegend(legendLast && heroPrice != null
+      ? { open: legendLast.open, high: legendLast.high, low: legendLast.low, close: heroPrice, abs: absChange, pct: pctChange }
+      : null);
+  }, [onLegend, legendLast?.open, legendLast?.high, legendLast?.low, heroPrice, absChange, pctChange]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const feedCandles = candles.slice(-15);
   const prevFeedLen = useRef(0);

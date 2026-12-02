@@ -228,3 +228,60 @@ html:not([data-theme="light"]) .bs-backdrop { background: rgba(0, 0, 0, 0.7); }
     box-shadow: 0 30px 90px rgba(0, 0, 0, 0.75);
   }
 }
+
+/* Markets → "Analyze" (phones / apps): the full Candle Insights page
+   inside the sheet. (Desktop goes to the page instead.) */
+.cw-sheet .bs-scroll { flex: 1; min-height: 0; }
+/* The page's chart/markers set their own z-index — confine them to the
+   body's own layer so nothing paints over the sticky header on scroll. */
+.cw-sheet .bs-body { position: relative; z-index: 0; isolation: isolate; }
+.cw-sheet .bs-header { z-index: 10; }
+/* Title + (on scroll) the chart's O/H/L/C line under it (ScrollPriceTitle).
+   One line, sized to fit a phone; the absolute change drops on the
+   narrowest screens. */
+.spt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.spt-title { display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.spt-ohlc {
+  display: flex; align-items: center; gap: 0 3px; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: 11px; font-weight: 500; letter-spacing: -0.1px;
+  color: var(--color-text-secondary, var(--color-text-muted));
+  font-variant-numeric: tabular-nums;
+  animation: spt-in 0.2s ease both;
+}
+.spt-ohlc b { font-weight: 700; color: var(--color-text); margin-right: 3px; }
+.spt-ohlc .spt-up b, .spt-ohlc .spt-dn b { color: inherit; }
+.spt-dot { flex-shrink: 0; width: 6px; height: 6px; border-radius: 50%; margin-right: 3px; background: currentColor; }
+.spt-up { color: var(--color-success, #16a34a); }
+.spt-dn { color: var(--color-danger, #e11d48); }
+@media (max-width: 400px) { .spt-ohlc .spt-abs { display: none; } }
+@keyframes spt-in { from { opacity: 0; transform: translateY(-3px); } }
+/* Phones: opens at 90% of the screen (drag up → full, down → close), and
+   — unlike other sheets — keeps a ✕: the iOS system close (30pt
+   tertiary-fill circle in a 44pt tap area, bold secondary-label ✕). */
+@media (max-width: 900px) {
+  .bs-sheet.cw-sheet:not(.bs-sheet--full) { height: 90vh; height: 90dvh; max-height: 90dvh; }
+  html .bs-sheet.cw-sheet .bs-header-row { padding-right: 44px; }
+  html .bs-sheet.cw-sheet .bs-close {
+    display: grid;
+    right: -6px;
+    width: 44px;
+    height: 44px;
+    color: rgba(235, 235, 245, 0.6);
+  }
+  html .bs-sheet.cw-sheet .bs-close::before {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border-radius: 50%;
+    background: rgba(118, 118, 128, 0.24);
+  }
+  html .bs-sheet.cw-sheet .bs-close svg { position: relative; width: 12px; height: 12px; }
+  html .bs-sheet.cw-sheet .bs-close svg line { stroke-width: 3.4; }
+  html[data-theme="light"] .bs-sheet.cw-sheet .bs-close { color: rgba(60, 60, 67, 0.6); }
+  html[data-theme="light"] .bs-sheet.cw-sheet .bs-close::before { background: rgba(118, 118, 128, 0.12); }
+}
+.cw-sheet-body { padding: 0 0 16px; }
+/* Phones: the page has no side padding of its own there (it uses the
+   app's 16px gutter), so the sheet supplies it. */
+@media (max-width: 600px) { .cw-sheet-body { padding: 0 16px 16px; } }

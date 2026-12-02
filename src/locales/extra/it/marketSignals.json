@@ -53,6 +53,7 @@
     "analyze": "Analizza",
     "analyzeHead": "Analisi IA",
     "analyzeCoin": "Analizza {{sym}} in Candle Insights",
+    "analyzeSteps": { "reading": "Lettura…", "analyzing": "Analisi…" },
     "emptyWatchlist": "Nessuna moneta nella tua lista di osservazione — tocca ☆ su una moneta per aggiungerla.",
     "noMatch": "Nessuna moneta corrisponde a questi filtri.",
     "resetFilters": "Ripristina filtri",

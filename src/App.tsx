@@ -64,6 +64,8 @@ import { AuthModal } from "./components/AuthModal";
 import { BlurGate } from "./components/MembershipGate";
 import { PaywallPromo } from "./components/PaywallPromo";
 import { BottomSheet } from "./components/BottomSheet";
+import { ScrollPriceTitle } from "./components/ScrollPriceTitle";
+import type { CwLegend } from "./components/CandleWatcher";
 import { SignupPromoCard } from "./components/SignupPromoCard";
 import { UpgradeModal } from "./components/UpgradeModal";
 import { EliteUpsellModal } from "./components/EliteUpsellModal";
@@ -648,6 +650,12 @@ function AppDashboard({
   // of unconditionally, as before) means its ~4000-line chunk isn't
   // fetched on every app load for users who never open this section.
   const [candleAIVisited, setCandleAIVisited] = useState(() => activeSection === "candleai");
+  // Markets coins table → "Analyze": the coin whose Candle Insights runs in
+  // a sheet over the page (Elite), or null when closed.
+  const [analyzeSheetCoin, setAnalyzeSheetCoin] = useState<string | null>(null);
+  // That sheet's chart legend (O/H/L/C), shown under its title on scroll.
+  const [analyzeLegend, setAnalyzeLegend] = useState<CwLegend | null>(null);
+  useEffect(() => { setAnalyzeLegend(null); }, [analyzeSheetCoin]);
   useEffect(() => {
     if (activeSection === "candleai") setCandleAIVisited(true);
   }, [activeSection]);
@@ -4431,18 +4439,20 @@ function AppDashboard({
 
                     <GlobalMarkets
                       onOpenAuth={onOpenAuth}
-                      onTradeCoin={(symbol) => {
-                        openChartCoin(symbol, { recent: true, navigate: true });
-                        // Phones: switch to Paper trading mode. Desktop: the
-                        // Paper Trading card is beside the chart — bring it into view.
-                        if (!isWideDesktop) switchMode("orderbook");
-                        else window.setTimeout(() => document.querySelector(".ptc-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 450);
-                      }}
                       onSelectCoin={(symbol) => { openChartCoin(symbol, { recent: true, navigate: true }); }}
                       // Coins table "Analyze" → that coin on Candle Insights
                       // (Elite; others get its promo, like the menu).
                       onAnalyzeCoin={(symbol) => {
-                        if (openChartCoin(symbol, { recent: true }) && openSection("candleai")) window.scrollTo({ top: 0 });
+                        // Desktop: go to the Candle Insights page for this coin.
+                        // Phones / apps (Elite): the full Candle Insights opens
+                        // right here in a sheet — no page change, the app's coin
+                        // stays as it is. Non-Elite: the Candle Insights promo.
+                        if (isWideDesktop) {
+                          if (openChartCoin(symbol, { recent: true }) && openSection("candleai")) window.scrollTo({ top: 0 });
+                          return;
+                        }
+                        if (user && hasAccess(tier, "elite")) { setAnalyzeSheetCoin(symbol.toUpperCase()); return; }
+                        openSection("candleai");
                       }}
                     />
                     {/* Site footer — desktop website only (not phones, not
@@ -5402,6 +5412,38 @@ function AppDashboard({
           onDismiss={() => setDailyBriefPanelOpen(false)}
         />
       )}
+      {/* Markets coins table → "Analyze" (Elite, phones / apps): the real
+          Candle Insights for that coin, in a sheet over the page. Desktop
+          goes to the Candle Insights page instead. Mounted only while open. */}
+      <BottomSheet
+        open={!!analyzeSheetCoin}
+        onClose={() => setAnalyzeSheetCoin(null)}
+        // Scrolled: the chart's O/H/L/C line appears under the title.
+        title={analyzeSheetCoin ? (
+          <ScrollPriceTitle
+            title={t("marketSignals.analyzeCoin", { sym: analyzeSheetCoin })}
+            legend={analyzeLegend}
+          />
+        ) : ""}
+        ariaLabel={analyzeSheetCoin ? t("marketSignals.analyzeCoin", { sym: analyzeSheetCoin }) : undefined}
+        className="cw-sheet"
+        bodyClassName="cw-sheet-body"
+      >
+        {analyzeSheetCoin && (
+          <Suspense fallback={<SectionLoading />}>
+            <CandleWatcher
+              key={analyzeSheetCoin}
+              coin={analyzeSheetCoin}
+              theme={theme}
+              visible
+              onOpenAuth={onOpenAuth}
+              onOpenUpgrade={onOpenUpgrade}
+              ticker={coinTickers.get(analyzeSheetCoin as CoinSymbol)}
+              onLegend={setAnalyzeLegend}
+            />
+          </Suspense>
+        )}
+      </BottomSheet>
       {/* Mobile/iOS only by design, not just CSS — FloatingNavBar.css also
           hides it at desktop widths, but gating the mount itself here too
           means none of its click handlers or active-pill state exist on
