@@ -10,6 +10,7 @@ import {
   makePriceAlert, syncPriceAlertToServer, PRICE_ALERTS_EVENT,
 } from "../services/priceAlertStore";
 import { playAlertSoundFile } from "../utils/alertSound";
+import { logClientAlert } from "../services/clientAlertLog";
 import { HoverTip } from "./HoverTip";
 import "../styles/PriceAlerts.css";
 
@@ -38,6 +39,11 @@ export function PriceAlerts({ coin, currentPrice }: Props) {
   const [notificationsEnabled] = useNotificationsEnabled();
   const notificationsEnabledRef = useRef(notificationsEnabled);
   notificationsEnabledRef.current = notificationsEnabled;
+  // For the hidden on-device alert log (logClientAlert).
+  const userIdRef = useRef<string | null>(user?.id ?? null);
+  userIdRef.current = user?.id ?? null;
+  const chartedCoinRef = useRef<string>(coin);
+  chartedCoinRef.current = coin;
   const [open, setOpen]         = useState(false);
   const [alerts, setAlerts]     = useState<PriceAlert[]>(loadAlerts);
   const [input, setInput]       = useState("");
@@ -137,6 +143,17 @@ export function PriceAlerts({ coin, currentPrice }: Props) {
             ? prev < alert.targetPrice && price >= alert.targetPrice
             : prev > alert.targetPrice && price <= alert.targetPrice;
         if (hit) {
+          // Hidden trace of this on-device alert (users never see it).
+          logClientAlert(userIdRef.current, {
+            kind: "price_alert",
+            coin: alert.coin,
+            direction: alert.direction,
+            targetPrice: alert.targetPrice,
+            price,
+            prevPrice: prev,
+            chartedCoin: chartedCoinRef.current,
+            details: { alertId: alert.id, shown: notificationsEnabledRef.current },
+          });
           if (notificationsEnabledRef.current) {
             playAlertSoundFile(alertSoundRef.current);
             // Same banner (style + position) as every other in-app
