@@ -24,7 +24,10 @@ const appSrc = read("src/App.tsx");
 const navBlock = appSrc.slice(appSrc.indexOf("const NAV_ITEMS"));
 const navBody = navBlock.slice(0, navBlock.indexOf("\n];"));
 const pages = [...new Set([...navBody.matchAll(/id:\s*"([a-z-]+)"/g)].map((m) => m[1]))]
-  .filter((id) => id !== "chart" && id !== "markets");
+  .filter((id) => id !== "chart" && id !== "markets")
+  // Signed-out visitors (and Google) get sent to the home page from these,
+  // so listing them only produces "redirect"/"duplicate" reports.
+  .filter((id) => !["candleai", "options", "altanalysis", "correlation", "strategyalerts"].includes(id));
 
 const seen = new Set();
 const urls = [];

@@ -32,9 +32,13 @@ if (coins.length < 10) throw new Error(`prerender-seo: only found ${coins.length
 const appSrc = read("src/App.tsx");
 const navBlock = appSrc.slice(appSrc.indexOf("const NAV_ITEMS"));
 const navBody = navBlock.slice(0, navBlock.indexOf("\n];"));
-const navIds = [...new Set([...navBody.matchAll(/id:\s*"([a-z-]+)"/g)].map((m) => m[1]))].filter((id) => id !== "chart" && id !== "markets");
+const navIds = [...new Set([...navBody.matchAll(/id:\s*"([a-z-]+)"/g)].map((m) => m[1]))].filter((id) => id !== "chart" && id !== "markets")
+  // Sign-in-gated pages (send signed-out visitors home) — not indexable.
+  .filter((id) => !["candleai", "options", "altanalysis", "correlation", "strategyalerts"].includes(id));
 const nav = JSON.parse(read("src/locales/en.json")).nav ?? {};
-const PATH_ALIAS = { candleai: "candleinsights", heatmap: "liquidationheatmap", positions: "long-short-ratio" };
+// Pages whose nav label isn't under en.json "nav".
+nav.news = nav.news || "Crypto News";
+const PATH_ALIAS ={ candleai: "candleinsights", heatmap: "liquidationheatmap", positions: "long-short-ratio" };
 const PAGE_DESC = {
   candleai: "AI candle-by-candle read of any crypto chart: patterns, Wyckoff and Elliott wave context, key levels and what would cancel the setup.",
   news: "Live crypto news and market headlines, with the coins each story moves.",

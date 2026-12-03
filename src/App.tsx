@@ -2768,9 +2768,16 @@ function AppDashboard({
   // search results and browser tabs.
   useEffect(() => {
     const name = COINS.find((c) => c.symbol === coin)?.name ?? coin;
+    // Tool pages: "<page name> | coinhintz" (same as the prerendered HTML,
+    // scripts/prerender-seo.mjs) instead of resetting to the generic title.
+    const navLabel = activeSection !== "markets" && NAV_ITEMS.some((n) => n.id === activeSection)
+      ? t(`nav.${activeSection}`, { defaultValue: "" })
+      : "";
     const title = activeSection === "chart"
       ? t("appShell.meta.chartTitle", { name, coin })
-      : t("appShell.meta.defaultTitle");
+      : navLabel
+        ? `${navLabel} | coinhintz`
+        : t("appShell.meta.defaultTitle");
     const desc = activeSection === "chart"
       ? t("appShell.meta.chartDesc", { name, coin })
       : t("appShell.meta.defaultDesc");

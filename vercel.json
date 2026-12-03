@@ -13,8 +13,7 @@
     { "source": "/coinbase-api/:path*","destination": "https://api.international.coinbase.com/:path*" },
     { "source": "/gecko-api/:path*",  "destination": "https://api.coingecko.com/:path*" },
     { "source": "/fred-api/:path*",   "destination": "https://fred.stlouisfed.org/:path*" },
-    { "source": "/about",             "destination": "/about.html" },
-    { "source": "/((?!.*\\.).*)",      "destination": "/index.html" }
+    { "source": "/((?!.*\\.).*)",      "destination": "/index" }
   ],
   "headers": [
     {

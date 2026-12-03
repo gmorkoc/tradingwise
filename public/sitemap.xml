@@ -258,7 +258,6 @@
   <url><loc>https://www.coinhintz.io/chart/kyber-network-crystal</loc></url>
   <url><loc>https://www.coinhintz.io/chart/bounce</loc></url>
   <url><loc>https://www.coinhintz.io/chart/osmosis</loc></url>
-  <url><loc>https://www.coinhintz.io/candleinsights</loc></url>
   <url><loc>https://www.coinhintz.io/news</loc></url>
   <url><loc>https://www.coinhintz.io/liquidationheatmap</loc></url>
   <url><loc>https://www.coinhintz.io/onchain</loc></url>
@@ -269,9 +268,5 @@
   <url><loc>https://www.coinhintz.io/fundingbot</loc></url>
   <url><loc>https://www.coinhintz.io/riskcalc</loc></url>
   <url><loc>https://www.coinhintz.io/marketheatmap</loc></url>
-  <url><loc>https://www.coinhintz.io/altanalysis</loc></url>
-  <url><loc>https://www.coinhintz.io/options</loc></url>
-  <url><loc>https://www.coinhintz.io/correlation</loc></url>
-  <url><loc>https://www.coinhintz.io/strategyalerts</loc></url>
   <url><loc>https://www.coinhintz.io/about</loc></url>
 </urlset>
