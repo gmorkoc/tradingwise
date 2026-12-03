@@ -8808,27 +8808,25 @@ html.is-native-app [contenteditable="true"] * {
     padding: 0 !important;
     border-radius: 50% !important;
   }
-  html body .main-coin-header :is(.mch-menu-btn.mch-nav-btn, .mch-notif-feed-btn) svg { width: 18px !important; height: 18px !important; }
-  /* Dark: the same glass pattern — smoky translucent fill, lens-lit rim
-     (brighter top/bottom, fainter left/right), light shadow. */
+  html body .main-coin-header :is(.mch-menu-btn.mch-nav-btn, .mch-notif-feed-btn) svg { width: 22px !important; height: 22px !important; }
+  /* Dark: iOS 26 dark glass button (reference screenshot) — a near-solid
+     charcoal circle, a thin soft-white hairline rim that's a touch brighter
+     at the top, a dark lift shadow, pure white icon. 44×44 circle. */
   html:not([data-theme="light"]) body .main-coin-header .mch-left .mch-menu-btn.mch-nav-btn,
   html:not([data-theme="light"]) body .main-coin-header .mch-right .mch-notif-feed-btn {
     background:
-      linear-gradient(rgba(58, 58, 62, 0.72), rgba(58, 58, 62, 0.72)) padding-box,
-      conic-gradient(from 0deg,
-        rgba(255, 255, 255, 0.42) 0deg, rgba(255, 255, 255, 0.1) 70deg, rgba(255, 255, 255, 0.1) 110deg,
-        rgba(255, 255, 255, 0.42) 180deg, rgba(255, 255, 255, 0.1) 250deg, rgba(255, 255, 255, 0.1) 290deg,
-        rgba(255, 255, 255, 0.42) 360deg) border-box !important;
-    -webkit-backdrop-filter: blur(14px) saturate(1.6) !important;
-    backdrop-filter: blur(14px) saturate(1.6) !important;
+      linear-gradient(180deg, rgba(40, 40, 43, 0.94), rgba(28, 28, 30, 0.94)) padding-box,
+      linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.12)) border-box !important;
+    -webkit-backdrop-filter: blur(14px) saturate(1.4) !important;
+    backdrop-filter: blur(14px) saturate(1.4) !important;
     border: 1px solid transparent !important;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25) !important;
-    /* Dark only: 2pt wider (46×44) — the dark glass reads a touch narrow. */
-    width: 46px !important;
-    min-width: 46px !important;
-    flex: 0 0 46px !important;
-    border-radius: 999px !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(0, 0, 0, 0.6) !important;
+    color: #fff !important;
+    border-radius: 50% !important;
   }
+  /* Reference sizes (measured at 3x): 44pt circles 16pt from the edges —
+     same as ours — but bigger glyphs (menu lines ~16pt wide), so 22px icons. */
+  html:not([data-theme="light"]) body .main-coin-header :is(.mch-menu-btn.mch-nav-btn, .mch-notif-feed-btn) svg { width: 22px !important; height: 22px !important; }
   html body .main-coin-header :is(.mch-menu-btn.mch-nav-btn, .mch-notif-feed-btn):active { background: rgba(127, 127, 127, 0.2) !important; }
   html[data-theme="light"] body .main-coin-header :is(.mch-menu-btn.mch-nav-btn, .mch-notif-feed-btn):active {
     background:

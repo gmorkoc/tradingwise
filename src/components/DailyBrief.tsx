@@ -823,6 +823,7 @@ export const DailyBrief: React.FC<Props> = ({ coinTickers, variant = "sheet", on
       title={<>{t("dailyBrief.title")}</>}
       ariaLabel={t("dailyBrief.title")}
       className="db-bsheet"
+      floating
     >
         {/* .db-sheet keeps the brief's content styles; --in-bs switches off
             the old sheet's own position/size (DailyBrief.css). */}

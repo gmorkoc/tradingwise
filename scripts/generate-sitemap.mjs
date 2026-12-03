@@ -26,13 +26,16 @@ const navBody = navBlock.slice(0, navBlock.indexOf("\n];"));
 const pages = [...new Set([...navBody.matchAll(/id:\s*"([a-z-]+)"/g)].map((m) => m[1]))]
   .filter((id) => id !== "chart" && id !== "markets");
 
-const today = new Date().toISOString().slice(0, 10);
 const seen = new Set();
 const urls = [];
 const add = (path, priority, freq) => {
   if (seen.has(path)) return;
   seen.add(path);
-  urls.push(`  <url><loc>${SITE}${path}</loc><lastmod>${today}</lastmod><changefreq>${freq}</changefreq><priority>${priority}</priority></url>`);
+  // <loc> only: a lastmod of "today" on every URL at every build told
+  // Google all 274 pages changed daily (it then distrusts lastmod), and
+  // Google ignores changefreq/priority. priority/freq args kept for order.
+  void priority; void freq;
+  urls.push(`  <url><loc>${SITE}${path}</loc></url>`);
 };
 add("/", "1.0", "hourly");
 coins.forEach((c, i) => add(`/chart/${slug(c.name)}`, i < 20 ? "0.9" : "0.7", "hourly"));
