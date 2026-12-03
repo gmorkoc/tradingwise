@@ -55,7 +55,12 @@ interface Props {
   onOpenCoinPicker?: (anchor: HTMLElement) => void;
   /** Receives the chart legend's O/H/L/C + change whenever it changes. */
   onLegend?: (legend: CwLegend | null) => void;
+  /** Market-wide derivatives stats (App's .mch-stats data) for this coin —
+   *  shown as extra pills: Liq Above / Liq Below / Open Interest / Funding. */
+  marketStats?: CwMarketStats;
 }
+
+export interface CwMarketStats { liqAbove?: number; liqBelow?: number; oiUsd?: number; funding?: number | null }
 
 export interface CwLegend { open: number; high: number; low: number; close: number; abs: number | null; pct: number | null }
 
@@ -179,6 +184,18 @@ function fmtCountdownFull(sec: number): string {
   if (h > 0) return `${h}h ${String(m).padStart(2,"0")}m ${String(s).padStart(2,"0")}s`;
   if (m > 0) return `${m}m ${String(s).padStart(2,"0")}s`;
   return `${s}s`;
+}
+
+// Prices in the analysis cards: whole dollars only from $1,000 up (BTC/ETH);
+// altcoins keep their decimals ($3.236, $0.04512) instead of rounding to "$3".
+function fmtUsd(p: number): string {
+  if (!Number.isFinite(p)) return "—";
+  const a = Math.abs(p);
+  if (a >= 1000) return "$" + p.toLocaleString("en-US", { maximumFractionDigits: 0 });
+  if (a >= 100) return "$" + p.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (a >= 1) return "$" + p.toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+  if (a === 0) return "$0";
+  return "$" + Number(p.toPrecision(4)).toString();
 }
 
 function dailyCloseInsight(o: number, h: number, l: number, c: number, pct: number): string {
@@ -935,6 +952,8 @@ interface EWResult {
   name?: string;
   /** Triangle / diagonal boundary lines, drawn on the chart. */
   trendlines?: [EWPoint[], EWPoint[]];
+  /** Wave name to mark at each projectionPath point (null = no marker) — the projected wave ends. */
+  pathLabels?: (string | null)[];
   /** Translation key + values for `description` (which stays English for the AI prompt). */
   descKey?: string;
   descVars?: Record<string, string | number>;
@@ -1375,6 +1394,10 @@ function detectElliottWaves(candles: CandleDataPoint[]): EWResult {
         // Guideline: when wave 3 was extended (>1.618× wave 1), wave 5
         // tends to equal wave 1; otherwise wave 5 is the one that stretches.
         const w3ext = w3 > w1 * 1.618;
+        // Path aims at the main target — or, once price is already past it,
+        // the next level above price (never drawn back down while "Next: Up").
+        const mainT = w3ext ? t100 : t162;
+        const aimT = nowPrice < mainT ? mainT : ([t162, t262].find(v => v > nowPrice) ?? t262);
         return { pattern:"impulse", direction:"bullish", complete:false, currentWave:"5",
           description:"Wave 4 complete — wave 5 forming", descKey:"wave5Forming",
           pivots:[toEW(p0,"0"),toEW(p1,"1"),toEW(p2,"2"),toEW(p3,"3"),toEW(p4,"4")],
@@ -1386,8 +1409,9 @@ function detectElliottWaves(candles: CandleDataPoint[]): EWResult {
           ],
           projectionPath:[
             { time: now, value: nowPrice },
-            { time: (now+avgDur) as UTCTimestamp, value: w3ext ? t100 : t162 },
+            { time: (now+avgDur) as UTCTimestamp, value: aimT },
           ],
+          pathLabels:[null, "5"],
           // A break back below the wave-4 low means wave 5 never
           // materialized — the impulse count is dead.
           invalidation: p4.price };
@@ -1402,6 +1426,8 @@ function detectElliottWaves(candles: CandleDataPoint[]): EWResult {
         const avgDur = Math.round((p4.time-p0.time)/4);
         const t618=p4.price-w1*0.618, t100=p4.price-w1, t162=p4.price-w1*1.618, t262=p4.price-w1*2.618;
         const w3ext = w3 > w1 * 1.618;   // see the bullish case
+        const mainT = w3ext ? t100 : t162;
+        const aimT = nowPrice > mainT ? mainT : ([t162, t262].find(v => v < nowPrice) ?? t262);
         return { pattern:"impulse", direction:"bearish", complete:false, currentWave:"5",
           description:"Wave 4 complete — wave 5 forming", descKey:"wave5Forming",
           pivots:[toEW(p0,"0"),toEW(p1,"1"),toEW(p2,"2"),toEW(p3,"3"),toEW(p4,"4")],
@@ -1413,8 +1439,9 @@ function detectElliottWaves(candles: CandleDataPoint[]): EWResult {
           ],
           projectionPath:[
             { time: now, value: nowPrice },
-            { time: (now+avgDur) as UTCTimestamp, value: w3ext ? t100 : t162 },
+            { time: (now+avgDur) as UTCTimestamp, value: aimT },
           ],
+          pathLabels:[null, "5"],
           // A break back above the wave-4 high means wave 5 never
           // materialized — the impulse count is dead.
           invalidation: p4.price };
@@ -1456,6 +1483,7 @@ function detectElliottWaves(candles: CandleDataPoint[]): EWResult {
             { time: (now+avgDur) as UTCTimestamp, value: t382 },
             { time: (now+Math.round(avgDur*2)) as UTCTimestamp, value: w5proj },
           ],
+          pathLabels:[null, "4", "5"],
           // Wave 4 can't trade back into wave 1's territory — a break
           // below the wave-1 high breaks the impulsive structure.
           invalidation: p1.price };
@@ -1486,6 +1514,7 @@ function detectElliottWaves(candles: CandleDataPoint[]): EWResult {
             { time: (now+avgDur) as UTCTimestamp, value: t382 },
             { time: (now+Math.round(avgDur*2)) as UTCTimestamp, value: w5proj },
           ],
+          pathLabels:[null, "4", "5"],
           // Wave 4 can't trade back into wave 1's territory — a break
           // above the wave-1 low breaks the impulsive structure.
           invalidation: p1.price };
@@ -2013,8 +2042,8 @@ TECHNICAL SNAPSHOT:
 - EMA 20: ${ema20rel}
 - EMA 50: ${ema50rel}
 - ATR(14): ${ind.atr ? "$" + ind.atr.toFixed(2) : "N/A"}
-- Key Resistance: ${ind.resistance.length ? ind.resistance.map(r => "$" + r.toFixed(0)).join(", ") : "none detected"}
-- Key Support: ${ind.support.length ? ind.support.map(s => "$" + s.toFixed(0)).join(", ") : "none detected"}
+- Key Resistance: ${ind.resistance.length ? ind.resistance.map(r => fmtUsd(r)).join(", ") : "none detected"}
+- Key Support: ${ind.support.length ? ind.support.map(s => fmtUsd(s)).join(", ") : "none detected"}
 - Wyckoff Phase: ${wyckoff?.phase ?? "Unknown"}${wyckoff?.springs.length ? ` | Springs: ${wyckoff.springs.length}` : ""}${wyckoff?.upthrusts.length ? ` | Upthrusts: ${wyckoff.upthrusts.length}` : ""}
 - Elliott Wave: ${ewLabel}
 - SMC Order Blocks: ${ict?.orderBlocks.length ? ict.orderBlocks.map(ob => `${ob.type} OB $${ob.low.toFixed(2)}–$${ob.high.toFixed(2)}`).join(", ") : "none"}
@@ -2546,6 +2575,107 @@ function IndicatorStat({
   );
 }
 
+// ── Indicator pill row (Candle Insights strip; also the Advance Chart) ────────
+
+type PillComp = (p: { label: string; value: string; status: "bull" | "bear" | "neutral" | "warn"; meter?: number }) => React.ReactElement;
+
+function IndicatorPills({ Pill, ind, lastPrice, wyckoff, elliott, marketStats }: {
+  Pill: PillComp;
+  ind: Indicators;
+  lastPrice: number | null;
+  wyckoff: WyckoffResult | null;
+  elliott: EWResult | null;
+  marketStats?: CwMarketStats;
+}) {
+  const { t: tA } = useTranslation();
+  const rsiStatus = () => ind.rsi == null ? "neutral" : ind.rsi >= 70 ? "bear" : ind.rsi <= 30 ? "bull" : ind.rsi >= 55 ? "bull" : "neutral";
+  const macdStatus = () => ind.macdHist == null ? "neutral" : ind.macdHist > 0 ? "bull" : "bear";
+  const bbStatus = () => ind.bbPct == null ? "neutral" : ind.bbPct >= 0.75 ? "warn" : ind.bbPct <= 0.25 ? "bull" : "neutral";
+  const volStatus = () => ind.volRatio == null ? "neutral" : ind.volRatio >= 1.5 ? "warn" : ind.volRatio < 0.7 ? "bear" : "neutral";
+  type St = "bull" | "bear" | "neutral" | "warn";
+  return (
+    <>
+      {/* Liquidation levels first. */}
+      {marketStats && (
+        <>
+          <Pill label={tA("stats.liqAbove")} value={marketStats.liqAbove ? `${fmtUsd(marketStats.liqAbove)} ▼` : "—"} status="bear" />
+          <Pill label={tA("stats.liqBelow")} value={marketStats.liqBelow ? `${fmtUsd(marketStats.liqBelow)} ▲` : "—"} status="bull" />
+        </>
+      )}
+      <Pill label="RSI" value={ind.rsi != null ? ind.rsi.toFixed(1) : "—"} status={rsiStatus() as St} meter={ind.rsi != null ? ind.rsi / 100 : undefined} />
+      <Pill
+        label="Stoch RSI"
+        value={ind.stochK != null ? ind.stochK.toFixed(0) : "—"}
+        status={ind.stochK == null ? "neutral"
+          : ind.stochK >= 80 ? "warn"
+          : ind.stochK <= 20 ? "bull"
+          : ind.stochD != null && ind.stochK > ind.stochD ? "bull"
+          : ind.stochD != null && ind.stochK < ind.stochD ? "bear" : "neutral"}
+        meter={ind.stochK != null ? ind.stochK / 100 : undefined}
+      />
+      <Pill label="MACD" value={ind.macdHist != null ? (ind.macdHist > 0 ? "+" : "") + ind.macdHist.toFixed(3) : "—"} status={macdStatus() as St} />
+      <Pill label="BB%" value={ind.bbPct != null ? (ind.bbPct * 100).toFixed(0) + "%" : "—"} status={bbStatus() as St} meter={ind.bbPct != null ? ind.bbPct : undefined} />
+      <Pill label="VOL" value={ind.volRatio != null ? ind.volRatio.toFixed(2) + "×" : "—"} status={volStatus() as St} meter={ind.volRatio != null ? ind.volRatio / 3 : undefined} />
+      <Pill
+        label="EMA20"
+        value={ind.ema20 != null && lastPrice != null ? lastPrice > ind.ema20 ? tA("candleInsights.pill.above") : tA("candleInsights.pill.below") : "—"}
+        status={ind.ema20 != null && lastPrice != null ? (lastPrice > ind.ema20 ? "bull" : "bear") : "neutral"}
+      />
+      <Pill
+        label="EMA50"
+        value={ind.ema50 != null && lastPrice != null ? lastPrice > ind.ema50 ? tA("candleInsights.pill.above") : tA("candleInsights.pill.below") : "—"}
+        status={ind.ema50 != null && lastPrice != null ? (lastPrice > ind.ema50 ? "bull" : "bear") : "neutral"}
+      />
+      <Pill label="ATR" value={ind.atr != null ? fmtUsd(ind.atr) : "—"} status="neutral" />
+      {wyckoff && (
+        <Pill
+          label="Wyckoff"
+          value={wyPhase(wyckoff.phase)}
+          status={
+            wyckoff.phase === "Accumulation" || wyckoff.phase === "Re-Accumulation" || wyckoff.phase === "Markup" ? "bull" :
+            wyckoff.phase === "Distribution" || wyckoff.phase === "Markdown" ? "bear" : "neutral"
+          }
+        />
+      )}
+      {elliott && elliott.pattern !== "none" && (
+        <Pill
+          label="Elliott"
+          value={`${elliott.pattern === "impulse" ? "W" : tA("candleInsights.pill.corr")} ${elliott.currentWave}`}
+          status={elliott.direction === "bullish" ? "bull" : elliott.direction === "bearish" ? "bear" : "neutral"}
+        />
+      )}
+      {/* Market-wide stats (OI / Funding) after the indicators. */}
+      {marketStats && (
+        <>
+          <Pill label={tA("stats.openInterest")} value={marketStats.oiUsd ? (marketStats.oiUsd >= 1e9 ? `$${(marketStats.oiUsd / 1e9).toFixed(2)}B` : `$${(marketStats.oiUsd / 1e6).toFixed(1)}M`) : "—"} status="neutral" />
+          <Pill
+            label={tA("stats.fundingRate")}
+            value={marketStats.funding != null ? `${marketStats.funding >= 0 ? "+" : ""}${(marketStats.funding * 100).toFixed(4)}%` : "—"}
+            status={marketStats.funding == null ? "neutral" : marketStats.funding > 0.0005 ? "warn" : marketStats.funding < 0 ? "bear" : "neutral"}
+          />
+        </>
+      )}
+    </>
+  );
+}
+
+/** Advance Chart (desktop): the same pill row as Candle Insights, computed
+ *  from that chart's own candles. Loaded lazily from this chunk. */
+export function CwPillStrip({ candles, marketStats }: { candles: CandleDataPoint[]; marketStats?: CwMarketStats }) {
+  const last = candles[candles.length - 1];
+  const key = `${candles.length}:${last?.time}:${last?.close}`;
+  const data = useMemo(() => {
+    if (candles.length < 20) return null;
+    return { ind: buildIndicators(candles), wyckoff: detectWyckoff(candles), elliott: detectElliottWaves(candles) };
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!data) return null;
+  return (
+    <div className="cw-pills cw-pills--adv">
+      <IndicatorPills Pill={IndicatorPill} ind={data.ind} lastPrice={last?.close ?? null} wyckoff={data.wyckoff} elliott={data.elliott} marketStats={marketStats} />
+    </div>
+  );
+}
+
 // ── Main component ────────────────────────────────────────────────────────────
 
 /* ── Live timers (own 1s tick, so the big page doesn't re-render) ───────── */
@@ -2577,7 +2707,7 @@ function AiCooldown({ until, coin, variant }: { until: number; coin: string; var
     : <span className="cw-ai-start-note cw-ai-start-note--warn" role="status">{t("candleInsights.ai.cooldown", { coin, time: fmtMmSs(left) })}</span>;
 }
 
-export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpenUpgrade, onReady, visible = true, ticker, onOpenCoinPicker, onLegend }) => {
+export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpenUpgrade, onReady, visible = true, ticker, onOpenCoinPicker, onLegend, marketStats }) => {
   const { tier, user, profile } = useAuth();
   // Named tA (not t): this component uses `t` for local timers/counters.
   const { t: tA } = useTranslation();
@@ -2741,6 +2871,8 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
   const chartRef = useRef<IChartApi | null>(null);
   const candleSeriesRef  = useRef<ISeriesApi<"Candlestick", any> | null>(null);
   const divMarkersRef    = useRef<ISeriesMarkersPluginApi<any> | null>(null);
+  // Elliott: "4 · $x" / "5 · $x" at the projected wave ends (on the dashed path).
+  const ewTargetMarkersRef = useRef<ISeriesMarkersPluginApi<any> | null>(null);
   const patternMapRef    = useRef<Map<number, { comment: string; type: string }>>(new Map());
   const [patternTooltip, setPatternTooltip] = useState<{ comment: string; type: string; x: number; y: number; title?: string } | null>(null);
   const [wyckoff, setWyckoff] = useState<WyckoffResult | null>(null);
@@ -2983,6 +3115,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
     elliottProjSeriesRef.current = elliottProj;
     candleSeriesRef.current = candleSeries;
     divMarkersRef.current   = createSeriesMarkers(candleSeries, []);
+    ewTargetMarkersRef.current = createSeriesMarkers(elliottProj, []);
     volSeriesRef.current    = volSeries;
     bbUpperRef.current      = bbUpper;
     bbMiddleRef.current     = bbMiddle;
@@ -3316,7 +3449,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
     const retestEvents = detectRetests(aData, ict);
     const retestMarkers: SeriesMarker<UTCTimestamp>[] = retestEvents.map(r => {
       newMap.set(r.time, {
-        comment: T(r.type === "bearish" ? "chart.retestBear" : "chart.retestBull", { price: "$" + r.price.toFixed(0) }),
+        comment: T(r.type === "bearish" ? "chart.retestBear" : "chart.retestBull", { price: fmtUsd(r.price) }),
         type: r.type,
       });
       return {
@@ -3485,6 +3618,27 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
         elliottProjSeriesRef.current.setData([]);
       }
       elliottProjSeriesRef.current.applyOptions({ visible: ewVisible });
+    }
+    // Projected wave ends: a labelled dot with the target price.
+    if (ewTargetMarkersRef.current) {
+      const lbls = ew.pathLabels ?? [];
+      const prev = (i: number) => ew.projectionPath[i - 1]?.value ?? ew.projectionPath[i].value;
+      const tMarkers: SeriesMarker<UTCTimestamp>[] = ewVisible
+        ? ew.projectionPath.flatMap((p, i) => {
+            const l = lbls[i];
+            if (!l) return [];
+            const up = p.value >= prev(i);
+            return [{
+              time: p.time as UTCTimestamp,
+              position: (up ? "aboveBar" : "belowBar") as "aboveBar" | "belowBar",
+              color: l === "5" ? "#7c3aed" : "#f59e0b",
+              shape: "circle" as const,
+              text: `${l} · ${fmtUsd(p.value)}`,
+              size: 2,
+            }];
+          })
+        : [];
+      ewTargetMarkersRef.current.setMarkers(tMarkers);
     }
 
     // Fibonacci target price lines (only when already visible)
@@ -3675,7 +3829,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
       lineWidth: 4,
       lineStyle: LineStyle.Solid,
       axisLabelVisible: true,
-      title: T("chart.aiTarget", { pct: pctLabel, price: "$" + targetPrice.toLocaleString("en-US", { maximumFractionDigits: 0 }) }),
+      title: T("chart.aiTarget", { pct: pctLabel, price: fmtUsd(targetPrice) }),
     });
     forecastTargetRef.current = tl;
 
@@ -4361,18 +4515,6 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
     if (ind?.rsi == null) return "neutral";
     return ind.rsi >= 70 ? "bear" : ind.rsi <= 30 ? "bull" : ind.rsi >= 55 ? "bull" : "neutral";
   };
-  const macdStatus = (): "bull" | "bear" | "neutral" | "warn" => {
-    if (ind?.macdHist == null) return "neutral";
-    return ind.macdHist > 0 ? "bull" : "bear";
-  };
-  const bbStatus = (): "bull" | "bear" | "neutral" | "warn" => {
-    if (ind?.bbPct == null) return "neutral";
-    return ind.bbPct >= 0.75 ? "warn" : ind.bbPct <= 0.25 ? "bull" : "neutral";
-  };
-  const volStatus = (): "bull" | "bear" | "neutral" | "warn" => {
-    if (ind?.volRatio == null) return "neutral";
-    return ind.volRatio >= 1.5 ? "warn" : ind.volRatio < 0.7 ? "bear" : "neutral";
-  };
 
   const lastPrice  = candles.length ? candles[candles.length - 1].close : null;
   const secondLast = candles.length >= 2 ? candles[candles.length - 2].close : null;
@@ -4715,8 +4857,8 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
                   </div>
                 </div>
                 <div className="cw-signal-range-labels">
-                  <span className="cw-signal-card-tag cw-signal-card-tag--up">${sup.toLocaleString("en-US", { maximumFractionDigits: 0 })}</span>
-                  <span className="cw-signal-card-tag cw-signal-card-tag--down">${res.toLocaleString("en-US", { maximumFractionDigits: 0 })}</span>
+                  <span className="cw-signal-card-tag cw-signal-card-tag--up">{fmtUsd(sup)}</span>
+                  <span className="cw-signal-card-tag cw-signal-card-tag--down">{fmtUsd(res)}</span>
                 </div>
               </>
             );
@@ -4737,9 +4879,9 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
               <div className="cw-signal-card-value cw-signal-card-value--mono cw-signal-countdown">{dailyCountdown || "—"}</div>
               {ticker && (
                 <p className="cw-signal-card-note">
-                  H <strong className="cw-signal-card-tag--up">${ticker.high.toLocaleString("en-US", { maximumFractionDigits: 0 })}</strong>
+                  H <strong className="cw-signal-card-tag--up">{fmtUsd(ticker.high)}</strong>
                   {" · "}
-                  L <strong className="cw-signal-card-tag--down">${ticker.low.toLocaleString("en-US", { maximumFractionDigits: 0 })}</strong>
+                  L <strong className="cw-signal-card-tag--down">{fmtUsd(ticker.low)}</strong>
                 </p>
               )}
             </>
@@ -4788,75 +4930,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
     <>
       {ind && (
         <div className={cwDesktop ? "cw-pills" : "chart-bar-stats cw-pills-stats"}>
-          <Pill
-            label="RSI"
-            value={ind.rsi != null ? ind.rsi.toFixed(1) : "—"}
-            status={rsiStatus()}
-            meter={ind.rsi != null ? ind.rsi / 100 : undefined}
-          />
-          <Pill
-            label="Stoch RSI"
-            value={ind.stochK != null ? ind.stochK.toFixed(0) : "—"}
-            status={ind.stochK == null ? "neutral"
-              : ind.stochK >= 80 ? "warn"
-              : ind.stochK <= 20 ? "bull"
-              : ind.stochD != null && ind.stochK > ind.stochD ? "bull"
-              : ind.stochD != null && ind.stochK < ind.stochD ? "bear" : "neutral"}
-            meter={ind.stochK != null ? ind.stochK / 100 : undefined}
-          />
-          <Pill
-            label="MACD"
-            value={ind.macdHist != null ? (ind.macdHist > 0 ? "+" : "") + ind.macdHist.toFixed(3) : "—"}
-            status={macdStatus()}
-          />
-          <Pill
-            label="BB%"
-            value={ind.bbPct != null ? (ind.bbPct * 100).toFixed(0) + "%" : "—"}
-            status={bbStatus()}
-            meter={ind.bbPct != null ? ind.bbPct : undefined}
-          />
-          <Pill
-            label="VOL"
-            value={ind.volRatio != null ? ind.volRatio.toFixed(2) + "×" : "—"}
-            status={volStatus()}
-            meter={ind.volRatio != null ? ind.volRatio / 3 : undefined}
-          />
-          <Pill
-            label="EMA20"
-            value={ind.ema20 != null && lastPrice != null
-              ? lastPrice > ind.ema20 ? tA("candleInsights.pill.above") : tA("candleInsights.pill.below")
-              : "—"}
-            status={ind.ema20 != null && lastPrice != null ? (lastPrice > ind.ema20 ? "bull" : "bear") : "neutral"}
-          />
-          <Pill
-            label="EMA50"
-            value={ind.ema50 != null && lastPrice != null
-              ? lastPrice > ind.ema50 ? tA("candleInsights.pill.above") : tA("candleInsights.pill.below")
-              : "—"}
-            status={ind.ema50 != null && lastPrice != null ? (lastPrice > ind.ema50 ? "bull" : "bear") : "neutral"}
-          />
-          <Pill
-            label="ATR"
-            value={ind.atr != null ? "$" + ind.atr.toFixed(0) : "—"}
-            status="neutral"
-          />
-          {wyckoff && (
-            <Pill
-              label="Wyckoff"
-              value={wyPhase(wyckoff.phase)}
-              status={
-                wyckoff.phase === "Accumulation" || wyckoff.phase === "Re-Accumulation" || wyckoff.phase === "Markup" ? "bull" :
-                wyckoff.phase === "Distribution" || wyckoff.phase === "Markdown" ? "bear" : "neutral"
-              }
-            />
-          )}
-          {elliottResult && elliottResult.pattern !== "none" && (
-            <Pill
-              label="Elliott"
-              value={`${elliottResult.pattern === "impulse" ? "W" : tA("candleInsights.pill.corr")} ${elliottResult.currentWave}`}
-              status={elliottResult.direction === "bullish" ? "bull" : elliottResult.direction === "bearish" ? "bear" : "neutral"}
-            />
-          )}
+          <IndicatorPills Pill={Pill} ind={ind} lastPrice={lastPrice} wyckoff={wyckoff} elliott={elliottResult} marketStats={marketStats} />
         </div>
       )}
     </>
@@ -4936,12 +5010,12 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
             { label: sc("orderBlocks"), value: scanIct?.orderBlocks.length ? sc("detected", { n: scanIct.orderBlocks.length }) : sc("noneFound"), color: scanIct?.orderBlocks.length ? "#f59e0b" : undefined },
             { label: sc("fvgs"), value: scanIct?.fvgs.length ? sc("openGaps", { n: scanIct.fvgs.length }) : sc("noneOpen"), color: scanIct?.fvgs.length ? "#38bdf8" : undefined },
             { label: sc("structure"), value: scanIct?.structure.length ? scanIct.structure.slice(-3).map(s => `${s.kind.toUpperCase()} ${s.dir}`).join(" · ") : "—", color: "#a78bfa" },
-            { label: sc("bsl"), value: bsl.length ? bsl.map(l => `$${l.price.toLocaleString(undefined, { maximumFractionDigits: 0 })} ×${l.count}`).join(" · ") : sc("noneDetected"), color: bsl.length ? "#4ade80" : undefined },
-            { label: sc("ssl"), value: ssl.length ? ssl.map(l => `$${l.price.toLocaleString(undefined, { maximumFractionDigits: 0 })} ×${l.count}`).join(" · ") : sc("noneDetected"), color: ssl.length ? "#ef4444" : undefined },
-            { label: sc("ote"), value: scanIct?.ote ? `$${scanIct.ote.bottom.toFixed(0)} – $${scanIct.ote.top.toFixed(0)} (0.618–0.705)` : sc("notIdentified"), color: scanIct?.ote ? "#818cf8" : undefined },
-            { label: sc("pd"), value: scanIct?.pd ? sc(lastClose > scanIct.pd.mid ? "premium" : "discount", { price: `$${scanIct.pd.mid.toFixed(0)}` }) : "—", color: scanIct?.pd ? (lastClose > scanIct.pd.mid ? "#ef4444" : "#22c55e") : undefined },
-            { label: sc("volProfile"), value: volumeProfile ? `POC $${volumeProfile.poc.toFixed(0)} · VA $${volumeProfile.val.toFixed(0)}–$${volumeProfile.vah.toFixed(0)}` : sc("calculating"), color: "#eab308" },
-            { label: sc("sessionLevels"), value: sessionLevels ? sc("sessionVal", { high: `$${sessionLevels.mondayHigh.toFixed(0)}`, open: `$${sessionLevels.dailyOpen.toFixed(0)}` }) : sc("calculating"), color: "#f43f5e" },
+            { label: sc("bsl"), value: bsl.length ? bsl.map(l => `${fmtUsd(l.price)} ×${l.count}`).join(" · ") : sc("noneDetected"), color: bsl.length ? "#4ade80" : undefined },
+            { label: sc("ssl"), value: ssl.length ? ssl.map(l => `${fmtUsd(l.price)} ×${l.count}`).join(" · ") : sc("noneDetected"), color: ssl.length ? "#ef4444" : undefined },
+            { label: sc("ote"), value: scanIct?.ote ? `${fmtUsd(scanIct.ote.bottom)} – ${fmtUsd(scanIct.ote.top)} (0.618–0.705)` : sc("notIdentified"), color: scanIct?.ote ? "#818cf8" : undefined },
+            { label: sc("pd"), value: scanIct?.pd ? sc(lastClose > scanIct.pd.mid ? "premium" : "discount", { price: fmtUsd(scanIct.pd.mid) }) : "—", color: scanIct?.pd ? (lastClose > scanIct.pd.mid ? "#ef4444" : "#22c55e") : undefined },
+            { label: sc("volProfile"), value: volumeProfile ? `POC ${fmtUsd(volumeProfile.poc)} · VA ${fmtUsd(volumeProfile.val)}–${fmtUsd(volumeProfile.vah)}` : sc("calculating"), color: "#eab308" },
+            { label: sc("sessionLevels"), value: sessionLevels ? sc("sessionVal", { high: fmtUsd(sessionLevels.mondayHigh), open: fmtUsd(sessionLevels.dailyOpen) }) : sc("calculating"), color: "#f43f5e" },
           ];
           const active = ((scanStep % rows.length) + rows.length) % rows.length;
           const current = rows[active];
@@ -5294,7 +5368,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
         {dailyCloseBanner && !dailyCloseBanner.dismissed && (() => {
           const b = dailyCloseBanner;
           const up = b.direction === "bullish";
-          const fmt = (v: number) => `$${v.toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+          const fmt = fmtUsd;
           const rangePct = b.low > 0 ? ((b.high - b.low) / b.low) * 100 : 0;
           return (
             <div className={`cw-daily-banner cw-daily-banner--${b.direction}`}>
@@ -5911,6 +5985,16 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
               straight on that tab. */}
           {panelHidden && (
             <div className="cw-rail" role="toolbar" aria-label={tTb("openPanel")}>
+              {/* Edge knob: show the panel again (mirrors the divider's hide knob). */}
+              <button
+                type="button"
+                className="cw-edge-toggle"
+                onClick={() => setRightPanelCollapsed(false)}
+                title={tTb("openPanel")}
+                aria-label={tTb("openPanel")}
+              >
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+              </button>
               {cwPanelTabs.map((tb) => (
                 <button
                   key={tb.key}
@@ -5945,6 +6029,19 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
 
           {/* Right: AI analysis */}
           <div className="cw-right">
+          {/* Corner knob: hide the panel (→ icon rail, whose corner knob shows it again).
+              Outside .cw-right-panel, which clips (overflow: hidden). */}
+          {cwDesktop && (
+            <button
+              type="button"
+              className="cw-edge-toggle"
+              onClick={() => setRightPanelCollapsed(true)}
+              title={tTb("hidePanel")}
+              aria-label={tTb("hidePanel")}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+            </button>
+          )}
           <div className={`cw-right-panel${aiGroup && !aiRead && !aiLoading ? " cw-right-panel--ai-hero" : ""}`}>
             <div className="cw-right-tabs">
                 <>
@@ -6023,7 +6120,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
               {/* ── Elliott Wave Analysis Narrative ── */}
               {elliottResult && elliottResult.pattern !== "none" && (() => {
                 const ew = elliottResult;
-                const fmt = (p: number) => "$" + p.toLocaleString(undefined, { maximumFractionDigits: 0 });
+                const fmt = fmtUsd;
                 // Plain-language rows + "what's happening" / "what's next".
                 const { rows: waveRows, what: situation, next: outlook } = ewKidStory(ew);
 
@@ -6202,7 +6299,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
 
             {weeklyCycle && volCone && (() => {
               const currentPrice = weeklyCycle.candles[weeklyCycle.candles.length - 1]?.close ?? 0;
-              const fmtP = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 0 })}`;
+              const fmtP = fmtUsd;
               const halving = getHalvingCyclePhase();
               const wc = weeklyCycle;
               const lt14 = wc.tema14[wc.tema14.length - 1];
@@ -6656,7 +6753,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
                       {/* Elliott Wave addendum */}
                       {elliottResult && elliottResult.pattern !== "none" && (() => {
                         const ew = elliottResult;
-                        const fmt = (p: number) => "$" + p.toLocaleString(undefined, { maximumFractionDigits: 0 });
+                        const fmt = fmtUsd;
                         const lastPrice = candles[candles.length - 1]?.close ?? 0;
                         const mainProj = ew.projections.find(p => p.isMain);
                         const allProj  = ew.projections;

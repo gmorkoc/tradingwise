@@ -265,6 +265,9 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
   const [sigF, setSigF] = useState<SigFilter>("any");
   const [chgF, setChgF] = useState<ChgFilter>("any");
   const [hideStables, setHideStables] = useState(false);
+  // Search box: filters the current tab by coin name or ticker.
+  const [query, setQuery] = useState("");
+  const [searchOpen, setSearchOpen] = useState(false);
   // Phones: Filters / Columns open as bottom sheets.
   const [sheet, setSheet] = useState<null | "filters" | "columns">(null);
   const setSheetOpen = (open: boolean) => setSheet(open ? "filters" : null);
@@ -282,7 +285,7 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
     window.addEventListener("markets-tab", on);
     return () => window.removeEventListener("markets-tab", on);
   }, []);
-  useEffect(() => { setShown(PAGE); }, [capIdx, volIdx, sigF, chgF, hideStables, sort.key, sort.dir]);
+  useEffect(() => { setShown(PAGE); }, [capIdx, volIdx, sigF, chgF, hideStables, sort.key, sort.dir, query]);
   useEffect(() => {
     try { localStorage.setItem(COLS_KEY, JSON.stringify(cols)); } catch { /* ignore */ }
   }, [cols]);
@@ -315,7 +318,9 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
         : withChg.filter((c) => c.price_change_percentage_24h! < 0).sort((a, b) => a.price_change_percentage_24h! - b.price_change_percentage_24h!);
     }
     const cap = CAP_RANGES[capIdx], vol = VOL_RANGES[volIdx];
+    const q = query.trim().toLowerCase();
     out = out.filter((c) => {
+      if (q && !c.symbol.toLowerCase().includes(q) && !c.name.toLowerCase().includes(q)) return false;
       if (c.market_cap < cap.min || c.market_cap >= cap.max) return false;
       if (c.total_volume < vol.min || c.total_volume >= vol.max) return false;
       const chg = c.price_change_percentage_24h ?? 0;
@@ -342,7 +347,7 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
       if (vb == null) return -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * mul;
     });
-  }, [coins, tab, watched, trendingIds, capIdx, volIdx, chgF, hideStables, sigF, sigOpen, sort]);
+  }, [coins, tab, watched, trendingIds, capIdx, volIdx, chgF, hideStables, sigF, sigOpen, sort, query]);
 
   const toggleWatch = (id: string) => {
     // Watchlist needs an account.
@@ -561,6 +566,42 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
     </div>
   );
 
+  // Desktop: "Search" (icon + label) until clicked, then it widens into the
+  // input; folds back on blur while empty, or on Escape.
+  const searchOpenD = searchOpen || !!query;
+  const searchEl = (variant: "d" | "m") => (
+    <label
+      className={`mst-search mst-search--${variant}${variant === "d" ? (searchOpenD ? " mst-search--open" : " mst-search--closed") : ""}`}
+      onMouseDown={variant === "d" && !searchOpenD ? (e) => {
+        e.preventDefault();
+        setSearchOpen(true);
+        const input = e.currentTarget.querySelector("input");
+        requestAnimationFrame(() => input?.focus());
+      } : undefined}
+    >
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+      {variant === "d" && <span className="mst-search-label" aria-hidden="true">{t("marketSignals.searchBtn")}</span>}
+      <input
+        type="search"
+        value={query}
+        tabIndex={variant === "d" && !searchOpenD ? -1 : undefined}
+        onBlur={variant === "d" ? () => { if (!query.trim()) setSearchOpen(false); } : undefined}
+        onKeyDown={variant === "d" ? (e) => { if (e.key === "Escape") { setQuery(""); setSearchOpen(false); e.currentTarget.blur(); } } : undefined}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={t("marketSignals.searchPh")}
+        aria-label={t("marketSignals.searchPh")}
+        autoComplete="off"
+        autoCorrect="off"
+        spellCheck={false}
+      />
+      {query && (
+        <button type="button" className="mst-search-clear" aria-label={t("marketSignals.searchClear")} onClick={() => setQuery("")}>
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      )}
+    </label>
+  );
+
   return (
     <section className="mst" aria-label={t("marketSignals.ariaMarkets")} style={{ ["--mst-cols" as string]: gridCols, ["--mst-cols-m" as string]: gridColsM, ["--mst-min" as string]: `${minW}px` }}>
       <div className="mst-head">
@@ -622,10 +663,13 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
                 </div>
               )}
             </Pop>
+            {searchEl("d")}
           </div>
         </div>
       </div>
 
+      {/* Phones: search above the Filters / Columns buttons. */}
+      {searchEl("m")}
       {/* Phones: two full-width buttons under the tabs (CoinMarketCap style). */}
       <div className="mst-mtools">
         <button type="button" className={`mst-mtool${anyFilter || sort.key !== "rank" ? " mst-mtool--on" : ""}`} onClick={() => setSheet("filters")}>
@@ -659,7 +703,7 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
         {loading && Array.from({ length: 8 }, (_, i) => <div key={i} className="mst-skel" style={{ animationDelay: `${i * 60}ms` }} />)}
         {!loading && rows.length === 0 && (
           <div className="mst-empty">
-            {tab === "watchlist" && !anyFilter ? t("marketSignals.emptyWatchlist") : t("marketSignals.noMatch")}
+            {query.trim() ? t("marketSignals.searchNone", { q: query.trim() }) : tab === "watchlist" && !anyFilter ? t("marketSignals.emptyWatchlist") : t("marketSignals.noMatch")}
             {anyFilter && <button type="button" className="mst-f-reset" onClick={resetFilters}>{t("marketSignals.resetFilters")}</button>}
           </div>
         )}

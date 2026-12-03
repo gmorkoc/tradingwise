@@ -8,6 +8,13 @@
     "sellers": "{{pct}}% sellers",
     "todaysStory": "Today's Story",
     "noSignals": "No notable signals on this chart right now.",
-    "orderBook": "Order Book"
+    "orderBook": "Order Book",
+    "tradesWindow": "Executed trades · last {{n}} min",
+    "bought": "{{pct}}% bought · {{usd}}",
+    "sold": "{{pct}}% sold · {{usd}}",
+    "bookBalance": "Order book (resting orders)",
+    "bids": "{{pct}}% bids",
+    "asks": "{{pct}}% asks",
+    "bidAsk": "Best bid / ask"
   }
 }

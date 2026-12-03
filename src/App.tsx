@@ -18,6 +18,7 @@ import {
   fetchBn,
   getGlobalDerivs,
   type GlobalDerivs,
+  type CandleDataPoint,
 } from "./services/coinglass";
 import { CATALOG } from "./services/coinCatalog";
 // Cash is an Asset Calculator-only concept — deliberately NOT added to the
@@ -65,7 +66,7 @@ import { BlurGate } from "./components/MembershipGate";
 import { PaywallPromo } from "./components/PaywallPromo";
 import { BottomSheet } from "./components/BottomSheet";
 import { ScrollPriceTitle } from "./components/ScrollPriceTitle";
-import type { CwLegend } from "./components/CandleWatcher";
+import type { CwLegend, CwMarketStats } from "./components/CandleWatcher";
 import { SignupPromoCard } from "./components/SignupPromoCard";
 import { UpgradeModal } from "./components/UpgradeModal";
 import { EliteUpsellModal } from "./components/EliteUpsellModal";
@@ -164,6 +165,8 @@ const OrderFlowFramework = lazy(() => import("./components/OrderFlowFramework").
 const PredictionEngine = lazy(() => import("./components/PredictionEngine").then(m => ({ default: m.PredictionEngine })));
 const FundingBot = lazy(() => import("./components/FundingBot").then(m => ({ default: m.FundingBot })));
 const CandleWatcher = lazy(() => import("./components/CandleWatcher").then(m => ({ default: m.CandleWatcher })));
+// Advance Chart (desktop): Candle Insights' indicator pill row, same chunk.
+const CwPillStrip = lazy(() => import("./components/CandleWatcher").then(m => ({ default: m.CwPillStrip })));
 const TradeManager = lazy(() => import("./components/TradeManager").then(m => ({ default: m.TradeManager })));
 const AltAnalysis = lazy(() => import("./components/AltAnalysis").then(m => ({ default: m.AltAnalysis })));
 const OptionsAnalytics = lazy(() => import("./components/OptionsAnalytics").then(m => ({ default: m.OptionsAnalytics })));
@@ -3246,6 +3249,24 @@ function AppDashboard({
     </>
   );
 
+  // Liq Above / Liq Below / Open Interest / Funding for Candle Insights'
+  // indicator strip and the Advance Chart's copy of it (App's coin only).
+  const cwMarketStats: CwMarketStats | undefined = btcData ? {
+    liqAbove: btcData.liquidationAbove || undefined,
+    liqBelow: btcData.liquidationBelow || undefined,
+    oiUsd: (globalDerivs?.oiUsd ?? btcData.openInterest) || undefined,
+    funding: globalDerivs?.funding != null
+      ? globalDerivs.funding
+      : btcData.fundingAvailable !== false && Number.isFinite(btcData.fundingRate) ? btcData.fundingRate! : null,
+  } : undefined;
+  // Advance Chart (desktop): the same pill row as Candle Insights, from that
+  // chart's own candles, under its OHLC readout.
+  const advStats = (candles: CandleDataPoint[]) => (
+    <Suspense fallback={null}>
+      <CwPillStrip candles={candles} marketStats={cwMarketStats} />
+    </Suspense>
+  );
+
   const mchBodyEl = (
             <div className="mch-body">
             {/* The old .mch-mobile-summary card (coin/zone-signal/price/
@@ -4873,6 +4894,7 @@ function AppDashboard({
                 onOpenCoinPicker={openCoinPicker}
                 onSelectCoin={(symbol) => { openChartCoin(symbol, { recent: true }); }}
                 onFullscreenChange={setChartFullscreen}
+                overlayStats={isDesktopWidth ? advStats : undefined}
                 pageMode
                 onNavigateBack={() => {
                   if (advanceChartPushedRef.current) {
@@ -5029,6 +5051,7 @@ function AppDashboard({
                     onOpenUpgrade={onOpenUpgrade}
                     ticker={coinTickers.get(coin)}
                     onOpenCoinPicker={openCoinPicker}
+                    marketStats={cwMarketStats}
                   />
                 </Suspense>
               </div>
@@ -5440,6 +5463,7 @@ function AppDashboard({
               onOpenUpgrade={onOpenUpgrade}
               ticker={coinTickers.get(analyzeSheetCoin as CoinSymbol)}
               onLegend={setAnalyzeLegend}
+              marketStats={analyzeSheetCoin === coin ? cwMarketStats : undefined}
             />
           </Suspense>
         )}

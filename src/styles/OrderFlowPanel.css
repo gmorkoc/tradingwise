@@ -137,6 +137,29 @@
 .ofp-bar-label--bid { color: var(--pc-success); }
 .ofp-bar-label--ask { color: var(--pc-danger); }
 
+/* "Executed trades · last N min" caption above the bar. */
+.ofp-sub {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  margin-bottom: 6px;
+}
+/* Secondary reads under the bar: resting order-book balance + best bid/ask. */
+.ofp-book-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+.ofp-book-line--muted { margin-top: 4px; font-variant-numeric: tabular-nums; }
+.ofp-book-val { white-space: nowrap; }
+.ofp-book-val b { font-weight: 700; }
+.ofp-book-bid { color: var(--pc-success); }
+.ofp-book-ask { color: var(--pc-danger); }
+
 .ofp-feed-label {
   font-size: 10px;
   letter-spacing: 0.06em;

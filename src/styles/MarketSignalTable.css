@@ -65,6 +65,85 @@ html:not([data-theme="light"]) .mst { --mst-blue: #60a5fa; }
 .mst-tools .mst-pop:nth-child(n + 3) .mst-tool--on { color: var(--mst-blue); }
 .mst-mtools { display: none; }
 
+/* Search box (desktop: end of the toolbar; phones: full width under the tabs). */
+.mst-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 34px;
+  padding: 0 10px;
+  margin-left: 6px;
+  width: 200px;
+  border-radius: 8px;
+  background: var(--mst-tint);
+  color: var(--color-text-muted);
+  cursor: text;
+}
+.mst-search:focus-within { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--mst-blue) 55%, transparent); color: var(--color-text); }
+.mst-search input {
+  all: unset;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--color-text);
+}
+.mst-search input::placeholder { color: var(--color-text-muted); }
+.mst-search input::-webkit-search-cancel-button { -webkit-appearance: none; }
+.mst-search-clear {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-text) 14%, transparent);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.mst-search--m { display: none; }
+/* Desktop: search first in the toolbar (order, so the Pops' nth-child
+   styling for Filters/Columns stays as it is). */
+.mst-search--d {
+  order: -1;
+  margin-left: 0;
+  margin-right: 6px;
+  width: auto;
+  transition: background 0.25s ease, box-shadow 0.25s ease, color 0.15s ease;
+}
+.mst-search--d input {
+  max-width: 180px;
+  width: 180px;
+  opacity: 1;
+  transition: max-width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.2s ease 0.08s;
+}
+.mst-search-label {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 0;
+  opacity: 0;
+  transition: max-width 0.25s ease, opacity 0.15s ease;
+}
+/* Open (desktop): a rounded pill like the headline pills above — soft
+   border, no blue focus glow. */
+.mst-search--d.mst-search--open {
+  border-radius: 999px;
+  padding: 0 12px;
+  background: var(--color-card-bg, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+}
+.mst-search--d.mst-search--open:focus-within {
+  box-shadow: none;
+  border-color: color-mix(in srgb, var(--color-text) 26%, transparent);
+}
+/* Closed: looks like the other toolbar buttons (icon + "Search"). */
+.mst-search--d.mst-search--closed { background: transparent; border: 1px solid transparent; cursor: pointer; color: var(--color-text-muted); }
+.mst-search--d.mst-search--closed:hover { background: var(--mst-tint); color: var(--color-text); }
+.mst-search--d.mst-search--closed input { max-width: 0; opacity: 0; transition: max-width 0.25s ease, opacity 0.1s ease; pointer-events: none; }
+.mst-search--d.mst-search--closed .mst-search-label { max-width: 120px; opacity: 1; }
+
 /* ── Table grid ── */
 .mst-scroll { overflow-x: auto; margin-top: 6px; -webkit-overflow-scrolling: touch; }
 .mst-th,
@@ -466,6 +545,8 @@ html:not([data-theme="light"]) .mst-sheet-done { color: #0a0a0b; }
 /* ── Phones ── */
 @media (max-width: 640px) {
   .mst-tools { display: none; }
+  .mst-search--m { display: flex; width: auto; margin: 10px 0 0; height: 38px; border-radius: 10px; }
+  .mst-search--m input { font-size: 16px; } /* ≥16px: no iOS zoom on focus */
   .mst-tabs { flex: 1; }
   .mst-tab, .mst-tab:hover { padding: 0 11px; font-size: 13.5px; }
   .mst-mtools { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }

@@ -408,6 +408,16 @@ html[data-theme="light"]
   display: none;
 }
 
+/* Advance Chart, phones: the page is a fixed full-screen layer, but the app
+   header floats over it (glass, taller since the 44pt buttons) — start the
+   layer right below the header so the price/legend line isn't hidden.
+   --mch-h (App.tsx) is the header's live height, status bar included. */
+@media (max-width: 768px) {
+  html .price-chart-container--page.price-chart-container--fs {
+    top: var(--mch-h, 0px);
+  }
+}
+
 /* Reference-match (TradingView mobile full chart) — Advance Price Chart
    page, mobile only: coin icon/name + live pill up top, price/%-change
    pinned top-left right under it. Overlaid directly on the chart canvas
@@ -2527,6 +2537,69 @@ html:not([data-theme="light"]) .chart-watermark { opacity: 0.1; }
   gap: 6px;
   pointer-events: auto;
 }
+/* Advance Chart (desktop): Candle Insights' indicator pill row (Liq Above /
+   Below, RSI … Elliott, OI, Funding) as a strip under the top toolbar —
+   one line, scrolls sideways. */
+/* Pro-terminal look (exchange stat bar): no pill boxes — small muted
+   label over a tabular value, hairline dividers, colour on the value only. */
+.chart-tv-stats-bar {
+  flex-shrink: 0;
+  min-width: 0;
+  /* Left edge lines up with the coin picker's content (toolbar 16px +
+     picker border 1px + padding 10px), not its outer border. */
+  padding: 0 16px 0 27px;
+  /* Light line where the chart starts. */
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 6%, transparent);
+  background: var(--color-surface);
+}
+.chart-tv-stats-bar:empty { display: none; }
+/* No line between the toolbar and the stats row. */
+.chart-tv-toolbar:has(+ .chart-tv-stats-bar:not(:empty)) { border-bottom: none; }
+.chart-tv-stats-bar .cw-pills--adv {
+  flex-wrap: nowrap;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+  padding-right: 28px;
+}
+.chart-tv-stats-bar .cw-pills--adv::-webkit-scrollbar { display: none; }
+html .chart-tv-stats-bar .cw-pill {
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+  padding: 7px 16px 7px 0;
+  margin-right: 16px;
+  border: none;
+  border-right: none;
+  border-radius: 0;
+  background: none;
+}
+html .chart-tv-stats-bar .cw-pill:last-child { border-right: none; margin-right: 0; }
+.chart-tv-stats-bar .cw-pill-label {
+  font-size: 0.62rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.chart-tv-stats-bar .cw-pill-value {
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+  color: var(--color-text);
+  letter-spacing: -0.01em;
+}
+.chart-tv-stats-bar .cw-pill--bull .cw-pill-value { color: var(--color-success, #16a34a); }
+.chart-tv-stats-bar .cw-pill--bear .cw-pill-value { color: var(--color-danger, #e11d48); }
+.chart-tv-stats-bar .cw-pill--warn .cw-pill-value { color: #f59e0b; }
+
 /* Breathing room under the coin picker pill. */
 .chart-tv-ohlc-row:has(.chart-coin-pick) + .chart-tv-ticket-row { margin-top: 10px; }
 .chart-tv-sell-box,
@@ -3484,21 +3557,28 @@ html[data-theme="light"] .interval-pill--active.interval-pill--active-bear {
   align-items: center;
   gap: 4px;
 }
+/* Text as before; border/height/background match the toolbar's other
+   bordered buttons (.chart-depth-btn). */
 .chart-tv-symbol {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 10px;
-  border: none;
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
-  background: transparent;
+  background: var(--color-surface-alt);
   color: var(--color-text);
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
 }
+html[data-theme="light"] .chart-tv-symbol { background: #fff; border-color: #e5e9f0; }
 .chart-tv-symbol:hover {
-  background: var(--color-input-bg);
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
 }
 .chart-tv-symbol-icon {
   flex-shrink: 0;

@@ -284,7 +284,9 @@
       "retry": "Retry",
       "openPanel": "Open panel",
       "dragResize": "Drag to resize",
-      "hidePanel": "Hide panel"
+      "hidePanel": "Hide panel",
+      "hide": "Hide",
+      "show": "Show"
     },
     "wave": {
       "overlays": "Chart Overlays",

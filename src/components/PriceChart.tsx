@@ -269,6 +269,9 @@ interface PriceChartProps {
   // that group's own chart-fs-header-group--empty modifier, so this never
   // needs its own pageMode check here.
   headerStats?: React.ReactNode;
+  /** Advance Chart (desktop pageMode): stats row under the OHLC readout,
+   *  rendered from this chart's own loaded candles. */
+  overlayStats?: (candles: CandleDataPoint[]) => React.ReactNode;
   /** Desktop: extra control at the end of the toolbar (coin page "+ Add chart"). */
   headerExtra?: React.ReactNode;
   /** Coin page, large desktops: extra coin charts shown beside the chart. */
@@ -1362,6 +1365,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   children,
   sideColumn,
   headerStats,
+  overlayStats,
   headerExtra,
   sideCharts,
   sideChartsRow2,
@@ -7255,6 +7259,10 @@ export const PriceChart: React.FC<PriceChartProps> = ({
               </div>
             </div>
           </div>
+        )}
+        {/* Indicator pill row (Liq / RSI … Elliott / OI / Funding) under the toolbar. */}
+        {pageMode && isDesktopWidth && overlayStats && (
+          <div className="chart-tv-stats-bar">{overlayStats(lastCandlesRef.current)}</div>
         )}
         {/* Reference-match (TradingView desktop chart): the coin name/
             price/change/High-Low/signal header block is replaced by an

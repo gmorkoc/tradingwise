@@ -8,6 +8,13 @@
     "sellers": "%{{pct}} satıcı",
     "todaysStory": "Bugünün Hikâyesi",
     "noSignals": "Şu anda bu grafikte dikkat çeken bir sinyal yok.",
-    "orderBook": "Emir Defteri"
+    "orderBook": "Emir Defteri",
+    "tradesWindow": "Gerçekleşen işlemler · son {{n}} dk",
+    "bought": "%{{pct}} alış · {{usd}}",
+    "sold": "%{{pct}} satış · {{usd}}",
+    "bookBalance": "Emir defteri (bekleyen emirler)",
+    "bids": "%{{pct}} alış emri",
+    "asks": "%{{pct}} satış emri",
+    "bidAsk": "En iyi alış / satış"
   }
 }

@@ -1792,3 +1792,32 @@ html:not([data-theme="light"]) .gmh-pill--ask { color: #bfdbfe; }
   .gmh-block .gmh-pills { margin: 0 -16px; padding: 0 36px 0 16px; }
   .gmh-pill { height: 32px; }
 }
+
+/* Desktop: Market Status card — everything must fit inside the card's
+   fixed height (the icon + LIVE head made the tiles run under the bottom
+   edge). Rows may shrink (minmax 0) and the right column's three stat
+   tiles are compact single-purpose rows. */
+@media (min-width: 901px) {
+  html .gmh-card[data-card="status"] .gmh-ms { grid-template-rows: minmax(0, 1fr); gap: 6px; }
+  html .gmh-card[data-card="status"] .gmh-ms-col { gap: 6px; min-height: 0; }
+  html .gmh-card[data-card="status"] .gmh-ms-col > .gmh-tile { min-height: 0; overflow: hidden; padding: 4px 10px; gap: 1px; }
+  html .gmh-card[data-card="status"] .gmh-ms-col > .gmh-tile--fng { padding-top: 5px; padding-bottom: 0; }
+  html .gmh-card[data-card="status"] .gmh-label { line-height: 1.25; }
+  html .gmh-card[data-card="status"] .gmh-val strong { line-height: 1.2; }
+}
+
+/* Desktop: Trending / Derivatives / Hot now cards — same rule as Market
+   Status: all content ends inside the card's padding, nothing runs under
+   the bottom edge. */
+@media (min-width: 901px) {
+  /* Trending: 5 compact rows fit the card. */
+  html .gmh-card[data-card="trending"] .gmh-trend { gap: 0; min-height: 0; }
+  html .gmh-card[data-card="trending"] .gmh-trend-row { padding-top: 2px; padding-bottom: 2px; min-height: 0; }
+  html .gmh-card[data-card="trending"] .gmh-trend-chg { padding: 1px 8px; }
+  /* Derivatives: the bar chart gives up height so the bottom tiles fit. */
+  html .gmh-card[data-card="derivs"] .gmh-deriv { min-height: 0; }
+  html .gmh-card[data-card="derivs"] .gmh-bars { min-height: 16px; }
+  html .gmh-card[data-card="derivs"] .gmh-row2 .gmh-tile { padding: 4px 10px; gap: 1px; }
+  /* Hot now: normal bottom padding (rows are 36px, HotNow.tsx). */
+  html .gmh-card--hot { padding-bottom: 12px !important; }
+}

@@ -284,7 +284,9 @@
       "retry": "Reintentar",
       "openPanel": "Abrir panel",
       "dragResize": "Arrastra para redimensionar",
-      "hidePanel": "Ocultar panel"
+      "hidePanel": "Ocultar panel",
+      "hide": "Ocultar",
+      "show": "Mostrar"
     },
     "wave": {
       "overlays": "Capas del gráfico",

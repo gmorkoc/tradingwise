@@ -284,7 +284,9 @@
       "retry": "Tekrar dene",
       "openPanel": "Paneli aç",
       "dragResize": "Boyutlandırmak için sürükle",
-      "hidePanel": "Paneli gizle"
+      "hidePanel": "Paneli gizle",
+      "hide": "Gizle",
+      "show": "Göster"
     },
     "wave": {
       "overlays": "Grafik Katmanları",

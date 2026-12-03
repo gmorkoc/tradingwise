@@ -8,6 +8,13 @@
     "sellers": "{{pct}}% vendedores",
     "todaysStory": "La historia de hoy",
     "noSignals": "No hay señales destacables en este gráfico ahora mismo.",
-    "orderBook": "Libro de órdenes"
+    "orderBook": "Libro de órdenes",
+    "tradesWindow": "Operaciones ejecutadas · últimos {{n}} min",
+    "bought": "{{pct}}% compras · {{usd}}",
+    "sold": "{{pct}}% ventas · {{usd}}",
+    "bookBalance": "Libro de órdenes (órdenes en espera)",
+    "bids": "{{pct}}% bids",
+    "asks": "{{pct}}% asks",
+    "bidAsk": "Mejor bid / ask"
   }
 }

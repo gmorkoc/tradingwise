@@ -284,7 +284,9 @@
       "retry": "Riprova",
       "openPanel": "Apri pannello",
       "dragResize": "Trascina per ridimensionare",
-      "hidePanel": "Nascondi pannello"
+      "hidePanel": "Nascondi pannello",
+      "hide": "Nascondi",
+      "show": "Mostra"
     },
     "wave": {
       "overlays": "Overlay grafico",

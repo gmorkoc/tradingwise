@@ -5231,3 +5231,39 @@ html:not([data-theme="light"]) .cw-pos-seg-btn.on { background: #262a36; }
 .cw-band-num em { font-style: normal; font-size: 0.62rem; font-weight: 700; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
 .cw-band-num.down b, .cw-band-num.down em { color: #dc2626; }
 .cw-band-num.up b, .cw-band-num.up em { color: #16a34a; }
+
+/* ── Desktop: hide / show knob, vertically centred on the left edge ──
+   A small round chevron straddling the left border of the panel (hide)
+   or of the icon rail (show). */
+.cw-edge-toggle { display: none; }
+@media (min-width: 901px) {
+  .cw-right, .cw-rail { position: relative; }
+  .cw-edge-toggle {
+    all: unset;
+    box-sizing: border-box;
+    position: absolute;
+    top: 50%;
+    left: -14px;
+    transform: translateY(-50%);
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid var(--color-border);
+    background: var(--color-card-bg);
+    color: var(--color-text-muted);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    cursor: pointer;
+    transition: color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .cw-edge-toggle:hover {
+    color: var(--color-text);
+    transform: translateY(-50%) scale(1.12);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  }
+  .cw-edge-toggle:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  .cw-edge-toggle svg { width: 15px; height: 15px; }
+}
+

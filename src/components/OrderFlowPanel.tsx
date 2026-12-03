@@ -98,6 +98,10 @@ export function OrderFlowPanel({ coin, events, view: controlledView, hideLiveBad
   const [bestBid, setBestBid] = useState(0);
   const [bestAsk, setBestAsk] = useState(0);
   const [bidPct, setBidPct] = useState(50);
+  // Real order flow: executed trades split by who crossed the spread
+  // (Binance aggTrades `m` = buyer was the maker → an aggressive SELL).
+  // Last ≤5 minutes; `flowMin` is the window the trades actually cover.
+  const [flow, setFlow] = useState<{ buyUsd: number; sellUsd: number; flowMin: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
 
@@ -175,17 +179,50 @@ export function OrderFlowPanel({ coin, events, view: controlledView, hideLiveBad
     return () => { cancelled = true; clearInterval(id); };
   }, [coin]);
 
+  // Executed trades (aggressive buys vs sells), every 5s.
+  useEffect(() => {
+    let cancelled = false;
+    setFlow(null);
+    const WINDOW_MS = 5 * 60 * 1000;
+    async function pollTrades() {
+      if (isBinanceBanned()) return;
+      try {
+        const sym = BINANCE_SYM[coin] ?? `${coin}USDT`;
+        const d: { p: string; q: string; T: number; m: boolean }[] = await fetchBn(`/api/v3/aggTrades?symbol=${sym}&limit=1000`);
+        if (cancelled || !Array.isArray(d) || d.length === 0) return;
+        const latest = d[d.length - 1].T;
+        const from = latest - WINDOW_MS;
+        let buyUsd = 0, sellUsd = 0, oldest = latest;
+        for (const tr of d) {
+          if (tr.T < from) continue;
+          const usd = parseFloat(tr.p) * parseFloat(tr.q);
+          if (tr.m) sellUsd += usd; else buyUsd += usd;
+          if (tr.T < oldest) oldest = tr.T;
+        }
+        const flowMin = Math.max(1, Math.round((latest - oldest) / 60000));
+        setFlow({ buyUsd, sellUsd, flowMin });
+      } catch { /* keep the last read */ }
+    }
+    pollTrades();
+    const id = setInterval(pollTrades, 5000);
+    return () => { cancelled = true; clearInterval(id); };
+  }, [coin]);
+
   const spread = bestAsk && bestBid ? bestAsk - bestBid : 0;
   const midPrice = bestBid && bestAsk ? (bestBid + bestAsk) / 2 : 0;
   const spreadBps = spread && midPrice ? (spread / midPrice) * 10000 : 0;
   const askPct = 100 - bidPct;
+  const flowTotal = flow ? flow.buyUsd + flow.sellUsd : 0;
+  const buyPct = flowTotal ? Math.round((flow!.buyUsd / flowTotal) * 100) : 50;
+  const sellPct = 100 - buyPct;
+  const fmtUsdK = (v: number) => v >= 1e6 ? `$${(v / 1e6).toFixed(2)}M` : v >= 1e3 ? `$${(v / 1e3).toFixed(1)}K` : `$${v.toFixed(0)}`;
 
   const flowHeader = (
     <div className="ofp-header">
       <span className="ofp-title">{t("orderFlowPanel.title")}</span>
       <div className="ofp-header-right">
         {!loading && !unavailable && (
-          <span className="ofp-spread">{t("orderFlowPanel.spread")} {fmtSpread(spread)} ({spreadBps.toFixed(4)} bps)</span>
+          <span className="ofp-spread">{t("orderFlowPanel.spread")} {fmtSpread(spread)} ({spreadBps.toFixed(1)} bps)</span>
         )}
         <span className="ptc-live-badge"><span className="ptc-pulse-dot" />{t("orderFlowPanel.live")}</span>
       </div>
@@ -206,13 +243,34 @@ export function OrderFlowPanel({ coin, events, view: controlledView, hideLiveBad
 
       {!loading && !unavailable && (
         <>
-          <div className="ofp-bar">
-            <div className="ofp-bar-bid" style={{ width: `${bidPct}%` }} />
-            <div className="ofp-bar-ask" style={{ width: `${askPct}%` }} />
+          {/* Main read: executed trades — who actually crossed the spread. */}
+          {flow && flowTotal > 0 ? (
+            <>
+              <div className="ofp-sub">{t("orderFlowPanel.tradesWindow", { n: flow.flowMin })}</div>
+              <div className="ofp-bar">
+                <div className="ofp-bar-bid" style={{ width: `${buyPct}%` }} />
+                <div className="ofp-bar-ask" style={{ width: `${sellPct}%` }} />
+              </div>
+              <div className="ofp-bar-labels">
+                <span className="ofp-bar-label ofp-bar-label--bid">{t("orderFlowPanel.bought", { pct: buyPct, usd: fmtUsdK(flow.buyUsd) })}</span>
+                <span className="ofp-bar-label ofp-bar-label--ask">{t("orderFlowPanel.sold", { pct: sellPct, usd: fmtUsdK(flow.sellUsd) })}</span>
+              </div>
+            </>
+          ) : (
+            <div className="ofp-skeleton-bar" />
+          )}
+          {/* Secondary: resting orders near the price (can be pulled any time). */}
+          <div className="ofp-book-line">
+            <span className="ofp-book-label">{t("orderFlowPanel.bookBalance")}</span>
+            <span className="ofp-book-val">
+              <b className="ofp-book-bid">{t("orderFlowPanel.bids", { pct: bidPct })}</b>
+              {" · "}
+              <b className="ofp-book-ask">{t("orderFlowPanel.asks", { pct: askPct })}</b>
+            </span>
           </div>
-          <div className="ofp-bar-labels">
-            <span className="ofp-bar-label ofp-bar-label--bid">{t("orderFlowPanel.buyers", { pct: bidPct })} · {fmtPrice(bestBid)}</span>
-            <span className="ofp-bar-label ofp-bar-label--ask">{t("orderFlowPanel.sellers", { pct: askPct })} · {fmtPrice(bestAsk)}</span>
+          <div className="ofp-book-line ofp-book-line--muted">
+            <span>{t("orderFlowPanel.bidAsk")}</span>
+            <span>{fmtPrice(bestBid)} / {fmtPrice(bestAsk)}</span>
           </div>
         </>
       )}
@@ -268,7 +326,7 @@ export function OrderFlowPanel({ coin, events, view: controlledView, hideLiveBad
                 it. The spread takes the title's spot on the left instead. */}
             {view === "flow" && !loading && !unavailable && (
               <span className="ofp-spread ofp-spread--title">
-                {t("orderFlowPanel.spread")} {fmtSpread(spread)} <span className="ofp-spread-bps">({spreadBps.toFixed(4)} bps)</span>
+                {t("orderFlowPanel.spread")} {fmtSpread(spread)} <span className="ofp-spread-bps">({spreadBps.toFixed(1)} bps)</span>
               </span>
             )}
             {!hideLiveBadge && (
