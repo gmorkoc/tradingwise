@@ -1,0 +1,49 @@
+{
+  "topNavMega": {
+    "d": {
+      "heatmap": "Dove vengono liquidate le posizioni a leva",
+      "onchain": "Flussi degli exchange e attività della rete",
+      "marketheatmap": "Tutto il mercato a colpo d'occhio",
+      "options": "Open interest, max pain e volatilità",
+      "correlation": "Come si muovono le monete tra loro",
+      "htf": "Trend settimanale e mensile e livelli chiave",
+      "orderflow": "Acquisti reali contro vendite e grandi ordini",
+      "signals": "Più indicatori d'accordo su un setup",
+      "altanalysis": "Altcoin season e forza rispetto a Bitcoin",
+      "positions": "Come sono posizionati i trader",
+      "fundingbot": "Funding rate tra gli exchange",
+      "riskcalc": "Dimensiona un trade dal tuo rischio e stop",
+      "strategyalerts": "Ricevi un avviso quando scatta il tuo setup"
+    },
+    "cat": {
+      "market": "Dati di mercato in tempo reale: liquidazioni, flussi on-chain, opzioni e come si muove tutto il mercato.",
+      "technical": "Strumenti di analisi che leggono il grafico per te: trend, order flow, segnali di confluenza e forza delle altcoin.",
+      "trading": "Strumenti per pianificare e gestire i trade: posizionamento, funding, dimensione della posizione e avvisi."
+    },
+    "pro": {
+      "badge": "Pro",
+      "kicker": "coinhintz Pro",
+      "title": "Sblocca gli strumenti Pro di questo menu",
+      "sub": "E tutte le altre funzioni Pro di coinhintz. Annulli quando vuoi.",
+      "cta": "Passa a Pro",
+      "h1": "Fai trading meglio",
+      "h2": "con gli strumenti Pro",
+      "line": "{{list}} e tutte le funzioni Pro"
+    },
+    "agent": {
+      "kicker": "Nuovo · Elite",
+      "title": "Agent ready",
+      "sub": "Il tuo copilota di trading con IA. Chiedi di qualsiasi moneta e ottieni una lettura chiara del grafico, dei livelli chiave e del rischio.",
+      "cta": "Prova Agent ready",
+      "convo": [
+        "È il momento di comprare BTC?",
+        "È su un supporto con l'RSI in ipervenduto, ma il trend è ancora ribassista. Aspetterei una chiusura giornaliera sopra la resistenza prima di comprare.",
+        "E se apro un long adesso?",
+        "Tienilo piccolo e metti lo stop appena sotto l'ultimo minimo, così una candela storta non ti fa troppo male."
+      ],
+      "h1": "Agent ready",
+      "h2": "il tuo copilota IA",
+      "line": "Chiedi di qualsiasi moneta e ottieni una lettura chiara"
+    }
+  }
+}

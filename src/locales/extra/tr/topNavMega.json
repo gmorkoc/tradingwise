@@ -1,0 +1,49 @@
+{
+  "topNavMega": {
+    "d": {
+      "heatmap": "Kaldıraçlı pozisyonların likide olduğu yerler",
+      "onchain": "Borsa akışları ve ağ aktivitesi",
+      "marketheatmap": "Tüm piyasa tek bakışta",
+      "options": "Açık pozisyon, max pain ve volatilite",
+      "correlation": "Coinlerin birlikte nasıl hareket ettiği",
+      "htf": "Haftalık ve aylık trend ve kilit seviyeler",
+      "orderflow": "Gerçek alım ve satım baskısı ve büyük emirler",
+      "signals": "Bir kurulumda hemfikir olan göstergeler",
+      "altanalysis": "Altcoin sezonu ve Bitcoin'e karşı güç",
+      "positions": "Trader'ların nasıl pozisyon aldığı",
+      "fundingbot": "Borsalar arası fonlama oranları",
+      "riskcalc": "Riskine ve stopuna göre pozisyon büyüklüğü",
+      "strategyalerts": "Kurulumun tetiklendiğinde bildirim al"
+    },
+    "cat": {
+      "market": "Canlı piyasa verileri: likidasyonlar, zincir üstü akışlar, opsiyonlar ve tüm piyasanın nasıl hareket ettiği.",
+      "technical": "Grafiği senin için okuyan analiz araçları: trend, emir akışı, uyum sinyalleri ve altcoin gücü.",
+      "trading": "İşlemleri planlama ve yönetme araçları: pozisyonlanma, fonlama, pozisyon büyüklüğü ve uyarılar."
+    },
+    "pro": {
+      "badge": "Pro",
+      "kicker": "coinhintz Pro",
+      "title": "Bu menüdeki Pro araçların kilidini aç",
+      "sub": "Ayrıca coinhintz'teki diğer tüm Pro özellikler. İstediğin zaman iptal et.",
+      "cta": "Pro'ya geç",
+      "h1": "Daha akıllı işlem yap",
+      "h2": "Pro araçlarla",
+      "line": "{{list}} ve tüm Pro özellikler"
+    },
+    "agent": {
+      "kicker": "Yeni · Elite",
+      "title": "Agent ready",
+      "sub": "Yapay zeka destekli işlem yardımcın. Herhangi bir coini sor; grafik, kilit seviyeler ve risk hakkında net bir yorum al.",
+      "cta": "Agent ready'yi dene",
+      "convo": [
+        "BTC şu an alınır mı?",
+        "Destek üzerinde ve RSI aşırı satımda, ama trend hâlâ aşağı. Almadan önce dirençin üzerinde bir günlük kapanış beklerdim.",
+        "Peki şimdi long açarsam?",
+        "Küçük tut ve stopunu son dip seviyesinin hemen altına koy; tek bir kötü mum sana fazla zarar vermesin."
+      ],
+      "h1": "Agent ready",
+      "h2": "yapay zeka yardımcın",
+      "line": "Herhangi bir coini sor, net bir yorum al"
+    }
+  }
+}

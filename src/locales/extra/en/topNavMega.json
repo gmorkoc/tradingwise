@@ -1,0 +1,49 @@
+{
+  "topNavMega": {
+    "d": {
+      "heatmap": "Where leveraged positions get liquidated",
+      "onchain": "Exchange flows and network activity",
+      "marketheatmap": "The whole market at a glance",
+      "options": "Open interest, max pain and volatility",
+      "correlation": "How coins move together",
+      "htf": "Weekly and monthly trend and key levels",
+      "orderflow": "Real buying vs selling and big orders",
+      "signals": "Several indicators agreeing on a setup",
+      "altanalysis": "Altcoin season and strength vs Bitcoin",
+      "positions": "How traders are positioned",
+      "fundingbot": "Funding rates across exchanges",
+      "riskcalc": "Size a trade from your risk and stop",
+      "strategyalerts": "Get notified when your setup triggers"
+    },
+    "cat": {
+      "market": "Live market data: liquidations, on-chain flows, options and how the whole market is moving.",
+      "technical": "Analysis tools that read the chart for you: trend, order flow, confluence signals and altcoin strength.",
+      "trading": "Tools to plan and manage trades: positioning, funding, position sizing and alerts."
+    },
+    "pro": {
+      "badge": "Pro",
+      "kicker": "coinhintz Pro",
+      "title": "Unlock the Pro tools in this menu",
+      "sub": "Plus every other Pro feature across coinhintz. Cancel anytime.",
+      "cta": "Get Pro",
+      "h1": "Trade smarter",
+      "h2": "with Pro tools",
+      "line": "{{list}} and every Pro feature"
+    },
+    "agent": {
+      "kicker": "New · Elite",
+      "title": "Agent ready",
+      "sub": "Your AI trading copilot. Ask about any coin and get a clear read on the chart, key levels and risk.",
+      "cta": "Try Agent ready",
+      "convo": [
+        "Is BTC a buy here?",
+        "It's sitting on support with RSI oversold, but the trend is still down. I'd wait for a daily close back above resistance before buying.",
+        "And if I go long now?",
+        "Keep it small and put your stop just under the last swing low, so one bad candle can't hurt you much."
+      ],
+      "h1": "Agent ready",
+      "h2": "your AI copilot",
+      "line": "Ask about any coin, get a clear read"
+    }
+  }
+}

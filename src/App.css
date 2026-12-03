@@ -4474,13 +4474,13 @@ html:not([data-theme="light"]) .top-nav-bar .top-nav-search-ic { color: #ffffff 
   .icon-strip.icon-strip--guest { display: none !important; }
 }
 .top-nav-bar--guest > .top-nav-link { display: none !important; }
-.top-nav-guest { order: 1; display: flex; align-items: center; gap: 0; min-width: 0; margin-left: -12px; }
+.top-nav-guest { order: 1; display: flex; align-items: center; gap: 4px; min-width: 0; margin-left: -14px; }
 .top-nav-gl,
 .top-nav-gl:hover {
   all: unset;
   box-sizing: border-box;
   height: 40px;
-  padding: 0 10px;
+  padding: 0 14px;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -4499,8 +4499,8 @@ html:not([data-theme="light"]) .top-nav-bar .top-nav-search-ic { color: #ffffff 
    same size and line as the label, uppercase, gradient text, no background
    and no glow. The indigo → violet → pink gradient drifts slowly. */
 .top-nav-gl-ai {
-  /* Pulls in the button's 6px flex gap, leaving a hairline 2px space. */
-  margin-left: -4px;
+  /* Pulls in part of the button's 6px flex gap, leaving a 3px space. */
+  margin-left: -3px;
   font-size: inherit;
   font-weight: 800;
   text-transform: uppercase;
@@ -8924,3 +8924,435 @@ html.is-native-app [contenteditable="true"] * {
 .site-footer a { color: var(--color-text-muted); text-decoration: none; }
 .site-footer a:hover { color: var(--color-text); text-decoration: underline; }
 .site-footer a:focus-visible { outline: 2px solid #4f46e5; outline-offset: 3px; border-radius: 4px; }
+/* ── Desktop top menu: mega menu (Data / Analysis / Tools) ──
+   Full-width panel from the bar's bottom edge (--tnm-top, App.tsx): the
+   category's pages in two columns — grey icon tile, bold name, one-line
+   description — and a Candle Insights card on the right. */
+.top-nav-mega {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: var(--tnm-top, 64px);
+  z-index: 300;
+  background: #fff;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.08);
+  /* No fade-in: a fading glass panel let the page and the bar's bottom
+     line flash through for a few frames on every open. */
+}
+/* Hover bridge over the gap between the label and the panel. */
+.top-nav-mega::before { content: ""; position: absolute; left: 0; right: 0; top: -14px; height: 14px; }
+@keyframes top-nav-mega-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+html:not([data-theme="light"]) .top-nav-mega {
+  background: #0f1014;
+  border-color: rgba(255, 255, 255, 0.08);
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.55);
+}
+.top-nav-mega-inner {
+  display: flex;
+  gap: 48px;
+  max-width: 1280px;
+  padding: 28px 24px 32px 37px;
+  box-sizing: border-box;
+}
+.top-nav-mega-col { flex: 1 1 auto; min-width: 0; max-width: 820px; }
+.top-nav-mega-head {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text);
+  margin: 0 0 14px 16px;
+}
+.top-nav-mega-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 24px; }
+.top-nav-mega-item,
+.top-nav-mega-item:hover {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.top-nav-mega-item:hover { background: #f4f5f7; }
+html:not([data-theme="light"]) .top-nav-mega-item:hover { background: rgba(255, 255, 255, 0.06); }
+.top-nav-mega-item:focus-visible { outline: 2px solid #0052ff; outline-offset: -2px; }
+.top-nav-mega-ic {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #eef0f3;
+  color: #0a0b0d;
+}
+html:not([data-theme="light"]) .top-nav-mega-ic { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.top-nav-mega-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.top-nav-mega-txt b { font-size: 15px; font-weight: 600; color: var(--color-text); line-height: 1.3; }
+.top-nav-mega-txt > span { font-size: 14px; color: var(--color-text-muted); line-height: 1.4; }
+.top-nav-mega-item--on .top-nav-mega-txt b { color: #0052ff; }
+html:not([data-theme="light"]) .top-nav-mega-item--on .top-nav-mega-txt b { color: #6b9bff; }
+.top-nav-mega-item--on .top-nav-mega-ic { color: #0052ff; background: rgba(0, 82, 255, 0.1); }
+html:not([data-theme="light"]) .top-nav-mega-item--on .top-nav-mega-ic { color: #6b9bff; background: rgba(107, 155, 255, 0.16); }
+@media (prefers-reduced-motion: reduce) { .top-nav-mega { animation: none; } }
+/* Larger mega menu: roomier panel, bigger tiles, text and feature card. */
+/* Full width: the promo banner runs all the way to the panel's right edge. */
+html .top-nav-mega-inner { max-width: none; padding: 32px 32px 38px 37px; gap: 48px; }
+html .top-nav-mega-col { max-width: 860px; }
+/* Reference spacing: roomy rows (~88px apart), the icon centred against
+   the name + description, a clear gap under the heading. */
+html .top-nav-mega-head { margin: 0 0 20px 16px; display: flex; flex-direction: column; gap: 4px; }
+/* What the menu offers, under its name. */
+html .top-nav-mega-head > span { font-size: 14px; font-weight: 400; color: var(--color-text-muted); line-height: 1.45; max-width: 640px; }
+html .top-nav-mega-grid { gap: 8px 32px; }
+html .top-nav-mega-item, html .top-nav-mega-item:hover { align-items: center; gap: 16px; padding: 16px; min-height: 80px; }
+html .top-nav-mega-ic { width: 40px; height: 40px; border-radius: 12px; }
+html .top-nav-mega-txt { gap: 2px; }
+html .top-nav-mega-ic svg { width: 19px; height: 19px; }
+html .top-nav-mega-txt b { font-size: 15.5px; }
+html .top-nav-mega-txt > span { font-size: 14.5px; }
+/* Each menu tinted in its own colour (Data blue, Analysis violet, Tools
+   green): a soft wash from the top-left corner, icon tiles in that colour. */
+.top-nav-mega { --mc: #3150ff; }
+.top-nav-mega--technical { --mc: #8b5cf6; }
+.top-nav-mega--trading { --mc: #10b981; }
+/* Glass: neutral see-through panel (no colour wash), the page blurred
+   behind it, a bright hairline along the top edge. */
+.top-nav-mega {
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+}
+html[data-theme="light"] .top-nav-mega {
+  background: rgba(255, 255, 255, 0.9);
+  border: none;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.1);
+}
+html:not([data-theme="light"]) .top-nav-mega {
+  background: rgba(15, 16, 20, 0.7);
+  border: none;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+}
+/* While a mega menu is open, the bar's own bottom line would sit right on
+   the glass's top edge (a line flashing on/off with the menu) — hide it. */
+html .top-nav-bar:has(.top-nav-mega) {
+  border-bottom-color: transparent;
+}
+html .top-nav-mega .top-nav-mega-ic { color: var(--mc); background: color-mix(in srgb, var(--mc) 12%, transparent); }
+html:not([data-theme="light"]) .top-nav-mega .top-nav-mega-ic { color: color-mix(in srgb, var(--mc) 65%, #fff); background: color-mix(in srgb, var(--mc) 20%, transparent); }
+html .top-nav-mega .top-nav-mega-item:hover { background: color-mix(in srgb, var(--mc) 8%, transparent); }
+/* "· Pro" after a paid page's name (viewers without Pro). */
+.top-nav-mega-pro {
+  font-style: normal;
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-left: 6px;
+  background: linear-gradient(110deg, #4f46e5, #8b5cf6 50%, #db2777);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.top-nav-mega-pro::before { content: "·"; margin-right: 6px; color: var(--color-text-muted); -webkit-text-fill-color: var(--color-text-muted); }
+/* Right: Pro panel — this menu's Pro tools + "Get Pro". */
+.top-nav-mega-pro-card {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  width: 340px;
+  margin-top: 4px;
+  padding: 22px 22px 20px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  border-radius: 20px;
+  /* No background, no border — sits straight on the glass. */
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+/* Right column: Agent ready (first menu) above the Pro block. */
+/* Right column: the menu's one promotion, filling all the space right of
+   the list. */
+/* The promotion must never change the list's size: the list keeps a fixed
+   width, and the promotion only fills what's left beside it, absolutely
+   positioned inside a stretched box (so it can't make the panel taller).
+   Too narrow for both → the promotion is hidden, the list untouched. */
+html .top-nav-mega-col { flex: 0 0 820px; max-width: 820px; }
+.top-nav-mega-side { position: relative; flex: 1 1 0; min-width: 0; align-self: stretch; margin-top: 0; }
+.top-nav-mega-side .top-nav-mega-pro-card { position: absolute; inset: 0; margin-top: 0; width: auto; justify-content: center; overflow: hidden; }
+@media (max-width: 1240px) { .top-nav-mega-side { display: none; } }
+.top-nav-mega-side .top-nav-mega-pro-sub { max-width: 520px; }
+.top-nav-mega-side .top-nav-mega-pro-cta { align-self: flex-start; padding: 0; }
+/* Agent ready's orb (same look as the app's Agent orb), small. */
+.top-nav-mega-agent-orb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #e0e7ff 0%, #818cf8 35%, #4338ca 75%, #1e1b4b 100%);
+  box-shadow: 0 0 8px rgba(99, 102, 241, 0.55);
+}
+.top-nav-mega-pro-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  /* No uppercase: the brand is always written "coinhintz". */
+  color: #7c3aed;
+}
+html:not([data-theme="light"]) .top-nav-mega-pro-kicker { color: #a78bfa; }
+.top-nav-mega-pro-title { font-size: 18px; font-weight: 700; line-height: 1.25; color: var(--color-text); letter-spacing: -0.01em; }
+.top-nav-mega-pro-list { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.top-nav-mega-pro-list button,
+.top-nav-mega-pro-list button:hover {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  margin: 0 -8px;
+  border-radius: 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.top-nav-mega-pro-list button:hover { color: #7c3aed; }
+html:not([data-theme="light"]) .top-nav-mega-pro-list button:hover { color: #c4b5fd; }
+.top-nav-mega-pro-ic {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  color: #7c3aed;
+}
+html:not([data-theme="light"]) .top-nav-mega-pro-ic { color: #c4b5fd; }
+.top-nav-mega-pro-sub { font-size: 13.5px; line-height: 1.45; color: var(--color-text-muted); }
+.top-nav-mega-pro-cta,
+.top-nav-mega-pro-cta:hover {
+  all: unset;
+  box-sizing: border-box;
+  align-self: stretch;
+  text-align: center;
+  height: 42px;
+  line-height: 42px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  /* Plain text link with an arrow — no fill, no border. */
+  height: auto;
+  line-height: 1.4;
+  text-align: left;
+  color: #7c3aed;
+  background: none;
+  border: none;
+  transition: color 0.15s ease;
+}
+.top-nav-mega-pro-cta::after { content: "→"; display: inline-block; margin-left: 6px; transition: transform 0.2s ease; }
+.top-nav-mega-pro-cta:hover::after { transform: translateX(4px); }
+html:not([data-theme="light"]) .top-nav-mega-pro-cta { color: #c4b5fd; }
+/* Agent ready promo: copy on the left, the animated chat on the right. */
+/* ── Mega menu promo banner (eBay-style) ──
+   Fills the space right of the list, exactly the list's height (absolute in
+   the stretched side box): a pale tinted panel, big bold two-line headline,
+   one line, a dark pill button, and a visual on the right. */
+.mega-banner {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  border-radius: 22px;
+  /* Real glass, no colour: very see-through, heavy blur + saturation of
+     what's behind, a diagonal specular sheen (::before) and a lens-lit rim
+     — bright top-left and bottom-right, fading on the sides (::after). */
+  isolation: isolate;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.22) 55%, rgba(255, 255, 255, 0.38) 100%);
+  -webkit-backdrop-filter: blur(32px) saturate(220%) brightness(1.05);
+  backdrop-filter: blur(32px) saturate(220%) brightness(1.05);
+  box-shadow:
+    0 18px 40px rgba(15, 23, 42, 0.1),
+    0 2px 6px rgba(15, 23, 42, 0.04),
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.5);
+}
+.mega-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(115deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0.15) 28%, transparent 42%),
+    radial-gradient(60% 80% at 100% 100%, rgba(255, 255, 255, 0.35), transparent 70%);
+}
+.mega-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: conic-gradient(from 210deg,
+    rgba(255, 255, 255, 1) 0deg, rgba(255, 255, 255, 0.25) 70deg, rgba(255, 255, 255, 0.25) 110deg,
+    rgba(255, 255, 255, 0.95) 180deg, rgba(255, 255, 255, 0.25) 250deg, rgba(255, 255, 255, 0.25) 290deg,
+    rgba(255, 255, 255, 1) 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+html:not([data-theme="light"]) .mega-banner {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 55%, rgba(255, 255, 255, 0.07) 100%);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.18);
+}
+html:not([data-theme="light"]) .mega-banner::before {
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.03) 30%, transparent 45%);
+}
+html:not([data-theme="light"]) .mega-banner::after {
+  background: conic-gradient(from 210deg,
+    rgba(255, 255, 255, 0.45) 0deg, rgba(255, 255, 255, 0.08) 70deg, rgba(255, 255, 255, 0.08) 110deg,
+    rgba(255, 255, 255, 0.35) 180deg, rgba(255, 255, 255, 0.08) 250deg, rgba(255, 255, 255, 0.08) 290deg,
+    rgba(255, 255, 255, 0.45) 360deg);
+}
+.mega-banner-copy {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  width: min(46%, 380px);
+  padding: 0 0 0 40px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.mega-banner-copy h3 { margin: 0; font-size: 30px; line-height: 1.12; font-weight: 800; letter-spacing: -0.02em; color: #1e1b4b; }
+.mega-banner-copy p { margin: 0; font-size: 16px; line-height: 1.4; color: #312e81; }
+html:not([data-theme="light"]) .mega-banner-copy h3 { color: #fff; }
+html:not([data-theme="light"]) .mega-banner-copy p { color: rgba(255, 255, 255, 0.8); }
+.mega-banner-cta,
+.mega-banner-cta:hover {
+  all: unset;
+  box-sizing: border-box;
+  margin-top: 8px;
+  height: 46px;
+  padding: 0 26px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #fff;
+  background: #1e1b4b;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.mega-banner-cta:hover { background: #312e81; transform: translateY(-1px); }
+.mega-banner-cta:focus-visible { outline: 2px solid #4f46e5; outline-offset: 3px; }
+html:not([data-theme="light"]) .mega-banner-cta { color: #1e1b4b; background: #fff; }
+html:not([data-theme="light"]) .mega-banner-cta:hover { background: #ede9fe; }
+/* Visual, right half. */
+.mega-banner-art { position: absolute; top: 0; right: 0; bottom: 0; width: 54%; }
+.mega-banner--agent .agent-convo {
+  position: absolute;
+  inset: 22px 26px 22px 10px;
+  max-width: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 40px);
+  mask-image: linear-gradient(180deg, transparent 0, #000 40px);
+}
+.mega-banner--agent .agent-convo-bubble { background: #f1f2f6; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06); font-size: 13px; }
+.mega-banner--agent .agent-convo-msg--user .agent-convo-bubble { background: #1e1b4b; color: #fff; }
+html:not([data-theme="light"]) .mega-banner--agent .agent-convo-bubble { background: rgba(255, 255, 255, 0.12); box-shadow: none; }
+html:not([data-theme="light"]) .mega-banner--agent .agent-convo-msg--user .agent-convo-bubble { background: #fff; color: #1e1b4b; }
+/* Agent ready banner: not the whole free width — capped, left-aligned. */
+.mega-banner.mega-banner--agent { right: auto; width: min(100%, 680px); }
+/* No background, no sheen, no shadow — only the lit border (::after). */
+html .top-nav-mega-side > .mega-banner--agent {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+html .top-nav-mega-side > .mega-banner--agent::before { display: none; }
+/* The lit rim is white-on-white in light theme — give it a visible tone. */
+html[data-theme="light"] .top-nav-mega-side > .mega-banner--agent::after {
+  background: conic-gradient(from 210deg,
+    rgba(99, 102, 241, 0.45) 0deg, rgba(15, 23, 42, 0.1) 70deg, rgba(15, 23, 42, 0.1) 110deg,
+    rgba(236, 72, 153, 0.35) 180deg, rgba(15, 23, 42, 0.1) 250deg, rgba(15, 23, 42, 0.1) 290deg,
+    rgba(99, 102, 241, 0.45) 360deg);
+}
+/* Compact Agent ready chat window: fills the side box's height (which the
+   list sets), fixed width, pinned to the left of the free space. */
+.agent-win {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 380px;
+  max-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px 14px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1), 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+html:not([data-theme="light"]) .agent-win { background: rgba(255, 255, 255, 0.05); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4); }
+.agent-win-head { display: flex; align-items: center; gap: 8px; flex: none; }
+.agent-win-head .top-nav-mega-agent-orb { width: 20px; height: 20px; }
+.agent-win-head b { font-size: 15px; font-weight: 700; color: var(--color-text); }
+.agent-win-head em { font-style: normal; font-size: 12.5px; font-weight: 700; color: #7c3aed; margin-left: auto; }
+html:not([data-theme="light"]) .agent-win-head em { color: #c4b5fd; }
+.agent-win .agent-convo { max-width: none; flex: 1 1 auto; }
+.agent-win .agent-convo-bubble { font-size: 13px; }
+.agent-win-cta { flex: none; align-self: flex-start; padding: 0 !important; font-size: 14px !important; }
+/* Fits whatever height the list gives it: newest message at the bottom,
+   older ones slide up and fade out under the top edge. */
+.agent-convo {
+  flex: 1 1 auto;
+  max-width: 440px;
+  align-self: stretch;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 36px);
+  mask-image: linear-gradient(180deg, transparent 0, #000 36px);
+}
+.agent-convo-msg { flex: none; }
+.agent-convo-msg { display: flex; align-items: flex-end; gap: 8px; animation: agent-convo-in 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.agent-convo-msg--user { justify-content: flex-end; }
+.agent-convo-msg .top-nav-mega-agent-orb { flex: none; width: 18px; height: 18px; margin-bottom: 4px; }
+.agent-convo-bubble {
+  max-width: 85%;
+  padding: 9px 13px;
+  border-radius: 16px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--color-text);
+  background: rgba(15, 23, 42, 0.05);
+}
+.agent-convo-msg--user .agent-convo-bubble { border-bottom-right-radius: 5px; background: rgba(124, 58, 237, 0.1); }
+.agent-convo-msg--agent .agent-convo-bubble { border-bottom-left-radius: 5px; }
+html:not([data-theme="light"]) .agent-convo-bubble { background: rgba(255, 255, 255, 0.07); }
+html:not([data-theme="light"]) .agent-convo-msg--user .agent-convo-bubble { background: rgba(167, 139, 250, 0.18); }
+.agent-convo-typing { display: inline-flex; gap: 4px; padding: 12px 14px; }
+.agent-convo-typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--color-text-muted); animation: agent-convo-dot 1s ease-in-out infinite; }
+.agent-convo-typing i:nth-child(2) { animation-delay: 0.15s; }
+.agent-convo-typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes agent-convo-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes agent-convo-dot { 0%, 60%, 100% { opacity: 0.3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .agent-convo-msg, .agent-convo-typing i { animation: none; } }
+.top-nav-mega-pro-cta:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }

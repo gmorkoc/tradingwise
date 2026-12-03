@@ -1,0 +1,49 @@
+{
+  "topNavMega": {
+    "d": {
+      "heatmap": "Dónde se liquidan las posiciones apalancadas",
+      "onchain": "Flujos de exchanges y actividad de la red",
+      "marketheatmap": "Todo el mercado de un vistazo",
+      "options": "Interés abierto, max pain y volatilidad",
+      "correlation": "Cómo se mueven las monedas entre sí",
+      "htf": "Tendencia semanal y mensual y niveles clave",
+      "orderflow": "Compras reales frente a ventas y grandes órdenes",
+      "signals": "Varios indicadores de acuerdo en una configuración",
+      "altanalysis": "Temporada de altcoins y fuerza frente a Bitcoin",
+      "positions": "Cómo están posicionados los traders",
+      "fundingbot": "Tasas de financiación entre exchanges",
+      "riskcalc": "Calcula el tamaño según tu riesgo y stop",
+      "strategyalerts": "Recibe un aviso cuando se active tu configuración"
+    },
+    "cat": {
+      "market": "Datos del mercado en vivo: liquidaciones, flujos on-chain, opciones y cómo se mueve todo el mercado.",
+      "technical": "Herramientas de análisis que leen el gráfico por ti: tendencia, flujo de órdenes, señales de confluencia y fuerza de las altcoins.",
+      "trading": "Herramientas para planificar y gestionar operaciones: posicionamiento, financiación, tamaño de posición y alertas."
+    },
+    "pro": {
+      "badge": "Pro",
+      "kicker": "coinhintz Pro",
+      "title": "Desbloquea las herramientas Pro de este menú",
+      "sub": "Y todas las demás funciones Pro de coinhintz. Cancela cuando quieras.",
+      "cta": "Obtener Pro",
+      "h1": "Opera mejor",
+      "h2": "con las herramientas Pro",
+      "line": "{{list}} y todas las funciones Pro"
+    },
+    "agent": {
+      "kicker": "Nuevo · Elite",
+      "title": "Agent ready",
+      "sub": "Tu copiloto de trading con IA. Pregunta por cualquier moneda y obtén una lectura clara del gráfico, los niveles clave y el riesgo.",
+      "cta": "Probar Agent ready",
+      "convo": [
+        "¿Es buen momento para comprar BTC?",
+        "Está sobre un soporte con el RSI en sobreventa, pero la tendencia sigue bajista. Esperaría un cierre diario por encima de la resistencia antes de comprar.",
+        "¿Y si abro un largo ahora?",
+        "Hazlo pequeño y pon el stop justo debajo del último mínimo, para que una mala vela no te haga mucho daño."
+      ],
+      "h1": "Agent ready",
+      "h2": "tu copiloto con IA",
+      "line": "Pregunta por cualquier moneda y obtén una lectura clara"
+    }
+  }
+}

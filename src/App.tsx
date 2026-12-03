@@ -505,6 +505,50 @@ function NavIcon({ d, size = 22 }: { d: string | string[]; size?: number }) {
   );
 }
 
+
+/** Desktop mega menu promo for Agent ready: a short chat that plays on a
+ *  loop — a question, the agent "typing", its answer, a follow-up… — then
+ *  starts over. Lines from topNavMega.agent.convo (even = user, odd = agent). */
+function AgentConvo() {
+  const { t } = useTranslation();
+  const lines = t("topNavMega.agent.convo", { returnObjects: true }) as unknown;
+  const msgs = Array.isArray(lines) ? (lines as string[]) : [];
+  // step: how many lines are shown; when the next line is the agent's, a
+  // typing indicator shows first.
+  const [step, setStep] = useState(1);
+  const [typing, setTyping] = useState(false);
+  useEffect(() => {
+    if (!msgs.length) return;
+    let id: number;
+    if (step >= msgs.length) {
+      id = window.setTimeout(() => { setTyping(false); setStep(1); }, 4200);
+    } else if (step % 2 === 1 && !typing) {
+      id = window.setTimeout(() => setTyping(true), 500);
+    } else if (typing) {
+      id = window.setTimeout(() => { setTyping(false); setStep((s) => s + 1); }, 1300);
+    } else {
+      id = window.setTimeout(() => setStep((s) => s + 1), 2600);
+    }
+    return () => window.clearTimeout(id);
+  }, [step, typing, msgs.length]);
+  return (
+    <div className="agent-convo" aria-hidden="true">
+      {msgs.slice(0, step).map((m, i) => (
+        <div key={`${i}-${m.slice(0, 8)}`} className={`agent-convo-msg agent-convo-msg--${i % 2 ? "agent" : "user"}`}>
+          {i % 2 === 1 && <span className="top-nav-mega-agent-orb" />}
+          <span className="agent-convo-bubble">{m}</span>
+        </div>
+      ))}
+      {typing && (
+        <div className="agent-convo-msg agent-convo-msg--agent">
+          <span className="top-nav-mega-agent-orb" />
+          <span className="agent-convo-bubble agent-convo-typing"><i /><i /><i /></span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const COIN_ICONS: Record<string, string> = {
   BTC: "₿",
   ETH: "Ξ",
@@ -2009,6 +2053,7 @@ function AppDashboard({
   const mainContentRef = useRef<HTMLDivElement>(null);
   // Signed-out header menu: which group's dropdown is open.
   const [guestMenu, setGuestMenu] = useState<NavCategoryId | null>(null);
+  const megaCloseRef = useRef<number | undefined>(undefined);
   // Signed-out header on smaller desktops: the ☰ menu.
   const [guestBurger, setGuestBurger] = useState(false);
   // Sign-up banner: stays until closed; ✕ hides it for 24 hours, then it
@@ -3955,8 +4000,19 @@ function AppDashboard({
                       <div
                         key={cat.id}
                         className="top-nav-gdd"
-                        onMouseEnter={() => setGuestMenu(cat.id)}
-                        onMouseLeave={() => setGuestMenu((m) => (m === cat.id ? null : m))}
+                        onMouseEnter={(e) => {
+                          // Mega menu is fixed full-width: start it at the bar's bottom edge.
+                          const bar = e.currentTarget.closest(".top-nav-bar");
+                          if (bar) document.documentElement.style.setProperty("--tnm-top", `${Math.round(bar.getBoundingClientRect().bottom)}px`);
+                          window.clearTimeout(megaCloseRef.current);
+                          setGuestMenu(cat.id);
+                        }}
+                        // Close a beat later: sliding across the small gap to the
+                        // next menu label must not close (and flash) the panel.
+                        onMouseLeave={() => {
+                          window.clearTimeout(megaCloseRef.current);
+                          megaCloseRef.current = window.setTimeout(() => setGuestMenu((m) => (m === cat.id ? null : m)), 120);
+                        }}
                       >
                         <button
                           type="button"
@@ -3968,19 +4024,64 @@ function AppDashboard({
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                         </button>
                         {open && (
-                          <div className="top-nav-gmenu" role="menu">
-                            {items.map((i) => (
-                              <button
-                                key={i.id}
-                                type="button"
-                                role="menuitem"
-                                className={`top-nav-gitem${activeSection === i.id ? " top-nav-gitem--on" : ""}`}
-                                onClick={() => { setGuestMenu(null); openSection(i.id); }}
-                              >
-                                <span className="top-nav-gitem-ic" aria-hidden="true"><NavIcon d={i.d} size={18} /></span>
-                                {t(i.labelKey)}
-                              </button>
-                            ))}
+                          // Mega menu: full-width panel under the bar, tinted in
+                          // the menu's own colour — the category's pages (icon
+                          // tile, name, one-line description) in two columns.
+                          <div className={`top-nav-mega top-nav-mega--${cat.id}`} role="menu">
+                            <div className="top-nav-mega-inner">
+                              <div className="top-nav-mega-col">
+                                <div className="top-nav-mega-head">
+                                  {t(cat.labelKey)}
+                                  <span>{t(`topNavMega.cat.${cat.id}`, { defaultValue: "" })}</span>
+                                </div>
+                                <div className="top-nav-mega-grid">
+                                  {items.map((i) => (
+                                    <button
+                                      key={i.id}
+                                      type="button"
+                                      role="menuitem"
+                                      className={`top-nav-mega-item${activeSection === i.id ? " top-nav-mega-item--on" : ""}`}
+                                      onClick={() => { setGuestMenu(null); openSection(i.id); }}
+                                    >
+                                      <span className="top-nav-mega-ic" aria-hidden="true"><NavIcon d={i.d} size={18} /></span>
+                                      <span className="top-nav-mega-txt">
+                                        <b>
+                                          {t(i.labelKey)}
+                                          {/* Paid page, viewer can't open it yet: "· Pro". */}
+                                          {PAYWALLED_PAGES[i.id] && !(user && hasAccess(tier, PAYWALLED_PAGES[i.id]!.tier)) && (
+                                            <em className="top-nav-mega-pro">{t("topNavMega.pro.badge")}</em>
+                                          )}
+                                        </b>
+                                        <span>{t(`topNavMega.d.${i.id}`, { defaultValue: "" })}</span>
+                                      </span>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                              {/* Right (first menu only): Agent ready banner —
+                                  big two-line headline, one line, dark pill,
+                                  the looping chat as its visual. */}
+                              {cat.id === NAV_CATEGORIES[0].id && (
+                                  <div className="top-nav-mega-side">
+                                    <div className="mega-banner mega-banner--agent">
+                                      <div className="mega-banner-copy">
+                                        <h3>{t("topNavMega.agent.h1")}<br />{t("topNavMega.agent.h2")}</h3>
+                                        <p>{t("topNavMega.agent.line")}</p>
+                                        <button
+                                          type="button"
+                                          className="mega-banner-cta"
+                                          onClick={() => { setGuestMenu(null); window.dispatchEvent(new CustomEvent("open-trading-agent")); }}
+                                        >
+                                          {t("topNavMega.agent.cta")}
+                                        </button>
+                                      </div>
+                                      <div className="mega-banner-art" aria-hidden="true">
+                                        <AgentConvo />
+                                      </div>
+                                    </div>
+                                  </div>
+                              )}
+                            </div>
                           </div>
                         )}
                       </div>
