@@ -21,14 +21,7 @@
       "trading": "Tools to plan and manage trades: positioning, funding, position sizing and alerts."
     },
     "pro": {
-      "badge": "Pro",
-      "kicker": "coinhintz Pro",
-      "title": "Unlock the Pro tools in this menu",
-      "sub": "Plus every other Pro feature across coinhintz. Cancel anytime.",
-      "cta": "Get Pro",
-      "h1": "Trade smarter",
-      "h2": "with Pro tools",
-      "line": "{{list}} and every Pro feature"
+      "badge": "Pro"
     },
     "agent": {
       "kicker": "New · Elite",
@@ -43,7 +36,55 @@
       ],
       "h1": "Agent ready",
       "h2": "your AI copilot",
-      "line": "Ask about any coin, get a clear read"
+      "line": "Ask about any coin, get a clear read",
+      "label": "Agent ready · Elite",
+      "tryIt": "Try it",
+      "prompts": [
+        "What's moving SOL?",
+        "Should I take profit?",
+        "Is this a fakeout?",
+        "Where's my stop?",
+        "Is BTC a buy here?"
+      ],
+      "demo": {
+        "menu": "Menu",
+        "cash": "PORTFOLIO · CASH",
+        "placeholder": "Tell the agent what to do…",
+        "greet": "Hi! What's on your radar?",
+        "tabCap": "Market cap",
+        "tabGain": "Top gainers",
+        "hint": "Tap one to start, or just tell me a coin.",
+        "you1": "Should I buy SOL right now?",
+        "bot1": "SOL is <up>+3.1%</up> today. ProVision shows a <b>Buy on the 4h</b>, with invalidation under <b>$136</b>. RSI 58, funding neutral.",
+        "tail1": "A small starter with a stop below $136 fits the setup. Not financial advice.",
+        "you2": "Alert me if it hits $150",
+        "bot2": "Done ✓ I'll ping you the moment <b>SOL</b> reaches <b>$150</b>.",
+        "buy": "BUY",
+        "invalidation": "Invalidation $136",
+        "check": "Signal Check 71/100"
+      },
+      "read": "Your AI copilot reads the market for you.",
+      "promo": {
+        "kicker": "New · Elite",
+        "hlA": "Meet your trading assistant:",
+        "hlB": "Agent ready",
+        "desc": "Ask about any coin in plain words and get a straight answer, grounded in live prices, signals and market data. Type it or say it.",
+        "b1": "Reads the chart and the signals for you",
+        "b2": "Plans your entry, stop and size",
+        "b3": "Sets price alerts on request",
+        "cta": "Try Agent ready"
+      }
+    },
+    "feature": {
+      "technical": {
+        "title": "Candle Insights",
+        "line": "AI reads every candle for you."
+      },
+      "trading": {
+        "title": "Chart Analyzer",
+        "line": "Drop in any chart, get an instant AI read."
+      },
+      "more": "Learn more"
     }
   }
 }

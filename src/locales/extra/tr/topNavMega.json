@@ -21,14 +21,7 @@
       "trading": "İşlemleri planlama ve yönetme araçları: pozisyonlanma, fonlama, pozisyon büyüklüğü ve uyarılar."
     },
     "pro": {
-      "badge": "Pro",
-      "kicker": "coinhintz Pro",
-      "title": "Bu menüdeki Pro araçların kilidini aç",
-      "sub": "Ayrıca coinhintz'teki diğer tüm Pro özellikler. İstediğin zaman iptal et.",
-      "cta": "Pro'ya geç",
-      "h1": "Daha akıllı işlem yap",
-      "h2": "Pro araçlarla",
-      "line": "{{list}} ve tüm Pro özellikler"
+      "badge": "Pro"
     },
     "agent": {
       "kicker": "Yeni · Elite",
@@ -43,7 +36,55 @@
       ],
       "h1": "Agent ready",
       "h2": "yapay zeka yardımcın",
-      "line": "Herhangi bir coini sor, net bir yorum al"
+      "line": "Herhangi bir coini sor, net bir yorum al",
+      "label": "Agent ready · Elite",
+      "tryIt": "Dene",
+      "prompts": [
+        "SOL'u ne hareket ettiriyor?",
+        "Kâr almalı mıyım?",
+        "Bu sahte bir kırılım mı?",
+        "Stopum nerede olmalı?",
+        "BTC şu an alınır mı?"
+      ],
+      "demo": {
+        "menu": "Menü",
+        "cash": "PORTFÖY · NAKİT",
+        "placeholder": "Ajana ne yapacağını söyle…",
+        "greet": "Selam! Radarında ne var?",
+        "tabCap": "Piyasa değeri",
+        "tabGain": "En çok yükselenler",
+        "hint": "Başlamak için birine dokun ya da bir coin söyle.",
+        "you1": "Şimdi SOL alayım mı?",
+        "bot1": "SOL bugün <up>%+3,1</up>. ProVision <b>4s'te Al</b> gösteriyor, geçersizlik <b>136 $</b> altında. RSI 58, fonlama nötr.",
+        "tail1": "136 $ altına stop ile küçük bir giriş kuruluma uyuyor. Yatırım tavsiyesi değildir.",
+        "you2": "150 $'a gelirse haber ver",
+        "bot2": "Tamam ✓ <b>SOL</b> <b>150 $</b>'a ulaştığı anda haber vereceğim.",
+        "buy": "AL",
+        "invalidation": "Geçersizlik 136 $",
+        "check": "Signal Check 71/100"
+      },
+      "read": "Yapay zeka yardımcın piyasayı senin için okur.",
+      "promo": {
+        "kicker": "Yeni · Elite",
+        "hlA": "İşlem asistanınla tanış:",
+        "hlB": "Agent ready",
+        "desc": "Herhangi bir coini kendi sözlerinle sor; canlı fiyatlara, sinyallere ve piyasa verilerine dayanan net bir yanıt al. Yaz ya da söyle.",
+        "b1": "Grafiği ve sinyalleri senin için okur",
+        "b2": "Giriş, stop ve büyüklüğü planlar",
+        "b3": "İstediğinde fiyat alarmı kurar",
+        "cta": "Agent ready'yi dene"
+      }
+    },
+    "feature": {
+      "technical": {
+        "title": "Candle Insights",
+        "line": "Yapay zeka her mumu senin için okur."
+      },
+      "trading": {
+        "title": "Chart Analyzer",
+        "line": "Herhangi bir grafiği yükle, anında yapay zeka yorumu al."
+      },
+      "more": "Daha fazla bilgi"
     }
   }
 }

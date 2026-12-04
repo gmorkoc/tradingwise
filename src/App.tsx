@@ -506,46 +506,124 @@ function NavIcon({ d, size = 22 }: { d: string | string[]; size?: number }) {
 }
 
 
-/** Desktop mega menu promo for Agent ready: a short chat that plays on a
- *  loop — a question, the agent "typing", its answer, a follow-up… — then
- *  starts over. Lines from topNavMega.agent.convo (even = user, odd = agent). */
-function AgentConvo() {
+
+
+/** Agent ready demo phone (same script as the About page's): the agent
+ *  greets, shows coin shortcuts, you pick SOL, a question types into the
+ *  input and sends, the agent "types" then answers word by word with a
+ *  SOL · 4h signal card, a follow-up sets an alert — then it loops.
+ *  Copy: topNavMega.agent.demo (<b>…</b> bold, <up>…</up> green). */
+type DemoTok = { w: string; k: "" | "b" | "up" };
+function demoTokens(s: string): DemoTok[] {
+  const out: DemoTok[] = [];
+  for (const part of s.split(/(<b>.*?<\/b>|<up>.*?<\/up>)/)) {
+    if (!part) continue;
+    const m = part.match(/^<(b|up)>(.*)<\/\1>$/);
+    const k = (m ? m[1] : "") as DemoTok["k"];
+    for (const w of (m ? m[2] : part).split(/(?<=\s)/)) if (w) out.push({ w, k });
+  }
+  return out;
+}
+function DemoText({ toks, n }: { toks: DemoTok[]; n?: number }) {
+  return <>{toks.slice(0, n ?? toks.length).map((t, i) => t.k === "b" ? <b key={i}>{t.w}</b> : t.k === "up" ? <span key={i} className="mar-up">{t.w}</span> : <Fragment key={i}>{t.w}</Fragment>)}</>;
+}
+type DemoMsg = { id: number; who: "you" | "bot"; toks?: DemoTok[]; n?: number; dots?: boolean; card?: boolean; starter?: boolean };
+function AgentPhoneDemo() {
   const { t } = useTranslation();
-  const lines = t("topNavMega.agent.convo", { returnObjects: true }) as unknown;
-  const msgs = Array.isArray(lines) ? (lines as string[]) : [];
-  // step: how many lines are shown; when the next line is the agent's, a
-  // typing indicator shows first.
-  const [step, setStep] = useState(1);
-  const [typing, setTyping] = useState(false);
+  const d = (k: string) => t(`topNavMega.agent.demo.${k}`);
+  const [msgs, setMsgs] = useState<DemoMsg[]>([]);
+  const [field, setField] = useState("");
+  const [sendGo, setSendGo] = useState(false);
+  const [solTap, setSolTap] = useState(false);
   useEffect(() => {
-    if (!msgs.length) return;
-    let id: number;
-    if (step >= msgs.length) {
-      id = window.setTimeout(() => { setTyping(false); setStep(1); }, 4200);
-    } else if (step % 2 === 1 && !typing) {
-      id = window.setTimeout(() => setTyping(true), 500);
-    } else if (typing) {
-      id = window.setTimeout(() => { setTyping(false); setStep((s) => s + 1); }, 1300);
-    } else {
-      id = window.setTimeout(() => setStep((s) => s + 1), 2600);
+    let dead = false;
+    let uid = 0;
+    const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms));
+    const push = (m: Omit<DemoMsg, "id">) => { const id = ++uid; setMsgs((a) => [...a, { ...m, id }]); return id; };
+    const patch = (id: number, p: Partial<DemoMsg>) => setMsgs((a) => a.map((m) => (m.id === id ? { ...m, ...p } : m)));
+    const stream = async (id: number, toks: DemoTok[]) => {
+      patch(id, { dots: false, toks, n: 0 });
+      for (let i = 1; i <= toks.length && !dead; i++) { patch(id, { n: i }); await sleep(55); }
+    };
+    const typeIn = async (s: string) => {
+      for (let i = 1; i <= s.length && !dead; i++) { setField(s.slice(0, i)); await sleep(38 + Math.random() * 40); }
+      await sleep(350); setSendGo(true); await sleep(180); setSendGo(false); setField("");
+    };
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const greet = demoTokens(d("greet"));
+    const script: { you?: string; bot?: DemoTok[]; card?: boolean }[] = [
+      { you: d("you1") },
+      { bot: demoTokens(`${d("bot1")} ${d("tail1")}`), card: true },
+      { you: d("you2") },
+      { bot: demoTokens(d("bot2")) },
+    ];
+    if (reduce) {
+      setMsgs([{ id: 1, who: "bot", toks: greet }, { id: 2, who: "bot", starter: true },
+        ...script.map((s, i) => ({ id: i + 3, who: (s.you ? "you" : "bot") as "you" | "bot", toks: s.you ? demoTokens(s.you) : s.bot, card: s.card }))]);
+      return;
     }
-    return () => window.clearTimeout(id);
-  }, [step, typing, msgs.length]);
+    (async () => {
+      while (!dead) {
+        setMsgs([]); setField(""); setSolTap(false);
+        await sleep(600); if (dead) return;
+        const hi = push({ who: "bot", dots: true });
+        await sleep(900); if (dead) return;
+        await stream(hi, greet); await sleep(300); if (dead) return;
+        push({ who: "bot", starter: true });
+        await sleep(2400); if (dead) return;
+        setSolTap(true); await sleep(500);
+        for (const s of script) {
+          if (dead) return;
+          if (s.you) { await typeIn(s.you); push({ who: "you", toks: demoTokens(s.you) }); await sleep(450); continue; }
+          const id = push({ who: "bot", dots: true });
+          await sleep(1300); if (dead) return;
+          await stream(id, s.bot!);
+          if (s.card) { await sleep(300); patch(id, { card: true }); }
+          await sleep(1400);
+        }
+        await sleep(4000);
+      }
+    })();
+    return () => { dead = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [t]);
+  const coins: [string, string, string, boolean][] = [["₿", "#f7931a", "BTC", false], ["Ξ", "#627eea", "ETH", true], ["S", "#9945ff", "SOL", true], ["X", "#23292f", "XRP", false]];
   return (
-    <div className="agent-convo" aria-hidden="true">
-      {msgs.slice(0, step).map((m, i) => (
-        <div key={`${i}-${m.slice(0, 8)}`} className={`agent-convo-msg agent-convo-msg--${i % 2 ? "agent" : "user"}`}>
-          {i % 2 === 1 && <span className="top-nav-mega-agent-orb" />}
-          <span className="agent-convo-bubble">{m}</span>
-        </div>
-      ))}
-      {typing && (
-        <div className="agent-convo-msg agent-convo-msg--agent">
-          <span className="top-nav-mega-agent-orb" />
-          <span className="agent-convo-bubble agent-convo-typing"><i /><i /><i /></span>
-        </div>
-      )}
-    </div>
+    <span className="mar-phone" aria-hidden="true">
+      <span className="mar">
+        <span className="mar-top"><span className="mar-name"><i />Agent ready</span><span className="mar-menu">{d("menu")}</span><span className="mar-x">×</span></span>
+        <span className="mar-cash"><span>{d("cash")}</span><b>$10,000</b></span>
+        <span className="mar-chat">
+          {msgs.map((m) => m.starter ? (
+            <span key={m.id} className="mar-start">
+              <span className="mar-tabs"><b>{d("tabCap")}</b><span>{d("tabGain")}</span></span>
+              <span className="mar-hint">{d("hint")}</span>
+              <span className="mar-coins">
+                {coins.map(([g, bg, sym]) => (
+                  <span key={sym} className={sym === "SOL" && solTap ? "tap" : undefined}><i style={{ background: bg }}>{g}</i>{sym}</span>
+                ))}
+              </span>
+            </span>
+          ) : (
+            <span key={m.id} className={`mar-msg mar-msg--${m.who}${m.dots ? " mar-dots" : ""}`}>
+              {m.dots ? (<><i /><i /><i /></>) : m.toks && <DemoText toks={m.toks} n={m.n} />}
+              {m.card && (
+                <span className="mar-card">
+                  <span className="mar-card-top"><span>SOL · 4h</span><span className="mar-buy">{d("buy")}</span></span>
+                  <svg viewBox="0 0 200 44" preserveAspectRatio="none"><path className="mar-area" d="M0,34 L18,31 L34,33 L52,27 L70,29 L88,22 L104,24 L122,17 L140,19 L158,12 L176,14 L200,6 L200,44 L0,44 Z" /><path className="mar-inv" d="M0,38 L200,38" /><path className="mar-line" d="M0,34 L18,31 L34,33 L52,27 L70,29 L88,22 L104,24 L122,17 L140,19 L158,12 L176,14 L200,6" /></svg>
+                  <span className="mar-card-foot"><span>{d("invalidation")}</span><span className="mar-up">{d("check")}</span></span>
+                </span>
+              )}
+            </span>
+          ))}
+        </span>
+        <span className="mar-input">
+          <span className="mar-field">{field ? (<>{field}<span className="mar-caret" /></>) : <span className="mar-ph">{d("placeholder")}</span>}</span>
+          <span className="mar-mic" />
+          <span className={`mar-send${sendGo ? " go" : ""}`}>↑</span>
+        </span>
+      </span>
+    </span>
   );
 }
 
@@ -4063,23 +4141,61 @@ function AppDashboard({
                                   the looping chat as its visual. */}
                               {cat.id === NAV_CATEGORIES[0].id && (
                                   <div className="top-nav-mega-side">
-                                    <div className="mega-banner mega-banner--agent">
-                                      <div className="mega-banner-copy">
-                                        <h3>{t("topNavMega.agent.h1")}<br />{t("topNavMega.agent.h2")}</h3>
-                                        <p>{t("topNavMega.agent.line")}</p>
-                                        <button
-                                          type="button"
-                                          className="mega-banner-cta"
-                                          onClick={() => { setGuestMenu(null); window.dispatchEvent(new CustomEvent("open-trading-agent")); }}
-                                        >
-                                          {t("topNavMega.agent.cta")}
-                                        </button>
-                                      </div>
-                                      <div className="mega-banner-art" aria-hidden="true">
-                                        <AgentConvo />
-                                      </div>
-                                    </div>
+                                    <button
+                                      type="button"
+                                      className="mega-banner mega-banner--agent"
+                                      onClick={() => { setGuestMenu(null); window.dispatchEvent(new CustomEvent("open-trading-agent")); }}
+                                    >
+                                      {/* Left: dark name over a large grey line, underlined "Try it". */}
+                                      <span className="mega-banner-copy agent-min">
+                                        <em className="agent-kicker"><span className="top-nav-mega-agent-orb" />{t("topNavMega.agent.promo.kicker")}</em>
+                                        <b>{t("topNavMega.agent.promo.hlA")} <span className="agent-grad">{t("topNavMega.agent.promo.hlB")}</span></b>
+                                        <span>{t("topNavMega.agent.promo.desc")}</span>
+                                        <span className="agent-points">
+                                          {(["b1", "b2", "b3"] as const).map((k) => (
+                                            <span key={k}>
+                                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7" /></svg>
+                                              {t(`topNavMega.agent.promo.${k}`)}
+                                            </span>
+                                          ))}
+                                        </span>
+                                        <u>{t("topNavMega.agent.promo.cta")} →</u>
+                                      </span>
+                                      {/* Right: the Agent ready demo phone (About page's). */}
+                                      <AgentPhoneDemo />
+                                    </button>
                                   </div>
+                              )}
+                              {/* Other menus: Coinbase-style feature — a solid
+                                  blue square image tile, dark title over a large
+                                  grey line, underlined "Learn more". */}
+                              {cat.id !== NAV_CATEGORIES[0].id && (
+                                <div className="top-nav-mega-side">
+                                  <button
+                                    type="button"
+                                    className="mega-feature"
+                                    onClick={() => {
+                                      setGuestMenu(null);
+                                      if (cat.id === "technical") openSection("candleai");
+                                      else setChartAnalyzeOpen(true);
+                                    }}
+                                  >
+                                    <span className={`mega-feature-tile mega-feature-tile--${cat.id}`} aria-hidden="true">
+                                      <svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+                                        {cat.id === "technical" ? (
+                                          <path d="M16 14v36M11 22h10v18H11zM32 8v40M27 16h10v22H27zM48 18v34M43 26h10v16H43z" />
+                                        ) : (
+                                          <path d="M10 20V10h10M44 10h10v10M54 44v10H44M20 54H10V44M18 42l10-11 8 7 12-15" />
+                                        )}
+                                      </svg>
+                                    </span>
+                                    <span className="mega-feature-txt">
+                                      <b>{t(`topNavMega.feature.${cat.id}.title`)}</b>
+                                      <span>{t(`topNavMega.feature.${cat.id}.line`)}</span>
+                                      <u>{t("topNavMega.feature.more")}</u>
+                                    </span>
+                                  </button>
+                                </div>
                               )}
                             </div>
                           </div>

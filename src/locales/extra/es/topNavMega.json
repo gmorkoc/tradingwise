@@ -21,14 +21,7 @@
       "trading": "Herramientas para planificar y gestionar operaciones: posicionamiento, financiación, tamaño de posición y alertas."
     },
     "pro": {
-      "badge": "Pro",
-      "kicker": "coinhintz Pro",
-      "title": "Desbloquea las herramientas Pro de este menú",
-      "sub": "Y todas las demás funciones Pro de coinhintz. Cancela cuando quieras.",
-      "cta": "Obtener Pro",
-      "h1": "Opera mejor",
-      "h2": "con las herramientas Pro",
-      "line": "{{list}} y todas las funciones Pro"
+      "badge": "Pro"
     },
     "agent": {
       "kicker": "Nuevo · Elite",
@@ -43,7 +36,55 @@
       ],
       "h1": "Agent ready",
       "h2": "tu copiloto con IA",
-      "line": "Pregunta por cualquier moneda y obtén una lectura clara"
+      "line": "Pregunta por cualquier moneda y obtén una lectura clara",
+      "label": "Agent ready · Elite",
+      "tryIt": "Pruébalo",
+      "prompts": [
+        "¿Qué está moviendo SOL?",
+        "¿Debería tomar ganancias?",
+        "¿Es una falsa ruptura?",
+        "¿Dónde pongo el stop?",
+        "¿Es buen momento para comprar BTC?"
+      ],
+      "demo": {
+        "menu": "Menú",
+        "cash": "CARTERA · EFECTIVO",
+        "placeholder": "Dile al agente qué hacer…",
+        "greet": "¡Hola! ¿Qué tienes en el radar?",
+        "tabCap": "Capitalización",
+        "tabGain": "Más suben",
+        "hint": "Toca una para empezar o dime una moneda.",
+        "you1": "¿Compro SOL ahora?",
+        "bot1": "SOL sube <up>+3,1%</up> hoy. ProVision marca <b>Compra en 4h</b>, con invalidación bajo <b>136 $</b>. RSI 58, financiación neutral.",
+        "tail1": "Una entrada pequeña con stop bajo 136 $ encaja con el escenario. No es asesoramiento financiero.",
+        "you2": "Avísame si llega a 150 $",
+        "bot2": "Hecho ✓ Te aviso en cuanto <b>SOL</b> llegue a <b>150 $</b>.",
+        "buy": "COMPRA",
+        "invalidation": "Invalidación 136 $",
+        "check": "Signal Check 71/100"
+      },
+      "read": "Tu copiloto con IA lee el mercado por ti.",
+      "promo": {
+        "kicker": "Nuevo · Elite",
+        "hlA": "Conoce a tu asistente de trading:",
+        "hlB": "Agent ready",
+        "desc": "Pregunta por cualquier moneda con tus palabras y recibe una respuesta clara, basada en precios en vivo, señales y datos del mercado. Escríbelo o dilo.",
+        "b1": "Lee el gráfico y las señales por ti",
+        "b2": "Planifica tu entrada, stop y tamaño",
+        "b3": "Crea alertas de precio cuando se lo pides",
+        "cta": "Probar Agent ready"
+      }
+    },
+    "feature": {
+      "technical": {
+        "title": "Candle Insights",
+        "line": "La IA lee cada vela por ti."
+      },
+      "trading": {
+        "title": "Chart Analyzer",
+        "line": "Sube cualquier gráfico y obtén una lectura de IA al instante."
+      },
+      "more": "Más información"
     }
   }
 }
