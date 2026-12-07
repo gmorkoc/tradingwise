@@ -34,7 +34,7 @@ const navBlock = appSrc.slice(appSrc.indexOf("const NAV_ITEMS"));
 const navBody = navBlock.slice(0, navBlock.indexOf("\n];"));
 const navIds = [...new Set([...navBody.matchAll(/id:\s*"([a-z-]+)"/g)].map((m) => m[1]))].filter((id) => id !== "chart" && id !== "markets")
   // Sign-in-gated pages (send signed-out visitors home) — not indexable.
-  .filter((id) => !["candleai", "options", "altanalysis", "correlation", "strategyalerts"].includes(id));
+  .filter((id) => !["candleai", "liqpools", "macro", "btcmodels", "whales", "hfchart","options", "altanalysis", "strategyalerts"].includes(id));
 const nav = JSON.parse(read("src/locales/en.json")).nav ?? {};
 // Pages whose nav label isn't under en.json "nav".
 nav.news = nav.news || "Crypto News";
@@ -53,7 +53,6 @@ const PAGE_DESC = {
   marketheatmap: "Crypto market heatmap: the whole market's moves at a glance, sized by market cap.",
   altanalysis: "Altcoin analysis: altcoin season, strength vs Bitcoin and rotation.",
   options: "Bitcoin and Ethereum options data: open interest, max pain and implied volatility.",
-  correlation: "Crypto correlation matrix: how coins move together.",
   strategyalerts: "Strategy alerts for crypto: get notified when your setup triggers.",
 };
 const pages = navIds.map((id) => ({ id, path: `/${PATH_ALIAS[id] ?? id}`, label: nav[id] || id }));

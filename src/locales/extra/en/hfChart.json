@@ -1,0 +1,83 @@
+{
+  "nav": { "hfchart": "HF Chart" },
+  "appShell": { "features": { "hfchart": "High-Frequency Chart" } },
+  "topNavMega": { "d": { "hfchart": "1-second candles, live delta and bot direction" } },
+  "globalSearch": { "sections": { "hfchart": { "label": "High-Frequency Chart", "desc": "1-second tick candles, buy/sell delta, CVD, bot direction and big trades for 35 pairs" } } },
+  "hfChart": {
+    "title": "High-Frequency Chart",
+    "pair": "{{coin}}USDT · Binance spot",
+    "status": { "connecting": "Connecting…", "live": "Live", "reconnecting": "Reconnecting…" },
+    "tk": { "price": "Price", "chg60": "60s change", "delta60": "60s delta", "tps": "Trades / sec", "bot": "Bot direction" },
+    "dir": { "buy": "Bot buying", "sell": "Bot selling", "neutral": "Neutral" },
+    "symbol": "Symbol",
+    "timeframe": "Candle timeframe",
+    "tf": { "1": "1s", "5": "5s", "15": "15s" },
+    "tools": {
+      "pause": "Pause chart",
+      "resume": "Resume live chart",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "markers": "Show bot markers",
+      "live": "Live"
+    },
+    "pausedBadge": "Paused · data still recording",
+    "loading": "Loading 1-second candles…",
+    "error": "Couldn't load data for this pair. Retrying with the live feed…",
+    "chart": { "delta": "Delta", "cvd": "CVD", "o": "O", "h": "H", "l": "L", "c": "C", "legend": "{{sym}} · {{tf}}" },
+    "legend": {
+      "botBuy": "Bot buying",
+      "botSell": "Bot selling",
+      "delta": "Buy − sell per bar",
+      "cvd": "Cumulative delta",
+      "hint": "Drag to pan · pinch or scroll to zoom · tap for details"
+    },
+    "bot": {
+      "title": "Bot direction",
+      "window": "Last 60s",
+      "collecting": "Collecting live trades…",
+      "strength": "Strength {{pct}}%",
+      "botBuys": "Bot buys {{usd}}",
+      "botSells": "Bot sells {{usd}}",
+      "none": "No automated patterns in the last minute: flow looks manual.",
+      "summary": {
+        "buy": "Automated orders lean to the buy side. {{share}}% of the last minute's volume matched bot patterns.",
+        "sell": "Automated orders lean to the sell side. {{share}}% of the last minute's volume matched bot patterns.",
+        "neutral": "Bots are active but split, or too small to matter. {{share}}% of the last minute's volume matched bot patterns."
+      }
+    },
+    "kind": { "size": "Repeated size", "timed": "Timed bursts", "iceberg": "Iceberg" },
+    "find": {
+      "sizeBuy": "{{count}} buys of exactly {{size}} {{base}} ({{usd}})",
+      "sizeSell": "{{count}} sells of exactly {{size}} {{base}} ({{usd}})",
+      "timedBuy": "{{count}} buy bursts of {{size}} {{base}} about every {{every}}s, like a TWAP bot ({{usd}})",
+      "timedSell": "{{count}} sell bursts of {{size}} {{base}} about every {{every}}s, like a TWAP bot ({{usd}})",
+      "icebergBuy": "Sellers hit ${{price}} {{count}} times and it kept refilling: a hidden buyer absorbed {{usd}}",
+      "icebergSell": "Buyers hit ${{price}} {{count}} times and it kept refilling: a hidden seller absorbed {{usd}}"
+    },
+    "flow": {
+      "title": "Order flow",
+      "buy": "Buys {{usd}} · {{pct}}%",
+      "sell": "Sells {{usd}} · {{pct}}%",
+      "tps": "Trades / sec",
+      "largest": "Largest trade"
+    },
+    "tape": {
+      "title": "Big trades",
+      "min": "Min",
+      "threshold": "Minimum trade size",
+      "time": "Time",
+      "price": "Price",
+      "size": "Size",
+      "empty": "Waiting for trades of {{usd}} or more…"
+    },
+    "how": {
+      "t1": "Every second counts",
+      "p1": "Each candle is 1, 5 or 15 seconds of real Binance spot trades, updated live. Pause to study a move while data keeps recording.",
+      "t2": "Delta and CVD",
+      "p2": "Green bars mean takers bought more than they sold in that bar; red means they sold more. The CVD line adds them up, so a rising CVD with flat price means buyers are being absorbed.",
+      "t3": "Bot direction",
+      "p3": "We scan the last minute for the same size repeated, same-size bursts on a timer and one price that keeps refilling. Cyan ▲ marks bot buying, amber ▼ bot selling."
+    },
+    "disclaimer": "Bot direction is a pattern-based estimate from public trades. It can't see who placed an order and isn't financial advice."
+  }
+}

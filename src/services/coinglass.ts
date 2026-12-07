@@ -675,7 +675,7 @@ async function fetchAllTimeCandles(coin: CoinSymbol | string): Promise<CandleDat
   return candles;
 }
 
-function computeCMEGap(spotCandles: CandleDataPoint[], currentPrice: number): CMEGap {
+export function computeCMEGap(spotCandles: CandleDataPoint[], currentPrice: number): CMEGap {
   // CME BTC futures close Friday ~21:00 UTC and reopen Sunday ~22:00 UTC.
   // We approximate gap prices using BTC spot hourly candles at those times.
   // Fill rule: gap is filled when price returns to the pre-gap Friday close level.

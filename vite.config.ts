@@ -131,6 +131,20 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           rewrite: (path) => path.replace(/^\/fred-api/, ''),
         },
+        // Yahoo Finance charts (forex, gold, stocks, ETFs, CME futures) — mirrors middleware.ts.
+        '/yf-api': {
+          target: 'https://query1.finance.yahoo.com',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/yf-api/, ''),
+          headers: { 'accept': 'application/json', 'user-agent': 'Mozilla/5.0 (compatible; coinhintz)' },
+        },
+        // Deribit public market data (no CORS upstream) — mirrors middleware.ts.
+        '/deribit-api': {
+          target: 'https://www.deribit.com',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/deribit-api/, ''),
+          headers: { 'accept': 'application/json' },
+        },
         '/td-api': {
           target: 'https://api.twelvedata.com',
           changeOrigin: true,

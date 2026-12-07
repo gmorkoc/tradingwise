@@ -27,9 +27,11 @@ interface Props {
   floating?: boolean;
   /** Phones: open straight at full height (dragging down closes it). */
   startFull?: boolean;
+  /** Hide the ✕ in the header (drag down / backdrop still close it). */
+  hideClose?: boolean;
 }
 
-export function BottomSheet({ open, onClose, title, children, className, bodyClassName, ariaLabel, desktopModal, headerExtra, floating, startFull }: Props) {
+export function BottomSheet({ open, onClose, title, children, className, bodyClassName, ariaLabel, desktopModal, headerExtra, floating, startFull, hideClose }: Props) {
   const { t } = useTranslation();
   const sheetRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -81,12 +83,14 @@ export function BottomSheet({ open, onClose, title, children, className, bodyCla
             <span className="bs-handle" aria-hidden="true" />
             <div className="bs-header-row">
               <div className="bs-title">{title}</div>
+              {!hideClose && (
               <button type="button" className="bs-close" onClick={onClose} aria-label={t("bottomSheet.close")}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18" />
                   <line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
               </button>
+              )}
             </div>
             {headerExtra && (
               // Own touches (typing, selecting) shouldn't drag the sheet.

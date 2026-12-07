@@ -205,12 +205,12 @@ export function PlanSheet(p: ShellProps) {
 
 const PRO_FEATURES: PlanFeature["key"][] = [
   "candleInsights", "aiAnalysis", "predictions", "onchain", "assistant",
-  "altAnalysis", "options", "correlation", "strategyAlerts", "pvCoins", "aiQuota",
+  "altAnalysis", "options", "strategyAlerts", "pvCoins", "aiQuota",
 ];
 const PRO_ICONS: Record<string, PlanFeature["icon"]> = {
   candleInsights: "candle", aiAnalysis: "spark", predictions: "trend", onchain: "chain",
   assistant: "chat", analyzeChart: "camera", altAnalysis: "layers", options: "options",
-  correlation: "grid", strategyAlerts: "bell", pvCoins: "eye", aiQuota: "gauge",
+  strategyAlerts: "bell", pvCoins: "eye", aiQuota: "gauge",
 };
 // "Everything in Pro" leads (and is highlighted), then Elite's extras.
 const ELITE_FEATURES: [string, PlanFeature["icon"]][] = [

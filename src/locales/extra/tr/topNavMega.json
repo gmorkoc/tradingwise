@@ -23,6 +23,9 @@
     "pro": {
       "badge": "Pro"
     },
+    "elite": {
+      "badge": "Elite"
+    },
     "agent": {
       "kicker": "Yeni · Elite",
       "title": "Agent ready",

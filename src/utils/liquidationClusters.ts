@@ -101,6 +101,117 @@ export function buildMatrix(candles: CandleDataPoint[], activeLevs: Lev[]) {
   return { matrix, pMin, pMax, maxVal, cols };
 }
 
+/* ── Liquidation pools (Pro) ───────────────────────────────────────────────
+ * Hard-edged price blocks per leverage tier: every candle opens positions
+ * around its close/mid, and each leverage's liquidation price gets a pool.
+ * Pools don't fade or blur — they keep growing until price trades through
+ * them, then they're gone ("taken"). Same price scale as buildMatrix so the
+ * candles and the axis line up whichever view is on. */
+export interface PoolData {
+  pMin: number; pMax: number; cols: number; rows: number;
+  /** cols × rows per active leverage (column-major, like buildMatrix). */
+  perLev: Partial<Record<Lev, Float32Array>>;
+  /** Sum of all active leverages. */
+  total: Float32Array;
+  /** Pools wiped by each candle (raw units) — one entry per candle & side. */
+  sweeps: PoolSweep[];
+}
+export interface PoolSweep {
+  col: number;
+  /** "long" = longs liquidated (price fell into them), "short" = shorts. */
+  side: "long" | "short";
+  /** Size-weighted price of the wiped pools. */
+  price: number;
+  amount: number;
+}
+
+/** `startCol` = lookback: only positions opened from that candle on count. */
+export function buildPools(candles: CandleDataPoint[], activeLevs: Lev[], rows: number, pad = 0.02, startCol = 0): PoolData {
+  let minP = Infinity, maxP = -Infinity;
+  for (const c of candles) { if (c.low < minP) minP = c.low; if (c.high > maxP) maxP = c.high; }
+  const pMin   = minP * (1 - pad);
+  const pMax   = maxP * (1 + pad);
+  const pRange = pMax - pMin;
+  const cols   = candles.length;
+  const toRow  = (p: number) => Math.floor(((p - pMin) / pRange) * rows);
+  const clamp  = (r: number) => Math.max(0, Math.min(rows - 1, r));
+
+  const vols   = candles.map(c => c.volume ?? 0).filter(v => v > 0).sort((a, b) => a - b);
+  const medVol = vols.length ? vols[Math.floor(vols.length / 2)] : 0;
+
+  const perLev: Partial<Record<Lev, Float32Array>> = {};
+  const acc: Partial<Record<Lev, Float32Array>> = {};
+  for (const lev of activeLevs) { perLev[lev] = new Float32Array(cols * rows); acc[lev] = new Float32Array(rows); }
+  const total = new Float32Array(cols * rows);
+  const sweeps: PoolSweep[] = [];
+  const step = pRange / rows;
+
+  for (let col = 0; col < cols; col++) {
+    if (col < startCol) continue; // before the lookback window: no pools yet
+    const c   = candles[col];
+    const mid = (c.open + c.close) / 2;
+    const vol = medVol > 0 && c.volume ? Math.min(c.volume / medVol, 6) : 1;
+    const lo  = clamp(toRow(c.low)), hi = clamp(toRow(c.high));
+    const openRow = toRow(c.open);
+    const base = col * rows;
+    let lAmt = 0, lPx = 0, sAmt = 0, sPx = 0;
+    for (const lev of activeLevs) {
+      const a = acc[lev]!;
+      // Price traded through → those pools were liquidated (a sweep).
+      for (let r = lo; r <= hi; r++) {
+        const v = a[r];
+        if (v > 0) {
+          const px = pMin + (r + 0.5) * step;
+          if (r < openRow) { lAmt += v; lPx += v * px; } else { sAmt += v; sPx += v * px; }
+        }
+        a[r] = 0;
+      }
+      const w = LEV_WEIGHTS[lev] * vol;
+      // Liquidation ≈ entry ∓ 1/lev, a touch closer for maintenance margin.
+      const d = 0.95 / lev;
+      for (const [entry, k] of [[c.close, 0.6], [mid, 0.4]] as const) {
+        const rl = toRow(entry * (1 - d)), rs = toRow(entry * (1 + d));
+        if (rl >= 0 && rl < rows && (rl < lo || rl > hi)) a[rl] += w * k;
+        if (rs >= 0 && rs < rows && (rs < lo || rs > hi)) a[rs] += w * k;
+      }
+      const out = perLev[lev]!;
+      for (let r = 0; r < rows; r++) { out[base + r] = a[r]; total[base + r] += a[r]; }
+    }
+    if (lAmt > 0) sweeps.push({ col, side: "long", price: lPx / lAmt, amount: lAmt });
+    if (sAmt > 0) sweeps.push({ col, side: "short", price: sPx / sAmt, amount: sAmt });
+  }
+  return { pMin, pMax, cols, rows, perLev, total, sweeps };
+}
+
+/** A run of neighbouring pool rows in one column, merged into one zone. */
+export interface PoolZone { lo: number; hi: number; center: number; amount: number }
+
+/** Group a column's pools into zones (rows ≥ `minFrac` of the column's
+ *  98th-percentile row join up). Sorted by price, low → high. */
+export function poolZones(pd: PoolData, col: number, minFrac = 0.12): PoolZone[] {
+  const { rows, total, pMin, pMax } = pd;
+  const step = (pMax - pMin) / rows;
+  const base = col * rows;
+  const vals: number[] = [];
+  for (let r = 0; r < rows; r++) if (total[base + r] > 0) vals.push(total[base + r]);
+  if (!vals.length) return [];
+  vals.sort((a, b) => a - b);
+  const ref = vals[Math.min(vals.length - 1, Math.floor(vals.length * 0.98))] || vals[vals.length - 1];
+  const out: PoolZone[] = [];
+  let cur: { r0: number; r1: number; amt: number; w: number } | null = null;
+  for (let r = 0; r <= rows; r++) {
+    const v = r < rows ? total[base + r] : 0;
+    if (v >= ref * minFrac) {
+      if (!cur) cur = { r0: r, r1: r, amt: 0, w: 0 };
+      cur.r1 = r; cur.amt += v; cur.w += v * (pMin + (r + 0.5) * step);
+    } else if (cur) {
+      out.push({ lo: pMin + cur.r0 * step, hi: pMin + (cur.r1 + 1) * step, center: cur.w / cur.amt, amount: cur.amt });
+      cur = null;
+    }
+  }
+  return out;
+}
+
 export interface ClusterInfo {
   priceLo: number; priceHi: number; priceCenter: number;
   strength: number; label: "extreme" | "high" | "moderate"; distancePct: number;

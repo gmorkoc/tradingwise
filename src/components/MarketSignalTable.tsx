@@ -340,14 +340,21 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
     const tabOrder = tab === "gainers" || tab === "losers" || tab === "trending";
     if (tabOrder && sort.key === "rank" && sort.dir === "asc") return out;
     const mul = sort.dir === "asc" ? 1 : -1;
-    return [...out].sort((a, b) => {
+    const sorted = [...out].sort((a, b) => {
       const va = sortVal(a, sort.key), vb = sortVal(b, sort.key);
       if (va == null && vb == null) return 0;
       if (va == null) return 1;
       if (vb == null) return -1;
       return (va < vb ? -1 : va > vb ? 1 : 0) * mul;
     });
-  }, [coins, tab, watched, trendingIds, capIdx, volIdx, chgF, hideStables, sigF, sigOpen, sort, query]);
+    // "All": starred (watchlist) coins pinned to the top, each group keeping
+    // the chosen sort. Ranked tabs (gainers/losers/trending) aren't pinned.
+    if (tab === "all" && user && watched.length) {
+      const star = new Set(watched);
+      return [...sorted.filter((c) => star.has(c.id)), ...sorted.filter((c) => !star.has(c.id))];
+    }
+    return sorted;
+  }, [coins, tab, watched, trendingIds, capIdx, volIdx, chgF, hideStables, sigF, sigOpen, sort, query, user]);
 
   const toggleWatch = (id: string) => {
     // Watchlist needs an account.

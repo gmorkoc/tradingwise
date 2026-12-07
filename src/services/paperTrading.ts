@@ -157,6 +157,17 @@ export interface PositionsListResponse {
   items: PositionsListItem[];
 }
 
+// Mirrors the edge function's ForecastChart (_shared/agentTools.ts): recent
+// candles + Agent ready's predicted path with P10–P90 bands and key levels.
+export interface ForecastChart {
+  coin: string; horizon: string; tf: string; stepSec: number;
+  candles: [number, number, number, number, number][];
+  now: number; nowTime: number;
+  path: { t: number; p10: number; p25: number; p50: number; p75: number; p90: number }[];
+  levels: { label: string; price: number; kind: "target" | "invalidation" | "magnetUp" | "magnetDown" }[];
+  confidence: number; confLabel: string; pUp: number; score: number;
+}
+
 export interface AgentMessage {
   id: number;
   conversationId: string;
@@ -181,6 +192,8 @@ export interface AgentMessage {
   thoughtProcess: string | null;
   navigateTo: NavigateToRequest | null;
   positionsList: PositionsListResponse | null;
+  // Agent ready's own forecast chart (persisted, forecast_chart column).
+  forecastChart?: ForecastChart | null;
   // "Ask Agent Ready" button (Advance Chart page) — the chart screenshot
   // a user turn was sent with, if any. Null for every normal typed
   // message and for every agent reply.
@@ -286,7 +299,7 @@ export async function updatePreferences(userId: string, partial: PreferencesUpda
   if (error) throw new Error(error.message);
 }
 
-const MESSAGE_COLUMNS = "id, conversation_id, role, content, action, basket, question, balance_update, news_sources, action_status, watch, watch_id, thought_process, navigate_to, positions_list, image_url, created_at";
+const MESSAGE_COLUMNS = "id, conversation_id, role, content, action, basket, question, balance_update, news_sources, action_status, watch, watch_id, thought_process, navigate_to, positions_list, forecast_chart, image_url, created_at";
 
 function rowToMessage(m: {
   id: number; conversation_id: string; role: "user" | "agent"; content: string;
@@ -295,7 +308,7 @@ function rowToMessage(m: {
   news_sources: NewsSource[] | null; action_status: AgentMessage["actionStatus"];
   watch: { coin: string; condition: string; interval: MarketInterval } | null; watch_id: string | null;
   thought_process: string | null; navigate_to: NavigateToRequest | null;
-  positions_list: PositionsListResponse | null; image_url: string | null; created_at: string;
+  positions_list: PositionsListResponse | null; forecast_chart?: ForecastChart | null; image_url: string | null; created_at: string;
 }): AgentMessage {
   return {
     id: m.id,
@@ -312,6 +325,7 @@ function rowToMessage(m: {
     thoughtProcess: m.thought_process,
     navigateTo: m.navigate_to,
     positionsList: m.positions_list,
+    forecastChart: m.forecast_chart ?? null,
     imageUrl: m.image_url,
     actionStatus: m.action_status,
     createdAt: m.created_at,
@@ -401,7 +415,7 @@ async function insertMessage(
   newsSources: NewsSource[] | null = null, balanceUpdate: BalanceUpdate | null = null,
   thoughtProcess: string | null = null, watch: { coin: string; condition: string; interval: MarketInterval } | null = null,
   navigateTo: NavigateToRequest | null = null, positionsList: PositionsListResponse | null = null,
-  imageUrl: string | null = null
+  imageUrl: string | null = null, forecastChart: ForecastChart | null = null
 ): Promise<AgentMessage> {
   const { data, error } = await supabase
     .from("agent_messages")
@@ -421,6 +435,7 @@ async function insertMessage(
       thought_process: thoughtProcess,
       navigate_to: navigateTo,
       positions_list: positionsList,
+      ...(forecastChart ? { forecast_chart: forecastChart } : {}),
       image_url: imageUrl,
     })
     .select(MESSAGE_COLUMNS)
@@ -545,6 +560,7 @@ export async function sendAgentMessage(
     preferencesUpdate: PreferencesUpdate | null;
     navigateTo: NavigateToRequest | null;
     positionsList: PositionsListResponse | null;
+    forecastChart?: ForecastChart | null;
   };
   try {
     parsedResult = JSON.parse(jsonLine.slice(2));
@@ -562,7 +578,7 @@ export async function sendAgentMessage(
   // the exact condition (and its timeframe) before anything real starts
   // being watched, instead of this silently happening the moment a reply
   // streams in.
-  return insertMessage(userId, conversationId, "agent", reply, action, null, basket, question, newsSources, balanceUpdate, thoughtProcess, watch, navigateTo ?? null, positionsList ?? null);
+  return insertMessage(userId, conversationId, "agent", reply, action, null, basket, question, newsSources, balanceUpdate, thoughtProcess, watch, navigateTo ?? null, positionsList ?? null, null, parsedResult.forecastChart ?? null);
 }
 
 // Synthesizes `text` via OpenAI's neural TTS (agent-speech edge function)

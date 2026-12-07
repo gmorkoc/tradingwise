@@ -23,6 +23,9 @@
     "pro": {
       "badge": "Pro"
     },
+    "elite": {
+      "badge": "Elite"
+    },
     "agent": {
       "kicker": "Nuevo · Elite",
       "title": "Agent ready",

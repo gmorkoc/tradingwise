@@ -1,0 +1,83 @@
+{
+  "nav": { "hfchart": "HF Grafik" },
+  "appShell": { "features": { "hfchart": "Yüksek Frekanslı Grafik" } },
+  "topNavMega": { "d": { "hfchart": "1 saniyelik mumlar, canlı delta ve bot yönü" } },
+  "globalSearch": { "sections": { "hfchart": { "label": "Yüksek Frekanslı Grafik", "desc": "35 parite için 1 saniyelik mumlar, alış/satış deltası, CVD, bot yönü ve büyük işlemler" } } },
+  "hfChart": {
+    "title": "Yüksek Frekanslı Grafik",
+    "pair": "{{coin}}USDT · Binance spot",
+    "status": { "connecting": "Bağlanıyor…", "live": "Canlı", "reconnecting": "Yeniden bağlanıyor…" },
+    "tk": { "price": "Fiyat", "chg60": "60sn değişim", "delta60": "60sn delta", "tps": "İşlem / sn", "bot": "Bot yönü" },
+    "dir": { "buy": "Botlar alıyor", "sell": "Botlar satıyor", "neutral": "Nötr" },
+    "symbol": "Parite",
+    "timeframe": "Mum zaman dilimi",
+    "tf": { "1": "1sn", "5": "5sn", "15": "15sn" },
+    "tools": {
+      "pause": "Grafiği duraklat",
+      "resume": "Canlı grafiğe devam et",
+      "zoomIn": "Yakınlaştır",
+      "zoomOut": "Uzaklaştır",
+      "markers": "Bot işaretlerini göster",
+      "live": "Canlı"
+    },
+    "pausedBadge": "Duraklatıldı · veriler kaydedilmeye devam ediyor",
+    "loading": "1 saniyelik mumlar yükleniyor…",
+    "error": "Bu paritenin verileri yüklenemedi. Canlı akışla yeniden deneniyor…",
+    "chart": { "delta": "Delta", "cvd": "CVD", "o": "A", "h": "Y", "l": "D", "c": "K", "legend": "{{sym}} · {{tf}}" },
+    "legend": {
+      "botBuy": "Botlar alıyor",
+      "botSell": "Botlar satıyor",
+      "delta": "Mum başına alış − satış",
+      "cvd": "Kümülatif delta",
+      "hint": "Kaydırmak için sürükle · yakınlaştırmak için sıkıştır veya kaydır · ayrıntı için dokun"
+    },
+    "bot": {
+      "title": "Bot yönü",
+      "window": "Son 60sn",
+      "collecting": "Canlı işlemler toplanıyor…",
+      "strength": "Güç %{{pct}}",
+      "botBuys": "Bot alışları {{usd}}",
+      "botSells": "Bot satışları {{usd}}",
+      "none": "Son dakikada otomatik bir desen yok: akış manuel görünüyor.",
+      "summary": {
+        "buy": "Otomatik emirler alış tarafına ağırlık veriyor. Son dakikadaki hacmin %{{share}} kadarı bot desenleriyle eşleşti.",
+        "sell": "Otomatik emirler satış tarafına ağırlık veriyor. Son dakikadaki hacmin %{{share}} kadarı bot desenleriyle eşleşti.",
+        "neutral": "Botlar aktif ama bölünmüş ya da etkili olamayacak kadar küçük. Son dakikadaki hacmin %{{share}} kadarı bot desenleriyle eşleşti."
+      }
+    },
+    "kind": { "size": "Tekrarlanan miktar", "timed": "Zamanlı patlamalar", "iceberg": "Buzdağı" },
+    "find": {
+      "sizeBuy": "Tam olarak {{size}} {{base}} büyüklüğünde {{count}} alış ({{usd}})",
+      "sizeSell": "Tam olarak {{size}} {{base}} büyüklüğünde {{count}} satış ({{usd}})",
+      "timedBuy": "Yaklaşık her {{every}}sn'de bir {{size}} {{base}} büyüklüğünde {{count}} alış patlaması, TWAP botu gibi ({{usd}})",
+      "timedSell": "Yaklaşık her {{every}}sn'de bir {{size}} {{base}} büyüklüğünde {{count}} satış patlaması, TWAP botu gibi ({{usd}})",
+      "icebergBuy": "Satıcılar ${{price}} seviyesine {{count}} kez vurdu ve seviye sürekli yenilendi: gizli bir alıcı {{usd}} emdi",
+      "icebergSell": "Alıcılar ${{price}} seviyesine {{count}} kez vurdu ve seviye sürekli yenilendi: gizli bir satıcı {{usd}} emdi"
+    },
+    "flow": {
+      "title": "Emir akışı",
+      "buy": "Alışlar {{usd}} · %{{pct}}",
+      "sell": "Satışlar {{usd}} · %{{pct}}",
+      "tps": "İşlem / sn",
+      "largest": "En büyük işlem"
+    },
+    "tape": {
+      "title": "Büyük işlemler",
+      "min": "Min",
+      "threshold": "Minimum işlem büyüklüğü",
+      "time": "Saat",
+      "price": "Fiyat",
+      "size": "Büyüklük",
+      "empty": "{{usd}} veya üzeri işlemler bekleniyor…"
+    },
+    "how": {
+      "t1": "Her saniye önemli",
+      "p1": "Her mum, Binance spot'taki gerçek işlemlerin 1, 5 veya 15 saniyesidir ve canlı güncellenir. Veriler kaydedilmeye devam ederken bir hareketi incelemek için duraklatın.",
+      "t2": "Delta ve CVD",
+      "p2": "Yeşil çubuklar, o mumda piyasa alıcılarının sattığından fazla aldığını; kırmızılar daha fazla sattığını gösterir. CVD çizgisi bunları toplar: fiyat yatayken yükselen CVD, alıcıların emildiği anlamına gelir.",
+      "t3": "Bot yönü",
+      "p3": "Son dakikada tekrarlanan aynı miktarı, sabit aralıklarla gelen aynı büyüklükteki patlamaları ve sürekli yenilenen tek bir fiyatı ararız. Camgöbeği ▲ bot alışını, kehribar ▼ bot satışını gösterir."
+    },
+    "disclaimer": "Bot yönü, herkese açık işlemlerdeki desenlere dayalı bir tahmindir. Emri kimin verdiğini bilemez ve yatırım tavsiyesi değildir."
+  }
+}

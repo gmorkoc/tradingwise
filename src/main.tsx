@@ -1,3 +1,5 @@
+// Must stay first: /tr/markets → language tr, address /markets (langUrl.ts).
+import './langUrl'
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { Capacitor } from '@capacitor/core'

@@ -1,6 +1,18 @@
 import { getFinanceNews, type FinanceSection } from './lib/financeNews';
 
-export const config = { matcher: ['/cg-api/:path*', '/cg-sdk/:path*', '/coinalyze-api/:path*', '/bn-api/:path*', '/gecko-api/:path*', '/ff-cal', '/etf-api/:path*', '/okx-api/:path*', '/finance-news'] };
+export const config = { matcher: ['/cg-api/:path*', '/cg-sdk/:path*', '/coinalyze-api/:path*', '/bn-api/:path*', '/gecko-api/:path*', '/ff-cal', '/etf-api/:path*', '/okx-api/:path*', '/finance-news', '/yf-api/:path*', '/deribit-api/:path*', '/fred-api/:path*'] };
+
+// Plain read-only market-data passthroughs (upstreams send no CORS header,
+// so the app and the web both need them proxied). Path is allow-listed per
+// upstream; CDN-cached briefly so viewers of the same chart share one call.
+const PASSTHROUGH: { prefix: string; origin: string; allow: RegExp; ttl: number }[] = [
+  // Yahoo Finance charts: forex, gold, stocks, ETFs, CME futures.
+  { prefix: '/yf-api/', origin: 'https://query1.finance.yahoo.com/', allow: /^v8\/finance\/chart\/[A-Za-z0-9=^.\-]+$/, ttl: 60 },
+  // Deribit public market data (perp candles).
+  { prefix: '/deribit-api/', origin: 'https://www.deribit.com/', allow: /^api\/v2\/public\/[a-z_]+$/, ttl: 30 },
+  // FRED series as CSV (macro & liquidity, correlation).
+  { prefix: '/fred-api/', origin: 'https://fred.stlouisfed.org/', allow: /^graph\/fredgraph\.csv$/, ttl: 3600 },
+];
 
 // Reflects whatever Origin actually sent the request, instead of checking
 // it against a fixed web-origin allowlist — that allowlist never included
@@ -35,6 +47,31 @@ export default async function middleware(req: Request): Promise<Response> {
   }
 
   const url = new URL(req.url);
+
+  for (const p of PASSTHROUGH) {
+    if (!url.pathname.startsWith(p.prefix)) continue;
+    const path = url.pathname.slice(p.prefix.length);
+    if (!p.allow.test(path)) return new Response('bad path', { status: 400, headers: corsHeaders(req) });
+    const upstream = new URL(p.origin + path);
+    upstream.search = url.search;
+    try {
+      const response = await fetch(upstream.toString(), {
+        headers: { accept: 'application/json, text/csv', 'user-agent': 'Mozilla/5.0 (compatible; coinhintz)' },
+      });
+      const body = await response.text();
+      return new Response(body, {
+        status: response.status,
+        headers: {
+          'content-type': response.headers.get('content-type') ?? 'application/json',
+          'cache-control': `public, s-maxage=${p.ttl}, stale-while-revalidate=${p.ttl * 4}`,
+          vary: 'Origin',
+          ...corsHeaders(req),
+        },
+      });
+    } catch {
+      return new Response('upstream error', { status: 502, headers: corsHeaders(req) });
+    }
+  }
 
   // ── Economic calendar (Pro Vision event warnings) ─────────────────────────
   // This week's scheduled macro events (FOMC, CPI, jobs, GDP…). The upstream

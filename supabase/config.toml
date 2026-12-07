@@ -453,3 +453,7 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 
 [functions.hl-top-traders]
 verify_jwt = false
+
+# Public market data (Hyperliquid whales page) — no user needed.
+[functions.hl-whales]
+verify_jwt = false

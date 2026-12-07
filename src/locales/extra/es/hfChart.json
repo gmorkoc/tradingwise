@@ -1,0 +1,83 @@
+{
+  "nav": { "hfchart": "Gráfico HF" },
+  "appShell": { "features": { "hfchart": "Gráfico de alta frecuencia" } },
+  "topNavMega": { "d": { "hfchart": "Velas de 1 segundo, delta en vivo y dirección de bots" } },
+  "globalSearch": { "sections": { "hfchart": { "label": "Gráfico de alta frecuencia", "desc": "Velas de 1 segundo, delta compra/venta, CVD, dirección de bots y grandes operaciones en 35 pares" } } },
+  "hfChart": {
+    "title": "Gráfico de alta frecuencia",
+    "pair": "{{coin}}USDT · Binance spot",
+    "status": { "connecting": "Conectando…", "live": "En vivo", "reconnecting": "Reconectando…" },
+    "tk": { "price": "Precio", "chg60": "Cambio 60s", "delta60": "Delta 60s", "tps": "Operaciones / s", "bot": "Dirección bots" },
+    "dir": { "buy": "Bots comprando", "sell": "Bots vendiendo", "neutral": "Neutral" },
+    "symbol": "Par",
+    "timeframe": "Temporalidad de las velas",
+    "tf": { "1": "1s", "5": "5s", "15": "15s" },
+    "tools": {
+      "pause": "Pausar gráfico",
+      "resume": "Reanudar gráfico en vivo",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "markers": "Mostrar marcas de bots",
+      "live": "En vivo"
+    },
+    "pausedBadge": "En pausa · los datos se siguen registrando",
+    "loading": "Cargando velas de 1 segundo…",
+    "error": "No se pudieron cargar los datos de este par. Reintentando con el feed en vivo…",
+    "chart": { "delta": "Delta", "cvd": "CVD", "o": "A", "h": "M", "l": "m", "c": "C", "legend": "{{sym}} · {{tf}}" },
+    "legend": {
+      "botBuy": "Bots comprando",
+      "botSell": "Bots vendiendo",
+      "delta": "Compra − venta por vela",
+      "cvd": "Delta acumulado",
+      "hint": "Arrastra para desplazar · pellizca o usa la rueda para zoom · toca para ver detalles"
+    },
+    "bot": {
+      "title": "Dirección de bots",
+      "window": "Últimos 60s",
+      "collecting": "Recogiendo operaciones en vivo…",
+      "strength": "Fuerza {{pct}}%",
+      "botBuys": "Compras bot {{usd}}",
+      "botSells": "Ventas bot {{usd}}",
+      "none": "Sin patrones automáticos en el último minuto: el flujo parece manual.",
+      "summary": {
+        "buy": "Las órdenes automáticas se inclinan hacia la compra. El {{share}}% del volumen del último minuto coincide con patrones de bots.",
+        "sell": "Las órdenes automáticas se inclinan hacia la venta. El {{share}}% del volumen del último minuto coincide con patrones de bots.",
+        "neutral": "Hay bots activos pero divididos o demasiado pequeños para importar. El {{share}}% del volumen del último minuto coincide con patrones de bots."
+      }
+    },
+    "kind": { "size": "Tamaño repetido", "timed": "Ráfagas temporizadas", "iceberg": "Iceberg" },
+    "find": {
+      "sizeBuy": "{{count}} compras de exactamente {{size}} {{base}} ({{usd}})",
+      "sizeSell": "{{count}} ventas de exactamente {{size}} {{base}} ({{usd}})",
+      "timedBuy": "{{count}} ráfagas de compra de {{size}} {{base}} cada ~{{every}}s, como un bot TWAP ({{usd}})",
+      "timedSell": "{{count}} ráfagas de venta de {{size}} {{base}} cada ~{{every}}s, como un bot TWAP ({{usd}})",
+      "icebergBuy": "Los vendedores golpearon ${{price}} {{count}} veces y se seguía rellenando: un comprador oculto absorbió {{usd}}",
+      "icebergSell": "Los compradores golpearon ${{price}} {{count}} veces y se seguía rellenando: un vendedor oculto absorbió {{usd}}"
+    },
+    "flow": {
+      "title": "Flujo de órdenes",
+      "buy": "Compras {{usd}} · {{pct}}%",
+      "sell": "Ventas {{usd}} · {{pct}}%",
+      "tps": "Operaciones / s",
+      "largest": "Mayor operación"
+    },
+    "tape": {
+      "title": "Grandes operaciones",
+      "min": "Mín.",
+      "threshold": "Tamaño mínimo de operación",
+      "time": "Hora",
+      "price": "Precio",
+      "size": "Tamaño",
+      "empty": "Esperando operaciones de {{usd}} o más…"
+    },
+    "how": {
+      "t1": "Cada segundo cuenta",
+      "p1": "Cada vela son 1, 5 o 15 segundos de operaciones reales de Binance spot, actualizadas en vivo. Pausa para estudiar un movimiento mientras los datos se siguen registrando.",
+      "t2": "Delta y CVD",
+      "p2": "Las barras verdes indican que los tomadores compraron más de lo que vendieron en esa vela; las rojas, que vendieron más. La línea CVD las suma: un CVD que sube con el precio plano significa que se están absorbiendo compradores.",
+      "t3": "Dirección de bots",
+      "p3": "Analizamos el último minuto buscando el mismo tamaño repetido, ráfagas del mismo tamaño a intervalos fijos y un precio que se sigue rellenando. ▲ cian marca bots comprando, ▼ ámbar bots vendiendo."
+    },
+    "disclaimer": "La dirección de bots es una estimación basada en patrones de operaciones públicas. No puede saber quién colocó una orden y no es asesoramiento financiero."
+  }
+}

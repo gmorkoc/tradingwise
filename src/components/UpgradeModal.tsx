@@ -96,7 +96,7 @@ const FEATURE_ICONS: { match: RegExp; d: string[] }[] = [
   { match: /analyze a chart|chart analyzer|screenshot/i, d: ["M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z", "M12 17a4 4 0 100-8 4 4 0 000 8z"] },
   { match: /charts|drawing/i,           d: ["M3 3v18h18", "M7 14l4-4 4 4 5-6"] },
   { match: /indicator/i,                d: ["M15 4V2", "M15 16v-2", "M8 9h2", "M20 9h2", "M17.8 11.8L19 13", "M15 9h.01", "M17.8 6.2L19 5", "M3 21l9-9", "M12.2 6.2L11 5"] },
-  { match: /alt analysis|options|correlation/i, d: ["M3 3h7v7H3z", "M14 3h7v7h-7z", "M14 14h7v7h-7z", "M3 14h7v7H3z"] },
+  { match: /alt analysis|options/i, d: ["M3 3h7v7H3z", "M14 3h7v7h-7z", "M14 14h7v7h-7z", "M3 14h7v7H3z"] },
   { match: /strategy alerts|alerts/i,   d: ["M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9", "M13.7 21a2 2 0 01-3.4 0"] },
   { match: /prediction/i,               d: ["M12 22a10 10 0 100-20 10 10 0 000 20z", "M12 18a6 6 0 100-12 6 6 0 000 12z", "M12 14a2 2 0 100-4 2 2 0 000 4z"] },
   { match: /coinbase|premium/i,         d: ["M12 1v22", "M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"] },

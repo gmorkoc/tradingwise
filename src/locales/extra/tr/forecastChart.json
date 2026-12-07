@@ -1,0 +1,16 @@
+{
+  "forecastChart": {
+    "title": "{{coin}} · {{horizon}} tahmin",
+    "h": { "4h": "4 saatlik", "12h": "12 saatlik", "24h": "24 saatlik", "3d": "3 günlük", "7d": "1 haftalık", "30d": "1 aylık", "90d": "3 aylık" },
+    "confidence": "Güven %{{pct}} · {{label}}",
+    "conf": { "hi": "Yüksek", "mid": "Orta", "lo": "Düşük" },
+    "target": "Hedef {{price}}",
+    "pUp": "Yükselme ihtimali %{{pct}}",
+    "range": "%80 aralık {{lo}}–{{hi}}",
+    "aria": "Agent ready'nin {{coin}} tahmin grafiği",
+    "now": "Şimdi",
+    "level": { "target": "HEDEF", "invalidation": "GEÇERSİZLİK", "magnetUp": "MIKNATIS", "magnetDown": "MIKNATIS" },
+    "legend": { "path": "Tahmini yol", "band50": "%50 bant", "band80": "%80 bant" },
+    "note": "coinhintz modellerinden (ProVision, trend, likidite havuzları, emir defteri, balinalar, fonlama, makro) olasılıksal tahmin. Yatırım tavsiyesi değildir."
+  }
+}

@@ -76,6 +76,7 @@ const newConversationId = (): string => {
   });
 };
 import "../styles/TradingAgent.css";
+import { ForecastChartCard } from "./ForecastChartCard";
 
 // iOS only (native SFSpeechRecognizer via the Capacitor plugin) — same
 // scoping as push notifications/RevenueCat IAP elsewhere in this app.
@@ -2861,7 +2862,7 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
               </p>
             )}
             {messages.map((m) => (
-              <div key={m.id} className={`ta-msg ta-msg--${m.role}${m.positionsList ? " ta-msg--wide" : ""}`}>
+              <div key={m.id} className={`ta-msg ta-msg--${m.role}${m.positionsList || m.forecastChart ? " ta-msg--wide" : ""}`}>
                 {/* The model is told to keep "reply" to a short verdict separate
                     from the narration, but for a trivial turn (small talk,
                     no real analysis) it sometimes writes the same short text
@@ -3039,6 +3040,7 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
                 {m.positionsList && (
                   <PositionsListCard list={m.positionsList} coinTickers={coinTickers} />
                 )}
+                {m.forecastChart && <ForecastChartCard data={m.forecastChart} />}
                 {m.balanceUpdate && (
                   <div className={`ta-proposal ta-proposal--${m.actionStatus}`}>
                     <div className="ta-proposal-row">

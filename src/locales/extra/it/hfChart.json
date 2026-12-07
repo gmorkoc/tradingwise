@@ -1,0 +1,83 @@
+{
+  "nav": { "hfchart": "Grafico HF" },
+  "appShell": { "features": { "hfchart": "Grafico ad alta frequenza" } },
+  "topNavMega": { "d": { "hfchart": "Candele da 1 secondo, delta live e direzione dei bot" } },
+  "globalSearch": { "sections": { "hfchart": { "label": "Grafico ad alta frequenza", "desc": "Candele da 1 secondo, delta acquisti/vendite, CVD, direzione dei bot e grandi scambi su 35 coppie" } } },
+  "hfChart": {
+    "title": "Grafico ad alta frequenza",
+    "pair": "{{coin}}USDT · Binance spot",
+    "status": { "connecting": "Connessione…", "live": "Live", "reconnecting": "Riconnessione…" },
+    "tk": { "price": "Prezzo", "chg60": "Variaz. 60s", "delta60": "Delta 60s", "tps": "Scambi / s", "bot": "Direzione bot" },
+    "dir": { "buy": "Bot in acquisto", "sell": "Bot in vendita", "neutral": "Neutrale" },
+    "symbol": "Coppia",
+    "timeframe": "Timeframe delle candele",
+    "tf": { "1": "1s", "5": "5s", "15": "15s" },
+    "tools": {
+      "pause": "Metti in pausa il grafico",
+      "resume": "Riprendi il grafico live",
+      "zoomIn": "Ingrandisci",
+      "zoomOut": "Riduci",
+      "markers": "Mostra segnali bot",
+      "live": "Live"
+    },
+    "pausedBadge": "In pausa · i dati continuano a essere registrati",
+    "loading": "Caricamento candele da 1 secondo…",
+    "error": "Impossibile caricare i dati di questa coppia. Nuovo tentativo con il feed live…",
+    "chart": { "delta": "Delta", "cvd": "CVD", "o": "A", "h": "Max", "l": "Min", "c": "C", "legend": "{{sym}} · {{tf}}" },
+    "legend": {
+      "botBuy": "Bot in acquisto",
+      "botSell": "Bot in vendita",
+      "delta": "Acquisti − vendite per candela",
+      "cvd": "Delta cumulativo",
+      "hint": "Trascina per spostare · pizzica o scorri per lo zoom · tocca per i dettagli"
+    },
+    "bot": {
+      "title": "Direzione dei bot",
+      "window": "Ultimi 60s",
+      "collecting": "Raccolta degli scambi live…",
+      "strength": "Forza {{pct}}%",
+      "botBuys": "Acquisti bot {{usd}}",
+      "botSells": "Vendite bot {{usd}}",
+      "none": "Nessuno schema automatico nell'ultimo minuto: il flusso sembra manuale.",
+      "summary": {
+        "buy": "Gli ordini automatici pendono verso l'acquisto. Il {{share}}% del volume dell'ultimo minuto corrisponde a schemi di bot.",
+        "sell": "Gli ordini automatici pendono verso la vendita. Il {{share}}% del volume dell'ultimo minuto corrisponde a schemi di bot.",
+        "neutral": "I bot sono attivi ma divisi, o troppo piccoli per contare. Il {{share}}% del volume dell'ultimo minuto corrisponde a schemi di bot."
+      }
+    },
+    "kind": { "size": "Taglia ripetuta", "timed": "Raffiche temporizzate", "iceberg": "Iceberg" },
+    "find": {
+      "sizeBuy": "{{count}} acquisti da esattamente {{size}} {{base}} ({{usd}})",
+      "sizeSell": "{{count}} vendite da esattamente {{size}} {{base}} ({{usd}})",
+      "timedBuy": "{{count}} raffiche di acquisto da {{size}} {{base}} ogni ~{{every}}s, come un bot TWAP ({{usd}})",
+      "timedSell": "{{count}} raffiche di vendita da {{size}} {{base}} ogni ~{{every}}s, come un bot TWAP ({{usd}})",
+      "icebergBuy": "I venditori hanno colpito ${{price}} {{count}} volte e il livello si è sempre ricaricato: un acquirente nascosto ha assorbito {{usd}}",
+      "icebergSell": "Gli acquirenti hanno colpito ${{price}} {{count}} volte e il livello si è sempre ricaricato: un venditore nascosto ha assorbito {{usd}}"
+    },
+    "flow": {
+      "title": "Flusso degli ordini",
+      "buy": "Acquisti {{usd}} · {{pct}}%",
+      "sell": "Vendite {{usd}} · {{pct}}%",
+      "tps": "Scambi / s",
+      "largest": "Scambio più grande"
+    },
+    "tape": {
+      "title": "Grandi scambi",
+      "min": "Min",
+      "threshold": "Dimensione minima dello scambio",
+      "time": "Ora",
+      "price": "Prezzo",
+      "size": "Importo",
+      "empty": "In attesa di scambi da {{usd}} o più…"
+    },
+    "how": {
+      "t1": "Ogni secondo conta",
+      "p1": "Ogni candela è 1, 5 o 15 secondi di scambi reali su Binance spot, aggiornati live. Metti in pausa per studiare un movimento mentre i dati continuano a essere registrati.",
+      "t2": "Delta e CVD",
+      "p2": "Le barre verdi indicano che i taker hanno comprato più di quanto hanno venduto in quella candela; quelle rosse che hanno venduto di più. La linea CVD le somma: un CVD in salita con prezzo piatto significa che gli acquirenti vengono assorbiti.",
+      "t3": "Direzione dei bot",
+      "p3": "Analizziamo l'ultimo minuto cercando la stessa taglia ripetuta, raffiche della stessa taglia a intervalli fissi e un prezzo che continua a ricaricarsi. ▲ ciano indica bot in acquisto, ▼ ambra bot in vendita."
+    },
+    "disclaimer": "La direzione dei bot è una stima basata su schemi negli scambi pubblici. Non può sapere chi ha inserito un ordine e non è una consulenza finanziaria."
+  }
+}

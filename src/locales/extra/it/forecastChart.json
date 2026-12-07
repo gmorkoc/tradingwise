@@ -1,0 +1,16 @@
+{
+  "forecastChart": {
+    "title": "{{coin}} · previsione a {{horizon}}",
+    "h": { "4h": "4 ore", "12h": "12 ore", "24h": "24 ore", "3d": "3 giorni", "7d": "1 settimana", "30d": "1 mese", "90d": "3 mesi" },
+    "confidence": "Fiducia {{pct}}% · {{label}}",
+    "conf": { "hi": "Alta", "mid": "Media", "lo": "Bassa" },
+    "target": "Obiettivo {{price}}",
+    "pUp": "{{pct}}% di probabilità di salire",
+    "range": "Intervallo 80% {{lo}}–{{hi}}",
+    "aria": "Grafico di previsione di Agent ready per {{coin}}",
+    "now": "Ora",
+    "level": { "target": "OBIETTIVO", "invalidation": "INVALIDAZIONE", "magnetUp": "MAGNETE", "magnetDown": "MAGNETE" },
+    "legend": { "path": "Percorso previsto", "band50": "Banda 50%", "band80": "Banda 80%" },
+    "note": "Previsione probabilistica dai modelli di coinhintz (ProVision, trend, pool di liquidità, order book, balene, funding, macro). Non è un consiglio finanziario."
+  }
+}

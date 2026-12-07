@@ -27,7 +27,7 @@ const pages = [...new Set([...navBody.matchAll(/id:\s*"([a-z-]+)"/g)].map((m) =>
   .filter((id) => id !== "chart" && id !== "markets")
   // Signed-out visitors (and Google) get sent to the home page from these,
   // so listing them only produces "redirect"/"duplicate" reports.
-  .filter((id) => !["candleai", "options", "altanalysis", "correlation", "strategyalerts"].includes(id));
+  .filter((id) => !["candleai", "liqpools", "macro", "btcmodels", "whales", "hfchart","options", "altanalysis", "strategyalerts"].includes(id));
 
 const seen = new Set();
 const urls = [];

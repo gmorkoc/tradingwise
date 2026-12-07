@@ -37,6 +37,7 @@ import { AccountMenu } from "./components/AccountMenu";
 import { LearnSection } from "./components/LearnSection";
 import { LeveragePopup } from "./components/LeveragePopup";
 import { CoinHintzLogo, LogoIcon } from "./components/CoinHintzLogo";
+import { BootField } from "./components/BootField";
 import { PriceAlerts } from "./components/PriceAlerts";
 import { BuySignals } from "./components/BuySignals";
 import { useBuySignalRealtime } from "./hooks/useBuySignalRealtime";
@@ -158,6 +159,11 @@ const SUPPORTED_CHART_COINS = new Set<string>(COINS.map((c) => c.symbol as strin
 // sections they actually open. PriceChart stays a static import above
 // since "chart" is the default section, needed immediately on load.
 const LiquidationHeatmap = lazy(() => import("./components/LiquidationHeatmap").then(m => ({ default: m.LiquidationHeatmap })));
+const LiquidationPools = lazy(() => import("./components/LiquidationPools").then(m => ({ default: m.LiquidationPools })));
+const HighFrequencyChart = lazy(() => import("./components/HighFrequencyChart").then(m => ({ default: m.HighFrequencyChart })));
+const MacroLiquidity = lazy(() => import("./components/MacroLiquidity").then(m => ({ default: m.MacroLiquidity })));
+const HyperliquidWhales = lazy(() => import("./components/HyperliquidWhales").then(m => ({ default: m.HyperliquidWhales })));
+const BitcoinModels = lazy(() => import("./components/BitcoinModels").then(m => ({ default: m.BitcoinModels })));
 const HTFAnalysis = lazy(() => import("./components/HTFAnalysis").then(m => ({ default: m.HTFAnalysis })));
 const OnChainMetrics = lazy(() => import("./components/OnChainMetrics").then(m => ({ default: m.OnChainMetrics })));
 const PositionFlows = lazy(() => import("./components/PositionFlows").then(m => ({ default: m.PositionFlows })));
@@ -170,7 +176,6 @@ const CwPillStrip = lazy(() => import("./components/CandleWatcher").then(m => ({
 const TradeManager = lazy(() => import("./components/TradeManager").then(m => ({ default: m.TradeManager })));
 const AltAnalysis = lazy(() => import("./components/AltAnalysis").then(m => ({ default: m.AltAnalysis })));
 const OptionsAnalytics = lazy(() => import("./components/OptionsAnalytics").then(m => ({ default: m.OptionsAnalytics })));
-const CorrelationMatrix = lazy(() => import("./components/CorrelationMatrix").then(m => ({ default: m.CorrelationMatrix })));
 const StrategyAlerts = lazy(() => import("./components/StrategyAlerts").then(m => ({ default: m.StrategyAlerts })));
 const MarketHeatmap = lazy(() => import("./components/MarketHeatmap").then(m => ({ default: m.MarketHeatmap })));
 const FinanceNews = lazy(() => import("./components/FinanceNews").then(m => ({ default: m.FinanceNews })));
@@ -191,6 +196,11 @@ type SectionId =
   // Full Screen button/double-tap, not a NAV_ITEMS entry (no nav icon).
   | "advance-chart"
   | "heatmap"
+  | "liqpools"
+  | "macro"
+  | "btcmodels"
+  | "whales"
+  | "hfchart"
   | "onchain"
   | "htf"
   | "chat"
@@ -203,7 +213,6 @@ type SectionId =
   | "altanalysis"
   | "riskcalc"
   | "options"
-  | "correlation"
   | "strategyalerts"
   | "marketheatmap"
   | "news";
@@ -293,6 +302,11 @@ function readLocation(): { section: SectionId | null; coin: string | null } {
   if (seg === "candleinsights") return { section: "candleai", coin: null };
   // Liquidation Heatmap lives at /liquidationheatmap (old /heatmap still opens it).
   if (seg === "liquidationheatmap") return { section: "heatmap", coin: null };
+  if (seg === "liquidationpools") return { section: "liqpools", coin: null };
+  if (seg === "macro-liquidity") return { section: "macro", coin: null };
+  if (seg === "bitcoin-models") return { section: "btcmodels", coin: null };
+  if (seg === "hyperliquid-whales") return { section: "whales", coin: null };
+  if (seg === "high-frequency-chart") return { section: "hfchart", coin: null };
   // Long/Short Ratio lives at /long-short-ratio (old /positions still opens it).
   if (seg === "long-short-ratio") return { section: "positions", coin: null };
   if (seg && !seg.includes("/") && isSection(seg)) return { section: seg, coin: null };
@@ -303,6 +317,11 @@ function pathFor(section: SectionId, coin: string): string {
   if (section === "chart") return `/chart/${coinSlug(coin)}`;
   if (section === "candleai") return "/candleinsights";
   if (section === "heatmap") return "/liquidationheatmap";
+  if (section === "liqpools") return "/liquidationpools";
+  if (section === "macro") return "/macro-liquidity";
+  if (section === "btcmodels") return "/bitcoin-models";
+  if (section === "whales") return "/hyperliquid-whales";
+  if (section === "hfchart") return "/high-frequency-chart";
   if (section === "positions") return "/long-short-ratio";
   return `/${section}`;
 }
@@ -314,11 +333,27 @@ function urlFor(section: SectionId, coin: string): string {
 // one of these in the menu without access shows its upgrade promo
 // (PaywallPromo) instead of navigating; opening the URL directly still
 // lands on the page's own full-page paywall.
+// "After sign-in" destination ("section:<id>" or "agent"), in sessionStorage
+// so it survives the dashboard remount that signing in causes.
+const AFTER_AUTH_KEY = "afterAuthTarget";
+const setAfterAuth = (v: string) => { try { sessionStorage.setItem(AFTER_AUTH_KEY, v); } catch { /* storage off */ } };
+const takeAfterAuth = (): string | null => {
+  try {
+    const v = sessionStorage.getItem(AFTER_AUTH_KEY);
+    if (v) sessionStorage.removeItem(AFTER_AUTH_KEY);
+    return v;
+  } catch { return null; }
+};
+
 const PAYWALLED_PAGES: Partial<Record<SectionId, { tier: Tier; name: string }>> = {
   candleai: { tier: "pro", name: "Candle Insights" },
+  liqpools: { tier: "pro", name: "Liquidation Pools" },
+  macro: { tier: "pro", name: "Macro & Liquidity" },
+  btcmodels: { tier: "pro", name: "Bitcoin Models" },
+  whales: { tier: "pro", name: "Hyperliquid Whales" },
+  hfchart: { tier: "pro", name: "High-Frequency Chart" },
   altanalysis: { tier: "pro", name: "Alt Analysis" },
   options: { tier: "pro", name: "Options Analytics" },
-  correlation: { tier: "pro", name: "Correlation Matrix" },
   strategyalerts: { tier: "pro", name: "Strategy Alerts" },
 };
 
@@ -380,6 +415,46 @@ const NAV_ITEMS: {
     requiredTier: "pro",
     category: "market",
     d: ["M3 3h7v7H3z", "M14 3h7v7h-7z", "M3 14h7v7H3z", "M14 14h7v7h-7z"],
+  },
+  {
+    // Pro: hard-edged leverage pools, sweeps, stop checker, live liqs.
+    id: "liqpools",
+    labelKey: "nav.liqpools",
+    requiredTier: "pro",
+    category: "market",
+    d: ["M3 5h12", "M3 10h18", "M3 15h9", "M3 20h15"],
+  },
+  {
+    // Pro: Fed/global net liquidity vs BTC, regime read, 46 macro series.
+    id: "macro",
+    labelKey: "nav.macro",
+    requiredTier: "pro",
+    category: "market",
+    d: ["M3 3v18h18", "M7 15c2-4 4-6 6-3s4 1 6-5"],
+  },
+  {
+    // Pro: miner cost model, emission, BTC vs gold, treasuries, CME.
+    id: "btcmodels",
+    labelKey: "nav.btcmodels",
+    requiredTier: "pro",
+    category: "market",
+    d: ["M3 21h18", "M5 17l4-4 3 3 7-8", "M14 8h5v5"],
+  },
+  {
+    // Pro: 1-second candles, CVD and bot-direction detection.
+    id: "hfchart",
+    labelKey: "nav.hfchart",
+    requiredTier: "pro",
+    category: "trading",
+    d: "M3 12h3l2-6 3 12 3-9 2 5 2-2h3",
+  },
+  {
+    // Pro: top Hyperliquid accounts' live positions and liq levels.
+    id: "whales",
+    labelKey: "nav.whales",
+    requiredTier: "pro",
+    category: "trading",
+    d: ["M2 13c0 4 4 7 9 7h3c4 0 8-3 8-8 0-2-1-3-2-3-2 0-2 3-5 3H7c-3 0-5 1-5 1z", "M18 9c0-2 1-4 3-5"],
   },
   {
     id: "onchain",
@@ -461,16 +536,6 @@ const NAV_ITEMS: {
       "M12 21a9 9 0 1 0 0 -18 9 9 0 0 0 0 18",
       "M12 17a5 5 0 1 0 0 -10 5 5 0 0 0 0 10",
       "M12 13a1 1 0 1 0 0 -2 1 1 0 0 0 0 2",
-    ],
-  },
-  {
-    id: "correlation",
-    labelKey: "nav.correlation",
-    requiredTier: "pro",
-    category: "market",
-    d: [
-      "M9 18a6 6 0 1 0 0 -12 6 6 0 0 0 0 12",
-      "M15 18a6 6 0 1 0 0 -12 6 6 0 0 0 0 12",
     ],
   },
   {
@@ -619,7 +684,11 @@ function AgentPhoneDemo() {
         </span>
         <span className="mar-input">
           <span className="mar-field">{field ? (<>{field}<span className="mar-caret" /></>) : <span className="mar-ph">{d("placeholder")}</span>}</span>
-          <span className="mar-mic" />
+          <svg className="mar-mic" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <rect x="9" y="2" width="6" height="12" rx="3" />
+            <path d="M5 10a7 7 0 0 0 14 0" />
+            <path d="M12 17v4" />
+          </svg>
           <span className={`mar-send${sendGo ? " go" : ""}`}>↑</span>
         </span>
       </span>
@@ -734,10 +803,13 @@ function AppDashboard({
   // Agent Ready gate (floating trigger, mobile nav button, any
   // "open-trading-agent" dispatch): signed out → sign in / sign up;
   // signed in without Elite → Elite upsell. Elite users never hit this.
+  // Signed out → sign in first, then (once the plan has loaded) open Agent
+  // ready for Elite, or the Elite plan screen for everyone else.
   const agentGate = () => {
-    if (!user) onOpenAuth();
+    if (!user) { setAfterAuth("agent"); onOpenAuth(); }
     else setShowEliteUpsell(true);
   };
+  // (The "after sign-in" follow-up lives below, after useAuth().)
   // Badge count shown on FloatingNavBar's Notifications icon — kept in
   // sync by NotificationsCenter itself (mount-time fetch, and again
   // whenever something there changes it) via onUnreadCountChange, rather
@@ -786,7 +858,7 @@ function AppDashboard({
   }, [activeSection]);
   // Nav accordion — which of the three collapsible categories is open.
   // Defaults to whichever one contains the current section (so landing on
-  // e.g. #correlation opens Market Data automatically); all closed
+  // e.g. #onchain opens Market Data automatically); all closed
   // otherwise (e.g. landing on Chart/Candle AI) — manually toggling a
   // category (see the nav item's onClick below) still behaves as a
   // single-category accordion regardless of this default.
@@ -1397,6 +1469,38 @@ function AppDashboard({
 
   const { tier, user, profile, signOut, loading: authLoading } = useAuth();
   const { used: aiUsed, limit: aiLimit } = useAIQuota();
+  // Where to go after signing in (a locked page, or Agent ready) — kept in
+  // sessionStorage because signing in shows the boot screen while the
+  // profile loads, which remounts this whole dashboard (in-memory state
+  // like promoSection is gone by then). Once signed in and the plan has
+  // loaded: plan covers it → go there; otherwise → its tier/plan screen.
+  useEffect(() => {
+    if (!user || authLoading || profile?.id !== user.id) return;
+    const target = takeAfterAuth();
+    if (!target) return;
+    if (target === "agent") {
+      if (hasAccess(tier, "elite")) window.dispatchEvent(new CustomEvent("open-trading-agent"));
+      else setShowEliteUpsell(true);
+      return;
+    }
+    const id = target.slice("section:".length) as SectionId;
+    const gate = gateFor(id);
+    if (!gate || hasAccess(tier, gate.tier)) { setActiveSection(id); setPromoSection(null); }
+    else setPromoSection(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, profile, tier, authLoading]);
+  // Sign-in window closed without signing in → forget it. Checked against
+  // the real session a moment later: the window can close a beat before the
+  // new session reaches React state, and that must not count as "cancel".
+  useEffect(() => {
+    const h = () => {
+      window.setTimeout(() => {
+        supabase.auth.getSession().then(({ data }) => { if (!data.session) takeAfterAuth(); }).catch(() => {});
+      }, 2500);
+    };
+    window.addEventListener(AUTH_DISMISSED_EVENT, h);
+    return () => window.removeEventListener(AUTH_DISMISSED_EVENT, h);
+  }, []);
   // Extra coin charts: one row beside the main chart (maxExtraCharts =
   // 1 at 1600px+, 2 at 1900px+); Pro / Elite also get a second row of the
   // same width — up to 4 charts (1600px+) or 6 (1900px+) in all.
@@ -2812,11 +2916,69 @@ function AppDashboard({
     window.history.pushState({ appIdx: historyIdxRef.current }, "", want);
   }, [activeSection, coin]);
 
+  // Phones / apps: remember how far down each history entry was scrolled,
+  // so going Back lands where the user left that page (not at the top).
+  // Each entry remembers WHICH scroller it was (the content area or the
+  // window) and only that one is ever restored. Scrolling the window when
+  // the content area is the real scroller shifted the iOS WKWebView's touch
+  // layout away from what's drawn — every tap after Back hit empty <html>.
+  const scrollByIdxRef = useRef<Record<number, { y: number; win: boolean }>>({});
+  const restoreYRef = useRef<number | null>(null);
+  const isDesktopWidthRef = useRef(isDesktopWidth);
+  isDesktopWidthRef.current = isDesktopWidth;
+  useEffect(() => {
+    const el = mainContentRef.current;
+    const onEl = () => {
+      if (restoreYRef.current !== null || !el) return; // mid-restore: keep the target
+      scrollByIdxRef.current[historyIdxRef.current] = { y: el.scrollTop, win: false };
+    };
+    const onWin = () => {
+      if (restoreYRef.current !== null) return;
+      // Only counts when the content area itself isn't the one scrolled.
+      if (el && el.scrollTop > 0) return;
+      scrollByIdxRef.current[historyIdxRef.current] = { y: window.scrollY, win: true };
+    };
+    el?.addEventListener("scroll", onEl, { passive: true });
+    window.addEventListener("scroll", onWin, { passive: true });
+    return () => { el?.removeEventListener("scroll", onEl); window.removeEventListener("scroll", onWin); };
+  }, []);
+  const restoreScroll = (y: number, win: boolean) => {
+    restoreYRef.current = y;
+    const started = performance.now();
+    let stop = false;
+    const cancel = () => { stop = true; };
+    window.addEventListener("touchstart", cancel, { once: true, passive: true });
+    window.addEventListener("wheel", cancel, { once: true, passive: true });
+    // The page's content loads in after the switch — keep nudging until the
+    // page is tall enough to reach the saved spot (or ~2.5s passes).
+    const tick = () => {
+      const el = mainContentRef.current;
+      if (!stop) {
+        if (win) window.scrollTo(0, y);
+        else if (el && el.scrollHeight > el.clientHeight + 1) el.scrollTop = y;
+      }
+      const cur = win ? window.scrollY : el?.scrollTop ?? 0;
+      if (stop || Math.abs(cur - y) < 2 || performance.now() - started > 2500) {
+        restoreYRef.current = null;
+        window.removeEventListener("touchstart", cancel);
+        window.removeEventListener("wheel", cancel);
+        return;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+
   // Handle browser back/forward (path and #hash changes both fire popstate).
   useEffect(() => {
     const onPop = () => {
       const idx = (window.history.state as { appIdx?: number } | null)?.appIdx;
       historyIdxRef.current = typeof idx === "number" ? idx : 0;
+      const saved = scrollByIdxRef.current[historyIdxRef.current];
+      // Native app: the window never scrolls there (the content area does) —
+      // never restore a window offset in it.
+      const winOk = !Capacitor.isNativePlatform();
+      if (!isDesktopWidthRef.current && saved && saved.y > 0 && (!saved.win || winOk)) restoreScroll(saved.y, saved.win);
       const loc = readLocation();
       const sec = loc.section ?? "markets";
       skipNextHistoryPushRef.current = true;
@@ -2838,6 +3000,7 @@ function AppDashboard({
   const firstSectionRef = useRef(true);
   useLayoutEffect(() => {
     if (firstSectionRef.current) { firstSectionRef.current = false; return; }
+    if (restoreYRef.current !== null) return; // Back: restoring the saved spot
     mainContentRef.current?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
   }, [activeSection]);
@@ -3191,6 +3354,8 @@ function AppDashboard({
   const openSection = (id: SectionId): boolean => {
     const gate = gateFor(id);
     if (gate && !(user && hasAccess(tier, gate.tier))) {
+      // Signed out: remember it — after sign-in we go there if the plan covers it.
+      if (!user) setAfterAuth(`section:${id}`);
       setPromoSection(id);
       setMobileNavOpen(false);
       return false;
@@ -3207,10 +3372,24 @@ function AppDashboard({
     if (!gate || authLoading) return;
     if (user && profile?.id !== user.id) return;     // plan still loading
     if (user && hasAccess(tier, gate.tier)) return;
+    if (!user) setAfterAuth(`section:${activeSection}`);
     setPromoSection(activeSection);
     setActiveSection("markets");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeSection, user, profile, tier, authLoading]);
+  // The page someone wanted while signed out (promoSection) — once they've
+  // signed in and their plan has loaded: if the plan covers it, take them
+  // straight there instead of the upgrade screen; if not, the upgrade
+  // screen (PaywallPromo) stays up as before.
+  useEffect(() => {
+    if (!promoSection || !user || authLoading) return;
+    if (profile?.id !== user.id) return; // plan still loading
+    const gate = gateFor(promoSection);
+    if (gate && !hasAccess(tier, gate.tier)) return;
+    setActiveSection(promoSection);
+    setPromoSection(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [promoSection, user, profile, tier, authLoading]);
   const renderNavItem = (item: (typeof NAV_ITEMS)[number]) => (
     <button
       key={item.id}
@@ -3691,9 +3870,12 @@ function AppDashboard({
         />
         {(() => {
           const gate = promoSection ? gateFor(promoSection) : undefined;
+          // Signed in: hold the promo while the plan loads, and never show it
+          // when the plan already covers the page (the effect above goes there).
+          const holdPromo = !!user && !!gate && (profile?.id !== user.id || hasAccess(tier, gate.tier));
           return (
             <PaywallPromo
-              open={!!gate}
+              open={!!gate && !holdPromo}
               onClose={() => setPromoSection(null)}
               requiredTier={gate?.tier ?? "pro"}
               featureName={gate?.name ?? ""}
@@ -4024,7 +4206,7 @@ function AppDashboard({
                     >
                       {NAV_ITEMS.filter((i) => !i.hidden && !i.category).map((i) => (
                         <button key={i.id} type="button" role="menuitem" className={`top-nav-sheet-item${activeSection === i.id ? " top-nav-sheet-item--on" : ""}`} onClick={() => { setGuestBurger(false); openSection(i.id); }}>
-                          {t(i.labelKey)}
+                          <span>{t(i.labelKey)}</span>
                         </button>
                       ))}
                       {NAV_CATEGORIES.map((cat) => {
@@ -4044,7 +4226,7 @@ function AppDashboard({
                               <div className="top-nav-sheet-sub">
                                 {NAV_ITEMS.filter((i) => !i.hidden && i.category === cat.id).map((i) => (
                                   <button key={i.id} type="button" role="menuitem" className={`top-nav-sheet-subitem${activeSection === i.id ? " top-nav-sheet-item--on" : ""}`} onClick={() => { setGuestBurger(false); openSection(i.id); }}>
-                                    {t(i.labelKey)}
+                                    <span>{t(i.labelKey)}</span>
                                   </button>
                                 ))}
                               </div>
@@ -4125,10 +4307,6 @@ function AppDashboard({
                                       <span className="top-nav-mega-txt">
                                         <b>
                                           {t(i.labelKey)}
-                                          {/* Paid page, viewer can't open it yet: "· Pro". */}
-                                          {PAYWALLED_PAGES[i.id] && !(user && hasAccess(tier, PAYWALLED_PAGES[i.id]!.tier)) && (
-                                            <em className="top-nav-mega-pro">{t("topNavMega.pro.badge")}</em>
-                                          )}
                                         </b>
                                         <span>{t(`topNavMega.d.${i.id}`, { defaultValue: "" })}</span>
                                       </span>
@@ -4148,7 +4326,6 @@ function AppDashboard({
                                     >
                                       {/* Left: dark name over a large grey line, underlined "Try it". */}
                                       <span className="mega-banner-copy agent-min">
-                                        <em className="agent-kicker"><span className="top-nav-mega-agent-orb" />{t("topNavMega.agent.promo.kicker")}</em>
                                         <b>{t("topNavMega.agent.promo.hlA")} <span className="agent-grad">{t("topNavMega.agent.promo.hlB")}</span></b>
                                         <span>{t("topNavMega.agent.promo.desc")}</span>
                                         <span className="agent-points">
@@ -5169,6 +5346,31 @@ function AppDashboard({
                   onOpenUpgrade={onOpenUpgrade}
                 />
               )}
+              {activeSection === "liqpools" && (
+                <BlurGate
+                  requiredTier="pro"
+                  featureName={t("appShell.features.liqpools")}
+                  onOpenAuth={onOpenAuth}
+                  onOpenUpgrade={onOpenUpgrade}
+                  className="bg-root--top"
+                >
+                  <LiquidationPools coin={coin} onOpenAuth={onOpenAuth} onOpenUpgrade={onOpenUpgrade} onOpenCoinPicker={openCoinPicker} />
+                </BlurGate>
+              )}
+              {(activeSection === "macro" || activeSection === "btcmodels" || activeSection === "whales" || activeSection === "hfchart") && (
+                <BlurGate
+                  requiredTier="pro"
+                  featureName={t(`appShell.features.${activeSection}`)}
+                  onOpenAuth={onOpenAuth}
+                  onOpenUpgrade={onOpenUpgrade}
+                  className="bg-root--top"
+                >
+                  {activeSection === "macro" && <MacroLiquidity onOpenAuth={onOpenAuth} onOpenUpgrade={onOpenUpgrade} />}
+                  {activeSection === "btcmodels" && <BitcoinModels onOpenAuth={onOpenAuth} onOpenUpgrade={onOpenUpgrade} />}
+                  {activeSection === "whales" && <HyperliquidWhales coin={coin} onOpenAuth={onOpenAuth} onOpenUpgrade={onOpenUpgrade} />}
+                  {activeSection === "hfchart" && <HighFrequencyChart coin={coin} onOpenAuth={onOpenAuth} onOpenUpgrade={onOpenUpgrade} />}
+                </BlurGate>
+              )}
               {activeSection === "onchain" && (
                 <OnChainMetrics
                   onOpenAuth={onOpenAuth}
@@ -5238,17 +5440,6 @@ function AppDashboard({
                   className="bg-root--top"
                 >
                   <OptionsAnalytics />
-                </BlurGate>
-              )}
-              {activeSection === "correlation" && (
-                <BlurGate
-                  requiredTier="pro"
-                  featureName={t("appShell.features.correlation")}
-                  onOpenAuth={onOpenAuth}
-                  onOpenUpgrade={onOpenUpgrade}
-                  className="bg-root--top"
-                >
-                  <CorrelationMatrix />
                 </BlurGate>
               )}
               {activeSection === "strategyalerts" && (
@@ -5675,6 +5866,7 @@ function AppDashboard({
         ariaLabel={analyzeSheetCoin ? t("marketSignals.analyzeCoin", { sym: analyzeSheetCoin }) : undefined}
         className="cw-sheet"
         bodyClassName="cw-sheet-body"
+        hideClose
       >
         {analyzeSheetCoin && (
           <Suspense fallback={<SectionLoading />}>
@@ -5961,6 +6153,8 @@ function AppGate() {
     const el = wrap.firstElementChild as HTMLElement | null;
     if (!el) return;
     el.classList.add("app-boot-screen--leaving");
+    // No dots in the fade-out copy — they'd linger over the app's cards.
+    el.querySelector("canvas.boot-field")?.remove();
     el.removeAttribute("role");
     el.setAttribute("aria-hidden", "true");
     document.body.appendChild(el);
@@ -5980,6 +6174,8 @@ function AppGate() {
         role="status"
         aria-label="coinhintz"
       >
+        {/* "Harnessing chaos": dots swirl in and settle into a grid floor. */}
+        <BootField />
         <span className="boot-logo-wrap">
           <span className="boot-glow" />
           <span className="boot-spinner-ring" />

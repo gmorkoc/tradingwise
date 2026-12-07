@@ -14,9 +14,9 @@ import "../styles/GlobalSearch.css";
 // in sync. If a section is added/renamed in App.tsx's NAV_ITEMS, add it
 // here too (and to SECTIONS below) or search for it silently goes nowhere.
 export type SectionId =
-  | "chart" | "candleai" | "heatmap" | "onchain" | "positions" | "htf"
+  | "chart" | "candleai" | "heatmap" | "liqpools" | "macro" | "btcmodels" | "whales" | "hfchart" | "onchain" | "positions" | "htf"
   | "orderflow" | "signals" | "fundingbot" | "riskcalc" | "markets"
-  | "marketheatmap" | "altanalysis" | "options" | "correlation" | "strategyalerts" | "news";
+  | "marketheatmap" | "altanalysis" | "options" | "strategyalerts" | "news";
 
 interface SearchResult {
   id: string;
@@ -54,6 +54,16 @@ const SECTIONS: { id: SectionId; label: string; desc: string; icon: string; keyw
     keywords: ["pattern recognition", "market maker", "smart money", "candle reading", "ai candle", "order blocks", "fair value gap", "wyckoff", "elliott wave"] },
   { id: "heatmap", label: "Liquidation Heatmap", desc: "Futures liquidation zones and stop-hunt levels", icon: "🔥",
     keywords: ["liquidation map", "liquidity zones", "stop hunt", "liq levels", "long liquidations", "short liquidations", "leverage liquidations", "liquidation clusters"] },
+  { id: "liqpools", label: "Liquidation Pools", desc: "Leverage pools by price, sweeps, stop checker and live liquidations", icon: "🧲",
+    keywords: ["liquidation pools", "leverage pools", "liquidity pools", "stop hunt", "sweeps", "liquidation sweep", "stop loss placement", "live liquidations", "liquidation profile"] },
+  { id: "macro", label: "Macro & Liquidity", desc: "Fed net liquidity vs BTC, liquidity regime and 46 macro series", icon: "🏦",
+    keywords: ["macro", "liquidity", "net liquidity", "fed balance sheet", "m2", "global liquidity", "rates", "yields", "dxy", "cpi", "inflation", "reverse repo", "tga"] },
+  { id: "btcmodels", label: "Bitcoin Models", desc: "Mining cost model, emission, BTC vs gold, treasuries and CME", icon: "⛏",
+    keywords: ["production cost", "mining cost", "supplier model", "hashrate", "halving", "emission rate", "btc vs gold", "treasury companies", "cme futures", "basis"] },
+  { id: "hfchart", label: "High-Frequency Chart", desc: "1-second candles, CVD and bot buying/selling detection", icon: "⚡",
+    keywords: ["high frequency", "1 second chart", "tick chart", "bot direction", "algo trading", "cvd", "scalping", "big trades"] },
+  { id: "whales", label: "Hyperliquid Whales", desc: "Top Hyperliquid traders' live positions and liquidation levels", icon: "🐋",
+    keywords: ["whales", "hyperliquid", "whale positions", "top traders", "whale liquidations", "smart money positions"] },
   { id: "onchain", label: "On-Chain Metrics", desc: "Network data, exchange flows and whale activity", icon: "⛓",
     keywords: ["whale activity", "whale movements", "exchange flows", "blockchain data", "wallet tracking", "miner data", "network activity", "hash rate"] },
   { id: "positions", label: "Positions & Flows", desc: "Long/short ratios and taker buy/sell volume", icon: "⚖",
@@ -78,8 +88,6 @@ const SECTIONS: { id: SectionId; label: string; desc: string; icon: string; keyw
     keywords: ["altcoin analysis", "alt prediction", "altcoin ai", "alt coin", "altseason"] },
   { id: "options", label: "Options", desc: "BTC/ETH options data — open interest, max pain, IV", icon: "◎",
     keywords: ["options data", "deribit", "max pain", "open interest", "implied volatility", "put call ratio"] },
-  { id: "correlation", label: "Correlation", desc: "Cross-asset correlation vs gold, DXY and the S&P 500", icon: "⇄",
-    keywords: ["correlation matrix", "btc eth correlation", "cross asset", "gold correlation", "sp500 correlation", "dxy", "regime shift"] },
   { id: "strategyalerts", label: "Strategy Alerts", desc: "Custom rules engine — indicator and price alerts", icon: "🔔",
     keywords: ["custom alerts", "rules engine", "strategy builder", "price condition alerts", "if this then alert"] },
 ];

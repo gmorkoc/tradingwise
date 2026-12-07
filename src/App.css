@@ -91,6 +91,25 @@ html .app-boot-screen.app-boot-screen--brand {
   animation: none;
 }
 .app-boot-screen--brand .boot-logo-wrap { animation: none; }
+/* Dot-field backdrop (BootField) sits under the logo and the wordmark. */
+.app-boot-screen .boot-field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; pointer-events: none; }
+.app-boot-screen .boot-logo-wrap { position: relative; z-index: 1; }
+/* The dots build the logo in 3D (BootField); as they land the real, sharp
+   logo fades in exactly over them and the dots fade out underneath — the
+   final frame is the original logo. (Opacity only: no scale, so it sits
+   precisely where the dots landed.) */
+html .app-boot-screen.app-boot-screen--brand .boot-logo-wrap { animation: boot-logo-reveal 0.25s ease 1.02s both; }
+html .app-boot-screen.app-boot-screen--brand.app-boot-screen--leaving .boot-logo-wrap { animation: none; opacity: 1; }
+@keyframes boot-logo-reveal { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { html .app-boot-screen.app-boot-screen--brand .boot-logo-wrap { animation: none; opacity: 1; } }
+html .app-boot-screen.app-boot-screen--brand .logo-disc,
+html .app-boot-screen.app-boot-screen--brand .logo-c-arc,
+html .app-boot-screen.app-boot-screen--brand .logo-rim { animation: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; transform: none !important; }
+/* Solid strokes (no dash): a one-dash "draw-in" dasharray leaves a hairline
+   seam at the rim's 3 o'clock start point on iOS. */
+html .app-boot-screen .logo-rim,
+html .app-boot-screen .logo-c-arc { stroke-dasharray: none !important; }
+.app-boot-screen .boot-brand-word { z-index: 1; }
 /* Logo circle 62pt on a 440×956pt iPhone, dead centre (Coinbase's is
    100pt). Our circle is 34/36 of the SVG box, so the box is 65.6pt
    = 6.87vh — the launch images draw it at the same 6.87% of height. */
@@ -9056,6 +9075,29 @@ html .top-nav-mega .top-nav-mega-item:hover { background: color-mix(in srgb, var
   background-clip: text;
   color: transparent;
 }
+/* Pro / Elite pill on menu items (mega menus, menu sheet, phone side menu). */
+.nav-tier-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 17px;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  color: #fff;
+  vertical-align: 2px;
+  pointer-events: none;
+}
+.nav-tier-badge--pro { background: linear-gradient(135deg, #0052ff, #7c3aed); }
+.nav-tier-badge--elite { background: linear-gradient(135deg, #f59e0b, #d97706); color: #1c1003; }
+.icon-strip-btn .nav-tier-badge { margin-left: 8px; }
+/* Tablet icon rail (icon over a tiny centred label): no room for a pill. */
+@media (min-width: 641px) and (max-width: 960px) { .icon-strip-btn .nav-tier-badge { display: none; } }
 .top-nav-mega-pro::before { content: "·"; margin-right: 6px; color: var(--color-text-muted); -webkit-text-fill-color: var(--color-text-muted); }
 /* Right: Pro panel — this menu's Pro tools + "Get Pro". */
 .top-nav-mega-pro-card {
@@ -9345,9 +9387,13 @@ html .top-nav-mega-side > button.mega-banner--agent {
   top: -32px;
   bottom: -38px;
   left: 0;
-  width: min(100%, 680px);
+  /* Wide enough for the full 340px copy column + the scaled phone. */
+  width: min(100%, 780px);
   display: flex;
-  align-items: center;
+  /* Copy starts level with the first menu item's title (below the menu's
+     own heading line), not centred in the panel. */
+  align-items: flex-start;
+  padding-top: 114px;
   overflow: hidden;
   border-radius: 0;
   cursor: pointer;
@@ -9361,7 +9407,7 @@ html .top-nav-mega-side > .mega-banner--agent::before,
 html .top-nav-mega-side > .mega-banner--agent::after { display: none; }
 html .top-nav-mega-side > .mega-banner--agent:focus-visible { outline: 2px solid #4f46e5; outline-offset: 3px; }
 /* Copy only uses the space left of the phone (262px + 40px inset + gap). */
-.mega-banner--agent .mega-banner-copy { width: calc(100% - 330px); max-width: 340px; box-sizing: border-box; gap: 14px; padding-left: 36px; }
+.mega-banner--agent .mega-banner-copy { width: calc(100% - 435px); max-width: 340px; box-sizing: border-box; gap: 14px; padding-left: 36px; }
 /* Copy: dark name over a large grey line, then an underlined "Try it". */
 .agent-min { gap: 0 !important; }
 /* Promo copy: orb + "New · Elite", a big bold headline whose second half is
@@ -9398,7 +9444,10 @@ html:not([data-theme="light"]) .agent-points svg { color: #4ade80; }
   .agent-min > span:not(.agent-points) { margin-top: 10px; font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .agent-points { display: none; }
   .agent-min u { margin-top: 16px; font-size: 14.5px; }
+  /* Laptop: no spare width — phone back to its original size so the copy
+     keeps its original column. */
   .mega-banner--agent .mega-banner-copy { padding-left: 24px; width: calc(100% - 320px); }
+  .mar-phone { --mar-s: 1; width: 262px; }
 }
 .mega-banner--agent:hover .agent-min u { color: #0052ff; }
 html:not([data-theme="light"]) .mega-banner--agent:hover .agent-min u { color: #6b9bff; }
@@ -9419,11 +9468,19 @@ html:not([data-theme="light"]) .agent-try { color: #c4b5fd; }
    chat sits above the input and fills upward, so the newest messages and
    the input are always in view. */
 .mar-phone {
+  /* Scaled up for legibility and cropped: the top (header, chat, input)
+     fills the menu's height and the empty lower body runs off the bottom
+     edge (the banner clips it). Height is in unscaled px: the visible part
+     (panel height − top) ÷ scale, plus the cropped-off tail. */
+  --mar-s: 1.25;
+  --mar-tail: 110px;
   position: absolute;
   right: 40px;
-  top: 0;
-  width: 262px;
-  height: 600px;
+  top: 28px;
+  width: 290px;
+  height: calc((100% - 28px) / var(--mar-s) + var(--mar-tail));
+  transform: scale(var(--mar-s));
+  transform-origin: top right;
   box-sizing: border-box;
   padding: 9px;
   border-radius: 42px;
@@ -9450,8 +9507,8 @@ html:not([data-theme="light"]) .agent-try { color: #c4b5fd; }
 .mar-x { width: 19px; height: 19px; border-radius: 50%; background: #141a24; display: grid; place-items: center; color: #aab; font-size: 12px; }
 .mar-cash { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 14px; border-bottom: 1px solid #141a24; color: #7d8699; font-size: 8.5px; letter-spacing: 0.06em; }
 .mar-cash b { color: #e8eaf0; font: 600 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0; }
-/* Sized so the input sits just above the mega menu's bottom edge. */
-.mar-chat { flex: none; height: 250px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 7px; padding: 8px 11px; }
+/* Fills the space so the input sits just above the mega menu's bottom edge. */
+.mar-chat { flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 7px; padding: 8px 11px; }
 .mar-msg { display: block; max-width: 86%; padding: 6px 9px; border-radius: 12px; animation: mar-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .mar-msg--you { align-self: flex-end; background: #2563eb; color: #fff; border-bottom-right-radius: 4px; }
 .mar-msg--bot { align-self: flex-start; background: #121823; border: 1px solid #1c2432; border-bottom-left-radius: 4px; }
@@ -9475,11 +9532,13 @@ html:not([data-theme="light"]) .agent-try { color: #c4b5fd; }
 .mar-coins > span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 7px 3px 3px; border-radius: 99px; background: #0f141d; border: 1px solid #1c2432; font-weight: 700; font-size: 9px; transition: transform 0.2s, border-color 0.2s, background 0.2s; }
 .mar-coins > span.tap { transform: scale(0.94); border-color: #3b82f6; background: #13213a; }
 .mar-coins i { width: 14px; height: 14px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-style: normal; font-size: 8px; }
-.mar-input { display: flex; align-items: center; gap: 7px; margin: 4px 10px 0; padding: 7px 7px 7px 11px; border-radius: 16px; background: #0f141d; border: 1px solid #1c2432; }
+/* Bottom margin = the cropped tail + a little air, so the input lands just
+   above the menu's bottom edge and the phone's empty body is what's cut. */
+.mar-input { flex: none; display: flex; align-items: center; gap: 7px; margin: 4px 10px calc(var(--mar-tail, 110px) + 4px); padding: 7px 7px 7px 11px; border-radius: 16px; background: #0f141d; border: 1px solid #1c2432; }
 .mar-field { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; color: #e8eaf0; }
 .mar-ph { color: #5b6477; }
 .mar-caret { display: inline-block; width: 1px; height: 11px; margin-left: 1px; background: #60a5fa; vertical-align: -2px; animation: mar-caret 1s steps(1) infinite; }
-.mar-mic { width: 10px; height: 10px; border-radius: 3px; border: 1.5px solid #5b6477; }
+.mar-mic { flex: none; width: 13px; height: 13px; color: #8a93a6; }
 .mar-send { width: 21px; height: 21px; border-radius: 50%; background: #1d4ed8; color: #fff; display: grid; place-items: center; font-size: 11px; font-weight: 700; transition: transform 0.2s, background 0.2s; }
 .mar-send.go { transform: scale(1.18); background: #3b82f6; }
 @keyframes mar-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
