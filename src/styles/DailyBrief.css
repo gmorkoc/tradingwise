@@ -1633,8 +1633,24 @@ html:not([data-theme="light"]) .dby-why-foot a { color: #60a5fa !important; }
    rounder card, light glass mostly white so the page tint doesn't wash
    through. Tapping outside still closes it (the backdrop stays, clear). */
 @media (max-width: 640px) {
-  html .bs-backdrop--float:has(> .db-bsheet),
-  html:not([data-theme="light"]) .bs-backdrop--float:has(> .db-bsheet) { background: transparent !important; }
+  /* Dim behind the brief — full screen (no bright band around the nav),
+     but with a nav-shaped hole so the floating nav's glass is untouched:
+     a transparent pill over the nav's exact box (vars set by
+     FloatingNavBar.tsx) whose huge spread shadow is the dim. The nav also
+     floats above it (FloatingNavBar.css .fnb-bar--over-brief). */
+  html .bs-backdrop--float:has(> .db-bsheet) { bottom: 0; background: transparent !important; --db-dim: rgba(0, 0, 0, 0.25); }
+  html:not([data-theme="light"]) .bs-backdrop--float:has(> .db-bsheet) { --db-dim: rgba(0, 0, 0, 0.5); }
+  html .bs-backdrop--float:has(> .db-bsheet)::before {
+    content: "";
+    position: fixed;
+    left: var(--fnb-x, 16px);
+    top: var(--fnb-y, 100vh);
+    width: var(--fnb-w, 0px);
+    height: var(--fnb-h, 0px);
+    border-radius: 999px;
+    box-shadow: 0 0 0 200vmax var(--db-dim);
+    pointer-events: none;
+  }
   html .bs-sheet.bs-sheet--float.db-bsheet { border-radius: 28px; }
   html[data-theme="light"] .bs-sheet.bs-sheet--float.db-bsheet {
     background: rgba(255, 255, 255, 0.9) !important;

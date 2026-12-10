@@ -1,0 +1,65 @@
+{
+  "flowDriver": {
+    "title": "Spot vs vadeli",
+    "window": "Zaman aralığı",
+    "loading": "Spot ve vadeli akış okunuyor…",
+    "unavailable": "{{coin}} için şu an spot + vadeli akış verisi yok.",
+    "confidence": "Güven %{{pct}}",
+    "confShort": "%{{pct}} emin",
+    "spot": "Spot",
+    "perps": "Vadeli",
+    "spotCvd": "Spot CVD",
+    "perpCvd": "Vadeli CVD (kendi ölçeği)",
+    "stat": "Hareketin kaynağı",
+    "statTip": "Son bir saatte spot ve vadeli akış, açık pozisyon ve prim (OKX).",
+    "note": "OKX spot vs vadeli · son {{win}} · 5 dakikalık çubuklar",
+    "verdict": {
+      "spot": "Spot kaynaklı",
+      "perps": "Vadeli kaynaklı",
+      "mixed": "Karışık",
+      "squeeze_short": "Short sıkışması",
+      "squeeze_long": "Long tasfiyesi",
+      "quiet": "Sakin"
+    },
+    "short": {
+      "spot": "Spot",
+      "perps": "Vadeli",
+      "mixed": "Karışık",
+      "squeeze_short": "Short sıkışması",
+      "squeeze_long": "Long tasfiyesi",
+      "quiet": "Sakin"
+    },
+    "explain": {
+      "spot": "Hareketi spottaki gerçek alım-satım taşıyor — genelde daha kalıcı olan tür.",
+      "perps": "Hareketi kaldıraç taşıyor — kaldıraç temizlenince geri dönmeye yatkın.",
+      "mixed": "Spot ve vadeli birlikte katkı veriyor — tek bir kaynak yok.",
+      "squeeze_short": "Fiyat yükselirken açık pozisyon eriyor: shortlar zorla kapatılıyor.",
+      "squeeze_long": "Fiyat düşerken açık pozisyon eriyor: longlar tasfiye ediliyor.",
+      "quiet": "Bu aralıkta kayda değer bir hareket yok."
+    },
+    "f": {
+      "price": "Fiyat",
+      "oi": "Açık pozisyon",
+      "spotCvd": "Spot net akış",
+      "perpCvd": "Vadeli net akış",
+      "funding": "Fonlama / 8s",
+      "premium": "Vadeli primi"
+    },
+    "why": {
+      "quiet": "Fiyat neredeyse hiç kıpırdamadı ({{p}}).",
+      "squeezeShort": "Fiyat yükselirken açık pozisyon {{o}}.",
+      "squeezeLong": "Fiyat düşerken açık pozisyon {{o}}.",
+      "spotWith": "Spot alıcı/satıcılar hareket yönünde itti: net {{cvd}} ({{imb}} tek taraflı).",
+      "spotAgainst": "Spot akış harekete ters yöndeydi: net {{cvd}} ({{imb}}).",
+      "spotFlat": "Spot akış dengeliydi (net {{cvd}}).",
+      "perpWith": "Vadeli alıcı/satıcılar hareket yönünde itti: net {{cvd}} ({{imb}} tek taraflı).",
+      "perpAgainst": "Vadeli akış harekete ters yöndeydi: net {{cvd}} ({{imb}}).",
+      "perpFlat": "Vadeli akış dengeliydi (net {{cvd}}).",
+      "oiUp": "Açık pozisyon {{o}} — yeni kaldıraç açılıyor.",
+      "oiDown": "Açık pozisyon {{o}} — pozisyonlar kapanıyor.",
+      "oiFlat": "Açık pozisyon yatay ({{o}}).",
+      "premiumStretched": "Vadeli primi gerildi ({{pr}}) — vadeli fazla ödüyor.",
+      "premiumCalm": "Vadeli primi sakin ({{pr}})."
+    }
+  }
+}

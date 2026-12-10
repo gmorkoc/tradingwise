@@ -1,6 +1,6 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
-import { Browser } from "@capacitor/browser";
+import { openInApp } from "../utils/externalLinks";
 import { useTranslation } from "react-i18next";
 import type { Ticker24h } from "../services/coinglass";
 import { formatLivePrice } from "./PriceChart";
@@ -10,17 +10,19 @@ import "../styles/DailyBrief.css";
 
 // Native: keep the reader inside the app via an in-app browser instead of
 // handing off to Safari. Web: let the anchor's own target="_blank" handle it.
+// Shares openInApp's de-dupe with the app-wide link catcher, so a tap never
+// opens two browsers (the failing second one used to bounce to Safari).
 const openNewsLink = (e: React.MouseEvent<HTMLAnchorElement>, url: string) => {
   if (Capacitor.isNativePlatform()) {
     e.preventDefault();
-    Browser.open({ url });
+    openInApp(url);
   }
 };
 
 // Same in-app-browser behavior as openNewsLink, but for a <button> (no
 // href/target of its own to fall back on for the web case).
 const openExternalLink = (url: string) => {
-  if (Capacitor.isNativePlatform()) Browser.open({ url });
+  if (Capacitor.isNativePlatform()) openInApp(url);
   else window.open(url, "_blank", "noopener,noreferrer");
 };
 

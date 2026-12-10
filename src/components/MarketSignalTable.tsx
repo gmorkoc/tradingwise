@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { CoinRow, fmtBig, fmtPrice, Sparkline } from "./GlobalMarkets";
 import { getTrending, requestSparklines, useSparklines, withSparklines } from "../services/marketData";
@@ -188,9 +189,12 @@ interface Props {
   coins: CoinRow[];
   onSelectCoin?: (symbol: string) => void;
   onOpenAuth?: () => void;
-  // Opens this coin's paper-trading ticket (#trade, paper mode).
-  /** "Analyze" column: open this coin on the Candle Insights page. */
+  /** Actions column "Trade": this coin's paper-trading ticket. */
+  onTradeCoin?: (symbol: string) => void;
+  /** Actions column "Analyze": open this coin on the Candle Insights page. */
   onAnalyzeCoin?: (symbol: string) => void;
+  /** Actions column "Pools": this coin on the Liquidation Pools page. */
+  onPoolsCoin?: (symbol: string) => void;
 }
 
 // Logged out: signals on the first few rows only, the rest invite sign-up.
@@ -204,7 +208,7 @@ const PV_COINS = new Set(COINS.map((c) => c.symbol.toUpperCase()));
 const ANALYZE_STEPS = ["reading", "analyzing"] as const;
 const ANALYZE_STEP_MS = 600;
 
-export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, onAnalyzeCoin }: Props) {
+export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, onTradeCoin, onAnalyzeCoin, onPoolsCoin }: Props) {
   const { t } = useTranslation();
   // 7-day hourly prices (sparkline + signal) arrive separately, per coin
   // shown — see the requestSparklines effect below.
@@ -223,6 +227,46 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
   // what's happening — "Reading…" then "Analyzing…", each fading in — while
   // the Candle Insights code loads, then the analysis opens (≈1.2s; longer
   // only if the chunk is still downloading).
+  // "⋯" beside Analyze: a small menu (Trade · Liquidation Pools) for one coin,
+  // fixed-positioned under the button (portal, so the table's sideways
+  // scroller can't clip it). Closes on outside tap, scroll or Escape.
+  const [moreMenu, setMoreMenu] = useState<{ sym: string; top: number; left: number } | null>(null);
+  // Desktop: the menu opens on hover and closes shortly after the pointer
+  // leaves both the pill and the menu (the delay lets it cross the gap).
+  const hoverTimer = useRef<number | undefined>(undefined);
+  const canHover = typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const openMenuAt = (sym: string, el: HTMLElement) => {
+    window.clearTimeout(hoverTimer.current);
+    const r = el.getBoundingClientRect();
+    // ~160px tall: open upward when there's no room below.
+    const MENU_H = 160;
+    const top = r.bottom + 6 + MENU_H > window.innerHeight ? r.top - 6 - MENU_H : r.bottom + 6;
+    // Keep the 240px menu on screen horizontally (it's centred via translate).
+    const left = Math.min(Math.max(r.left + r.width / 2, 128), window.innerWidth - 128);
+    setMoreMenu({ sym, top, left });
+  };
+  const keepMenu = () => window.clearTimeout(hoverTimer.current);
+  const leaveMenu = () => {
+    window.clearTimeout(hoverTimer.current);
+    hoverTimer.current = window.setTimeout(() => setMoreMenu(null), 180);
+  };
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), []);
+  useEffect(() => {
+    if (!moreMenu) return;
+    const close = () => setMoreMenu(null);
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    const onDown = (e: PointerEvent) => { if (!(e.target as Element)?.closest?.(".mst-dots-menu, .mst-dots")) close(); };
+    window.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [moreMenu]);
   const [analyzing, setAnalyzing] = useState<string | null>(null);
   const [analyzeStep, setAnalyzeStep] = useState(0);
   const analyze = (sym: string) => {
@@ -378,6 +422,7 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
   // the table scrolls sideways instead of clipping the last column.
   // # · Name · Trade · Price · …  Name gets 1.6 shares, Trade a fixed 72px.
   // # · Name · Analyze (92px, → Candle Insights) · Price · … (Trade column removed).
+  // Actions column: one "Analyze ▾" pill (menu: Analyze · Trade · Liquidation Pools).
   const fixed = [72, 100];
   const flex = [{ w: "200px", fr: 1.6 }, { w: "100px", fr: 1 }, ...visible.map((c) => ({ w: c.w, fr: 1 }))];
   // Spare width (wide screens) is shared: Name takes 5 shares, each number
@@ -696,7 +741,7 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
         <div className="mst-th" role="row">
           <span className="mst-c-rank">{head("rank", "#")}</span>
           <span className="mst-c-coin">{head("name", t("marketSignals.name"), { left: true })}</span>
-          <span className="mst-c-trade mst-c-analyze"><span className="mst-h mst-h--static mst-h--center">{t("marketSignals.analyzeHead")}</span></span>
+          <span className="mst-c-trade mst-c-analyze"><span className="mst-h mst-h--static mst-h--center">{t("marketSignals.actionsHead")}</span></span>
           <span className="mst-c-px">
             {head("price", t("marketSignals.sorts.price"))}
           </span>
@@ -755,25 +800,38 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
                   </span>
                 </span>
               </span>
-              {/* Analyze → this coin on the Candle Insights page. */}
-              <span className="mst-c-trade mst-c-analyze">
-                {PV_COINS.has(sym) ? (
+              {/* Actions: Trade (paper ticket) · Analyze (Candle Insights) · Pools (Liquidation Pools). */}
+              <span className={`mst-c-trade mst-c-analyze${PV_COINS.has(sym) ? " mst-actions" : ""}`}>
+                {PV_COINS.has(sym) ? (<>
+                  {/* One pill; hover (desktop) or tap opens Analyze · Trade · Liquidation Pools. */}
                   <button
                     type="button"
-                    className={`mst-trade mst-analyze${analyzing === sym ? " mst-analyze--busy" : ""}`}
-                    title={t("marketSignals.analyzeCoin", { sym })}
-                    aria-label={t("marketSignals.analyzeCoin", { sym })}
-                    onClick={(e) => { e.stopPropagation(); if (!isRealTap()) return; hapticTap(); analyze(sym); }}
+                    className={`mst-trade mst-analyze mst-dots${analyzing === sym ? " mst-analyze--busy" : ""}${moreMenu?.sym === sym ? " on" : ""}`}
+                    aria-label={t("marketSignals.moreActions", { sym })}
+                    aria-haspopup="menu"
+                    aria-expanded={moreMenu?.sym === sym}
                     aria-busy={analyzing === sym}
+                    onMouseEnter={canHover ? (e) => openMenuAt(sym, e.currentTarget) : undefined}
+                    onMouseLeave={canHover ? leaveMenu : undefined}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (!isRealTap()) return;
+                      hapticTap();
+                      if (moreMenu?.sym === sym && !canHover) { setMoreMenu(null); return; }
+                      openMenuAt(sym, e.currentTarget);
+                    }}
                   >
                     {analyzing === sym ? (
                       // aria-live: screen readers hear each step too.
                       <span key={analyzeStep} className="mst-analyze-step" aria-live="polite">
                         {t(`marketSignals.analyzeSteps.${ANALYZE_STEPS[analyzeStep]}`)}
                       </span>
-                    ) : t("marketSignals.analyze")}
+                    ) : (<>
+                      {t("marketSignals.analyze")}
+                      <svg className="mst-dots-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+                    </>)}
                   </button>
-                ) : (
+                </>) : (
                   <span className="mst-muted">—</span>
                 )}
               </span>
@@ -837,6 +895,42 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
         <button type="button" className="mst-more" onClick={() => setShown((n) => n + PAGE)}>
           {t("marketSignals.showMore")}
         </button>
+      )}
+      {moreMenu && createPortal(
+        <div className="mst-dots-menu" role="menu" style={{ top: moreMenu.top, left: moreMenu.left }}
+          onMouseEnter={canHover ? keepMenu : undefined} onMouseLeave={canHover ? leaveMenu : undefined}>
+          <button type="button" role="menuitem" className="mst-dots-item"
+            onClick={() => { const s = moreMenu.sym; setMoreMenu(null); hapticTap(); analyze(s); }}>
+            <span className="mst-dots-ic mst-dots-ic--analyze" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.9 5.6a3 3 0 0 0 1.9 1.9L21.5 11.4l-5.7 1.9a3 3 0 0 0-1.9 1.9L12 20.8l-1.9-5.6a3 3 0 0 0-1.9-1.9L2.5 11.4l5.7-1.9a3 3 0 0 0 1.9-1.9z" /></svg>
+            </span>
+            <span className="mst-dots-txt">
+              <b>{t("marketSignals.analyze")}</b>
+              <small>{t("marketSignals.analyzeCoin", { sym: moreMenu.sym })}</small>
+            </span>
+          </button>
+          <button type="button" role="menuitem" className="mst-dots-item"
+            onClick={() => { const s = moreMenu.sym; setMoreMenu(null); hapticTap(); onPoolsCoin?.(s); }}>
+            <span className="mst-dots-ic mst-dots-ic--pools" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c-.3 0-.6.2-.8.4C9 6 5.5 10.6 5.5 14.5a6.5 6.5 0 0 0 13 0c0-3.9-3.5-8.5-5.7-11.6a1 1 0 0 0-.8-.4z" /></svg>
+            </span>
+            <span className="mst-dots-txt">
+              <b>{t("marketSignals.poolsName")}</b>
+              <small>{t("marketSignals.poolsCoin", { sym: moreMenu.sym })}</small>
+            </span>
+          </button>
+          <button type="button" role="menuitem" className="mst-dots-item"
+            onClick={() => { const s = moreMenu.sym; setMoreMenu(null); hapticTap(); onTradeCoin?.(s); }}>
+            <span className="mst-dots-ic mst-dots-ic--trade" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4" /></svg>
+            </span>
+            <span className="mst-dots-txt">
+              <b>{t("marketSignals.trade")}</b>
+              <small>{t("marketSignals.tradeCoin", { sym: moreMenu.sym })}</small>
+            </span>
+          </button>
+        </div>,
+        document.body,
       )}
     </section>
   );

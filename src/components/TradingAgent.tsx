@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation, Trans } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Capacitor } from "@capacitor/core";
-import { Browser } from "@capacitor/browser";
+import { openInApp } from "../utils/externalLinks";
 import { Keyboard } from "@capacitor/keyboard";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { requestAiConsent } from "../services/aiConsent";
@@ -76,6 +76,7 @@ const newConversationId = (): string => {
   });
 };
 import "../styles/TradingAgent.css";
+import { useNetworkStatus } from "../hooks/useNetworkStatus";
 import { ForecastChartCard } from "./ForecastChartCard";
 
 // iOS only (native SFSpeechRecognizer via the Capacitor plugin) — same
@@ -108,7 +109,7 @@ const IS_IOS_NATIVE = Capacitor.isNativePlatform() && Capacitor.getPlatform() ==
 const openNewsLink = (e: React.MouseEvent<HTMLAnchorElement>, url: string) => {
   if (Capacitor.isNativePlatform()) {
     e.preventDefault();
-    Browser.open({ url });
+    openInApp(url);
   }
 };
 
@@ -925,6 +926,9 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
   // untouched, so the panel is still open if it was open right before
   // minimizing; a true close+reopen is a new process that starts closed.
   const [open, setOpen] = useState(false);
+  // Connection quality for the header status (Online / Weak signal /
+  // Connecting… / Offline) — probed only while the panel is open.
+  const net = useNetworkStatus(open);
 
   // One-time flashy showcase (App.tsx owns the localStorage flag/timing,
   // this just plays the animation for ~5s once it flips true and stops
@@ -1014,14 +1018,9 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
   };
 
   // Collapses the whole cash+positions block (not just positions) down to
-  // a single header row — remembered across reopens, same persistence
-  // pattern as `open`.
-  const [portfolioCollapsed, setPortfolioCollapsed] = useState(
-    () => localStorage.getItem("tradingAgentPortfolioCollapsed") === "true"
-  );
-  useEffect(() => {
-    localStorage.setItem("tradingAgentPortfolioCollapsed", String(portfolioCollapsed));
-  }, [portfolioCollapsed]);
+  // a single header row. Starts collapsed on every app load (keeps the chat
+  // roomy); expanding it holds for the rest of the session.
+  const [portfolioCollapsed, setPortfolioCollapsed] = useState(true);
 
   // A short "connecting" sequence plays over the panel every time it
   // opens, before the actual chat/onboarding content underneath is
@@ -1440,6 +1439,9 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
   // it. Guarded by a ref (not state) so it can't double-fire from a
   // re-render while the one-time insert is in flight.
   const openerSentRef = useRef(false);
+  // Set by "New chat": skip greeting-only reuse, optionally drop the
+  // untouched chat being left.
+  const freshChatRef = useRef<{ dropId: string | null } | null>(null);
   useEffect(() => {
     if (!user || needsConsent || messages.length > 0 || openerSentRef.current) return;
     openerSentRef.current = true;
@@ -1452,8 +1454,21 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
         // another throwaway "Hello..." conversation that only ever had the
         // agent's own opener in it, cluttering History with near-identical
         // entries nobody ever continued.
-        const existing = await fetchConversations(user.id);
-        const reusable = existing.find((c) => c.messageCount <= 1 && c.id !== conversationId);
+        let existing = await fetchConversations(user.id);
+        // The user pressed "New chat": never bounce back into an old
+        // greeting-only chat (that made + look dead). Drop the untouched
+        // chat they just left instead, so History stays tidy.
+        const fresh = freshChatRef.current;
+        freshChatRef.current = null;
+        if (fresh) {
+          if (fresh.dropId && fresh.dropId !== conversationId) {
+            try {
+              await deleteConversation(user.id, fresh.dropId);
+              existing = existing.filter((c) => c.id !== fresh.dropId);
+            } catch { /* leave it — only clutter */ }
+          }
+        }
+        const reusable = fresh ? undefined : existing.find((c) => c.messageCount <= 1 && c.id !== conversationId);
         if (reusable) {
           // openerSentRef stays true — this mount's opener duty is done by
           // redirecting, not inserting. The conversationId-change effect
@@ -1649,6 +1664,8 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
         }
       } catch { /* fall through — the database still enforces the cap */ }
     }
+    const untouched = !messages.some((m) => m.role === "user");
+    freshChatRef.current = { dropId: untouched && messages.length > 0 ? conversationId : null };
     startNewConversation();
   };
 
@@ -2467,9 +2484,32 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
           <span className="ta-panel-intro-label">{panelIntroLabel}</span>
         </div>
       )}
+      {isMobile ? (
+        // Phones: iMessage-style header — round close left, the agent's orb
+        // avatar centred with its name pill under it (tap → Menu), Menu right.
+        <div className="ta-head ta-head--im">
+          <button type="button" className="ta-im-btn" onClick={() => setOpen(false)} title={t("tradingAgent.head.close")} aria-label={t("tradingAgent.head.close")}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          </button>
+          <button type="button" className="ta-im-id" onClick={() => setHubOpen((v) => !v)} aria-expanded={hubOpen} aria-label={t("tradingAgent.head.agentActions")}>
+            <span className="ta-trigger-orb ta-im-avatar" aria-hidden="true" />
+            <span className="ta-im-name">
+              <b>Agent ready</b>
+              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={hubOpen ? "on" : undefined}><path d="m9 6 6 6-6 6" /></svg>
+              <small className={`ta-im-net ta-im-net--${net}`} role="status" aria-live="polite">
+                {net !== "online" && <i aria-hidden="true" />}
+                {t(`tradingAgent.head.net.${net}`)}
+              </small>
+            </span>
+          </button>
+          <button type="button" className={`ta-im-btn${hubOpen ? " ta-im-btn--on" : ""}`} onClick={() => setHubOpen((v) => !v)} aria-expanded={hubOpen} title={t("tradingAgent.head.menu")} aria-label={t("tradingAgent.head.menu")}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </button>
+        </div>
+      ) : (
       <div className="ta-head">
         <span className="ta-head-title-row">
-          <span className="ta-head-online-badge" aria-hidden="true" />
+          <span className={`ta-head-online-badge ta-head-online-badge--${net}`} aria-hidden="true" title={t(`tradingAgent.head.net.${net}`)} />
           <span className="ta-head-title">Agent ready</span>
         </span>
         {isMobile ? (
@@ -2501,6 +2541,7 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
           </div>
         )}
       </div>
+      )}
 
       {showHistory ? (
         <div className="ta-history">

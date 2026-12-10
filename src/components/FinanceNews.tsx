@@ -5,7 +5,7 @@
 // the app's own market data.
 import { Fragment, memo, useEffect, useMemo, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { Browser } from "@capacitor/browser";
+import { openInApp } from "../utils/externalLinks";
 import { useTranslation } from "react-i18next";
 import { getMarkets, getTrending, getGlobal, requestSparklines, useSparklines, withSparklines, type MarketCoin, type TrendingCoin, type GlobalStats } from "../services/marketData";
 import { fetchPortfolio, type PaperPortfolio } from "../services/paperTrading";
@@ -27,7 +27,7 @@ async function loadFeed(id: FeedId): Promise<Story[]> {
 }
 
 const openUrl = (url: string) => {
-  if (Capacitor.isNativePlatform()) Browser.open({ url }).catch(() => {});
+  if (Capacitor.isNativePlatform()) openInApp(url);
   else window.open(url, "_blank", "noopener,noreferrer");
 };
 const fmtPrice = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: n >= 100 ? 2 : n >= 1 ? 3 : 6 })}`;
@@ -127,12 +127,12 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   useEffect(() => { if (user) fetchPortfolio(user.id).then(setPf).catch(() => {}); }, [user]);
 
   // 7-day sparklines for every coin shown (strip + sidebar), loaded on demand.
-  // Ticker tape motion: drifts left on its own (paused on hover, still with
+  // Ticker tape motion: steps left one coin at a time (paused on hover, still with
   // reduced motion); the arrows nudge it by most of its visible width. The
   // track holds two copies, so the offset wraps at half its width seamlessly.
   const tapeRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
-  const tape = useRef({ x: 0, nudge: 0, paused: false });
+  const tape = useRef({ x: 0, nudge: 0, paused: false, wait: 0 });
   useEffect(() => {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let raf = 0, last = performance.now();
@@ -141,7 +141,20 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
       const s = tape.current, track = trackRef.current;
       if (track) {
         const half = track.scrollWidth / 2;
-        if (!s.paused && !still) s.x += dt * 0.035; // ~35px per second
+        // One coin at a time: hold ~2.6s, then glide the next item's start
+        // to the left edge (the nudge easing below does the slide).
+        if (!s.paused && !still && Math.abs(s.nudge) < 0.5) {
+          s.wait += dt;
+          if (s.wait >= 2600) {
+            s.wait = 0;
+            const kids = track.children as HTMLCollectionOf<HTMLElement>;
+            const base = kids[0]?.offsetLeft ?? 0;
+            for (let i = 1; i < kids.length; i++) {
+              const off = kids[i].offsetLeft - base;
+              if (off > s.x + 1) { s.nudge = off - s.x; break; }
+            }
+          }
+        }
         if (s.nudge) { const step = Math.abs(s.nudge) < 1 ? s.nudge : s.nudge * 0.14; s.x += step; s.nudge -= step; }
         if (half > 0) s.x = ((s.x % half) + half) % half;
         track.style.transform = `translate3d(${-s.x}px,0,0)`;
@@ -151,7 +164,7 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, []);
-  const nudgeTape = (d: 1 | -1) => { tape.current.nudge += d * (tapeRef.current?.clientWidth ?? 600) * 0.8; };
+  const nudgeTape = (d: 1 | -1) => { tape.current.wait = 0; tape.current.nudge += d * (tapeRef.current?.clientWidth ?? 600) * 0.8; };
   const sparkV = useSparklines();
   const coinsS = useMemo(() => withSparklines(coins), [coins, sparkV]);
   const bySym = useMemo(() => new Map(coinsS.map((c) => [c.symbol.toUpperCase(), c])), [coinsS]);
@@ -311,7 +324,7 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   return (
     <div className="fn">
       <div className="fn-stripwrap">
-      {/* Ticker tape: market cap + the top 50 coins, scrolling continuously
+      {/* Ticker tape: market cap + the top 50 coins, stepping one coin at a time
           (two copies back to back for a seamless loop; pauses on hover). */}
       <div className="fn-strip" ref={tapeRef}
         onMouseEnter={() => { tape.current.paused = true; }} onMouseLeave={() => { tape.current.paused = false; }}

@@ -1,0 +1,65 @@
+{
+  "flowDriver": {
+    "title": "Spot vs perpetui",
+    "window": "Finestra temporale",
+    "loading": "Lettura del flusso spot e perpetui…",
+    "unavailable": "Nessun dato di flusso spot + perpetui per {{coin}} al momento.",
+    "confidence": "Fiducia {{pct}}%",
+    "confShort": "{{pct}}% sicuro",
+    "spot": "Spot",
+    "perps": "Perpetui",
+    "spotCvd": "CVD spot",
+    "perpCvd": "CVD perpetui (scala propria)",
+    "stat": "Motore del movimento",
+    "statTip": "Flusso spot vs perpetui, open interest e premio nell'ultima ora (OKX).",
+    "note": "OKX spot vs perpetui · ultimi {{win}} · barre da 5 minuti",
+    "verdict": {
+      "spot": "Guidato dallo spot",
+      "perps": "Guidato dai perpetui",
+      "mixed": "Misto",
+      "squeeze_short": "Short squeeze",
+      "squeeze_long": "Flush dei long",
+      "quiet": "Calmo"
+    },
+    "short": {
+      "spot": "Spot",
+      "perps": "Perpetui",
+      "mixed": "Misto",
+      "squeeze_short": "Short squeeze",
+      "squeeze_long": "Flush long",
+      "quiet": "Calmo"
+    },
+    "explain": {
+      "spot": "Acquisti e vendite reali sullo spot guidano il movimento — di solito il tipo più duraturo.",
+      "perps": "La leva guida il movimento — incline a invertirsi quando viene ripulita.",
+      "mixed": "Spot e perpetui contribuiscono entrambi — nessun motore unico.",
+      "squeeze_short": "Il prezzo sale mentre l'open interest cala: gli short vengono costretti a chiudere.",
+      "squeeze_long": "Il prezzo scende mentre l'open interest cala: i long vengono liquidati.",
+      "quiet": "Nessun movimento rilevante in questa finestra."
+    },
+    "f": {
+      "price": "Prezzo",
+      "oi": "Open interest",
+      "spotCvd": "Flusso netto spot",
+      "perpCvd": "Flusso netto perpetui",
+      "funding": "Funding / 8h",
+      "premium": "Premio perpetuo"
+    },
+    "why": {
+      "quiet": "Il prezzo si è mosso appena ({{p}}).",
+      "squeezeShort": "Open interest {{o}} mentre il prezzo saliva.",
+      "squeezeLong": "Open interest {{o}} mentre il prezzo scendeva.",
+      "spotWith": "I taker spot hanno spinto a favore: {{cvd}} netto ({{imb}} unilaterale).",
+      "spotAgainst": "I taker spot sono andati contro: {{cvd}} netto ({{imb}}).",
+      "spotFlat": "Flusso spot bilanciato ({{cvd}} netto).",
+      "perpWith": "I taker dei perpetui hanno spinto a favore: {{cvd}} netto ({{imb}} unilaterale).",
+      "perpAgainst": "I taker dei perpetui sono andati contro: {{cvd}} netto ({{imb}}).",
+      "perpFlat": "Flusso perpetui bilanciato ({{cvd}} netto).",
+      "oiUp": "Open interest {{o}} — nuova leva in apertura.",
+      "oiDown": "Open interest {{o}} — posizioni in chiusura.",
+      "oiFlat": "Open interest piatto ({{o}}).",
+      "premiumStretched": "Premio del perpetuo tirato ({{pr}}) — i perpetui pagano di più.",
+      "premiumCalm": "Premio del perpetuo calmo ({{pr}})."
+    }
+  }
+}

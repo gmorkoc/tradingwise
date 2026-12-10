@@ -1,0 +1,9 @@
+{
+  "peGauge": {
+    "tally": "{{bull}} alcistas · {{neutral}} neutrales · {{bear}} bajistas",
+    "hint": "Pasa el cursor por un punto para ver la señal · toca para ir a ella",
+    "zone": "{{label}} · {{from}}–{{to}}",
+    "you": "Puntuación {{score}}",
+    "show": "Mostrar {{name}} en el desglose"
+  }
+}

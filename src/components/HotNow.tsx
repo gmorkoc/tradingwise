@@ -55,10 +55,10 @@ export function HotNow({ news, coins, onSelectCoin, openLink, phone, card }: {
 }) {
   const compact = phone === "ticker";
   const block = phone === "block";
-  // Card: a lead story on top + 2 plain text rows; each step the next row
-  // rises into the lead.
-  const visible = compact ? 2 : block ? 4 : card ? 2 : VISIBLE;
-  const rowH = compact ? 50 : block ? 62 : card ? 36 : ROW_H;
+  // Card: two columns — the lead photo story on the left, 3 plain text rows
+  // ticking upward on the right.
+  const visible = compact ? 2 : block ? 4 : card ? 3 : VISIBLE;
+  const rowH = compact ? 50 : block ? 62 : card ? 50 : ROW_H;
   const { t } = useTranslation();
   const [macro, setMacro] = useState<MacroEvent[]>([]);
   const [now, setNow] = useState(() => Date.now());

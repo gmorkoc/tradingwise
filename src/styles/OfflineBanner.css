@@ -23,6 +23,11 @@
   background: var(--color-success);
 }
 
+/* Agent ready shows its own connection status under its name (Offline /
+   Connecting… / Weak signal), so the banner stays out of its way while
+   the agent panel is open. */
+body:has(.ta-panel) .offline-banner { display: none; }
+
 @keyframes offline-banner-in {
   from { transform: translateY(-100%); }
   to   { transform: translateY(0); }

@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, type CSSProperties } from "re
 import ReactDOM from "react-dom";
 import { Capacitor } from "@capacitor/core";
 import { useTranslation } from "react-i18next";
-import { Browser } from "@capacitor/browser";
+import { openInApp } from "../utils/externalLinks";
 import { COINS, CoinSymbol } from "../services/coinglass";
 import { fetchBrief, type BriefItem } from "./DailyBrief";
 import "../styles/GlobalSearch.css";
@@ -33,7 +33,7 @@ const timeAgo = (ms: number) => {
   return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d`;
 };
 const openArticle = (url: string) => {
-  if (Capacitor.isNativePlatform()) Browser.open({ url }).catch(() => {});
+  if (Capacitor.isNativePlatform()) openInApp(url);
   else window.open(url, "_blank", "noopener,noreferrer");
 };
 

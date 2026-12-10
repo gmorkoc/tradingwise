@@ -1,0 +1,9 @@
+{
+  "peGauge": {
+    "tally": "{{bull}} yükseliş · {{neutral}} nötr · {{bear}} düşüş",
+    "hint": "Sinyali görmek için noktanın üzerine gel · gitmek için dokun",
+    "zone": "{{label}} · {{from}}–{{to}}",
+    "you": "Skor {{score}}",
+    "show": "{{name}} sinyalini dökümde göster"
+  }
+}

@@ -8,6 +8,8 @@ import { sendWebPush, getWebPushSubscriptions } from "../_shared/webpush.ts";
 // cron schedule (see the pg_cron job set up in the matching migration) since
 // there's no client tab open to poll from.
 const THRESHOLD = 250;
+// Round-$1k crossings must clear the line by this much (anti-chop).
+const LEVEL_BUFFER = 100;
 
 const CRON_SECRET = Deno.env.get("CRON_SECRET")!;
 
@@ -104,6 +106,64 @@ Deno.serve(async (req) => {
     }
   }
 
+  // --- Round $1,000 level crossings ("BTC breaks $48,000") ---
+  // State is the $1k bucket the price was last confirmed in. A crossing only
+  // counts once the price is LEVEL_BUFFER past the round number, so chop
+  // right on the line ($47,990 ↔ $48,010) can't fire repeatedly.
+  let levelResult: Record<string, unknown> = { crossed: false };
+  {
+    const { data: state } = await supabaseAdmin
+      .from("btc_price_alert_state").select("last_k_level").eq("id", 1).single();
+    const last = state?.last_k_level as number | null | undefined;
+    let next: number | null = null;
+    let msg: { title: string; body: string } | null = null;
+    const fmt = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+    if (last == null) {
+      next = Math.floor(btcPrice / 1000);
+      levelResult = { crossed: false, reason: "level initialized", level: next * 1000 };
+    } else if (btcPrice >= (last + 1) * 1000 + LEVEL_BUFFER) {
+      next = Math.floor((btcPrice - LEVEL_BUFFER) / 1000);
+      const level = next * 1000; // highest round number crossed
+      const skipped = next - last > 1 ? ` (through ${next - last} levels)` : "";
+      msg = { title: `BTC ▲ breaks ${fmt(level)}`, body: `Bitcoin is up through ${fmt(level)}${skipped} — now ${fmt(btcPrice)}.` };
+    } else if (btcPrice <= last * 1000 - LEVEL_BUFFER) {
+      next = Math.floor((btcPrice + LEVEL_BUFFER) / 1000);
+      const level = (next + 1) * 1000; // lowest round number lost
+      const skipped = last - next > 1 ? ` (through ${last - next} levels)` : "";
+      msg = { title: `BTC ▼ loses ${fmt(level)}`, body: `Bitcoin dropped below ${fmt(level)}${skipped} — now ${fmt(btcPrice)}.` };
+    }
+    if (next != null && next !== last) {
+      // Claim the new level first (compare-and-set) so overlapping runs
+      // can't both push the same crossing.
+      let q = supabaseAdmin.from("btc_price_alert_state").update({ last_k_level: next }).eq("id", 1);
+      q = last == null ? q.is("last_k_level", null) : q.eq("last_k_level", last);
+      const { data: claimed } = await q.select("id");
+      if (claimed?.length && msg) {
+        const { data: eligible } = await supabaseAdmin.from("profiles").select("id, alert_sound").eq("notify_price_alerts", true);
+        const users = eligible ?? [];
+        const ids = users.map((u) => u.id);
+        const soundBy = new Map(users.map((u) => [u.id, u.alert_sound as string | null]));
+        const pushData = { type: "price_alert", coin: "BTC" };
+        const { data: tokens } = ids.length
+          ? await supabaseAdmin.from("device_push_tokens").select("token, user_id").in("user_id", ids)
+          : { data: [] as { token: string; user_id: string }[] };
+        const { data: webSubs } = ids.length
+          ? await supabaseAdmin.from("web_push_subscriptions").select("endpoint, p256dh, auth").in("user_id", ids)
+          : { data: [] as { endpoint: string; p256dh: string; auth: string }[] };
+        let sent = 0;
+        if (tokens?.length) {
+          const token = await ensureAccessToken();
+          const r = await Promise.all(tokens.map(({ token: t, user_id }) =>
+            sendPush(token, t, msg!.title, msg!.body, soundBy.get(user_id) ?? "bell", pushData, "time-sensitive")));
+          sent = r.filter(Boolean).length;
+        }
+        const web = await Promise.all((webSubs ?? []).map((s) => sendWebPush(s, msg!.title, msg!.body, pushData)));
+        await logNotifications(ids.map((userId) => ({ userId, type: "price_alert", title: msg!.title, body: msg!.body, data: pushData })));
+        levelResult = { crossed: true, ...msg, sent, total: tokens?.length ?? 0, web: web.filter((w) => w.ok).length };
+      }
+    }
+  }
+
   // --- User-set target price alerts, any coin (server-side twin of the
   // localStorage alerts in PriceAlerts.tsx — "has the price reached the
   // target" rather than PriceAlerts.tsx's exact crossing check, since this
@@ -143,5 +203,5 @@ Deno.serve(async (req) => {
     userAlertsFired++;
   }
 
-  return new Response(JSON.stringify({ btc: btcResult, userAlertsFired }), { headers: { "Content-Type": "application/json" } });
+  return new Response(JSON.stringify({ btc: btcResult, level: levelResult, userAlertsFired }), { headers: { "Content-Type": "application/json" } });
 });

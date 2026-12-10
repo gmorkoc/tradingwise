@@ -395,6 +395,9 @@ verify_jwt = false
 [functions.daily-brief-push]
 verify_jwt = false
 
+[functions.macro-news-push]
+verify_jwt = false
+
 [functions.upgrade-reminder-push]
 verify_jwt = false
 
@@ -411,6 +414,11 @@ verify_jwt = false
 # Invoked only by pg_cron (buy_signal_scan_cron migration), never by a
 # client — checks its own x-cron-secret header instead of a user JWT.
 [functions.buy-signal-scan]
+verify_jwt = false
+
+# Internal trading bot runner — authenticates itself (bot admin JWT or the
+# shared x-cron-secret), so the gateway JWT check is off for the scheduler.
+[functions.bot-runner]
 verify_jwt = false
 
 # Invoked only by pg_cron (agent_watch_scan_cron migration), never by a

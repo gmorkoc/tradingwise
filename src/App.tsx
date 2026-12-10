@@ -130,6 +130,7 @@ function formatHeaderPriceMobile(p: number): string {
   return formatLivePrice(p);
 }
 import { HoverTip } from "./components/HoverTip";
+import { FlowDriverStat } from "./components/FlowDriverCard";
 import { GlobalSearch } from "./components/GlobalSearch";
 import { BtcMoveToast } from "./components/BtcMoveToast";
 import { useBtcMoveAlert } from "./hooks/useBtcMoveAlert";
@@ -164,6 +165,10 @@ const HighFrequencyChart = lazy(() => import("./components/HighFrequencyChart").
 const MacroLiquidity = lazy(() => import("./components/MacroLiquidity").then(m => ({ default: m.MacroLiquidity })));
 const HyperliquidWhales = lazy(() => import("./components/HyperliquidWhales").then(m => ({ default: m.HyperliquidWhales })));
 const BitcoinModels = lazy(() => import("./components/BitcoinModels").then(m => ({ default: m.BitcoinModels })));
+// Internal trading-bot dashboard — LOCAL DEV ONLY, never on the web or in the
+// app: in any production build import.meta.env.DEV is false, so this branch
+// (and the whole BotAdmin chunk) is removed at build time.
+const BotAdmin = import.meta.env.DEV ? lazy(() => import("./components/BotAdmin").then(m => ({ default: m.BotAdmin }))) : null;
 const HTFAnalysis = lazy(() => import("./components/HTFAnalysis").then(m => ({ default: m.HTFAnalysis })));
 const OnChainMetrics = lazy(() => import("./components/OnChainMetrics").then(m => ({ default: m.OnChainMetrics })));
 const PositionFlows = lazy(() => import("./components/PositionFlows").then(m => ({ default: m.PositionFlows })));
@@ -198,6 +203,7 @@ type SectionId =
   | "heatmap"
   | "liqpools"
   | "macro"
+  | "botadmin"
   | "btcmodels"
   | "whales"
   | "hfchart"
@@ -304,6 +310,8 @@ function readLocation(): { section: SectionId | null; coin: string | null } {
   if (seg === "liquidationheatmap") return { section: "heatmap", coin: null };
   if (seg === "liquidationpools") return { section: "liqpools", coin: null };
   if (seg === "macro-liquidity") return { section: "macro", coin: null };
+  // Internal bot dashboard: only routable on the local dev server.
+  if (import.meta.env.DEV && seg === "bot-admin") return { section: "botadmin", coin: null };
   if (seg === "bitcoin-models") return { section: "btcmodels", coin: null };
   if (seg === "hyperliquid-whales") return { section: "whales", coin: null };
   if (seg === "high-frequency-chart") return { section: "hfchart", coin: null };
@@ -319,6 +327,7 @@ function pathFor(section: SectionId, coin: string): string {
   if (section === "heatmap") return "/liquidationheatmap";
   if (section === "liqpools") return "/liquidationpools";
   if (section === "macro") return "/macro-liquidity";
+  if (import.meta.env.DEV && section === "botadmin") return "/bot-admin";
   if (section === "btcmodels") return "/bitcoin-models";
   if (section === "whales") return "/hyperliquid-whales";
   if (section === "hfchart") return "/high-frequency-chart";
@@ -3677,6 +3686,8 @@ function AppDashboard({
                           </span>
                         )}
                       </HoverTip>
+                      {/* Spot-led / perps-led / squeeze over the last hour. */}
+                      <FlowDriverStat coin={coin} />
                       <HoverTip className="mch-stat" text={t("stats.rsi14Desc")}>
                         <span className="mch-stat-label">
                           {t("stats.rsi14")}
@@ -4876,6 +4887,19 @@ function AppDashboard({
                         if (user && hasAccess(tier, "elite")) { setAnalyzeSheetCoin(symbol.toUpperCase()); return; }
                         openSection("candleai");
                       }}
+                      // "Trade" → that coin's paper ticket: phones switch to
+                      // Paper trading; desktop scrolls the card beside the chart
+                      // into view.
+                      onTradeCoin={(symbol) => {
+                        openChartCoin(symbol, { recent: true, navigate: true });
+                        if (!isWideDesktop) switchMode("orderbook");
+                        else window.setTimeout(() => document.querySelector(".ptc-card")?.scrollIntoView({ behavior: "smooth", block: "center" }), 450);
+                      }}
+                      // "Pools" → Liquidation Pools on that coin (Pro; others
+                      // get its promo, same as the menu).
+                      onPoolsCoin={(symbol) => {
+                        if (openChartCoin(symbol, { recent: true }) && openSection("liqpools")) window.scrollTo({ top: 0 });
+                      }}
                     />
                     {/* Site footer — desktop website only (not phones, not
                         the iOS app, whose bundle lacks those pages). Also
@@ -5119,6 +5143,9 @@ function AppDashboard({
                               // Insights" up top, Compare at the bottom.
                               // Mobile web keeps Compare up top.
                               onAnalyze={Capacitor.isNativePlatform() ? () => { openSection("candleai"); window.scrollTo({ top: 0 }); } : undefined}
+                              // Mobile (iOS, Android, mobile web): Liquidation Pools peek
+                              // (Pro; locked preview otherwise).
+                              onOpenPools={() => { if (openSection("liqpools")) window.scrollTo({ top: 0 }); }}
                             />
                             {/* Bitcoin only: Puell Multiple, Pi Cycle Top, Rainbow. */}
                             <MarketCycles coin={coin} theme={theme} />
@@ -5145,6 +5172,7 @@ function AppDashboard({
                                   noHeader
                                   onTrade={() => setTradeColTab("paper")}
                                   onAnalyze={() => { openSection("candleai"); window.scrollTo({ top: 0 }); }}
+                                  onOpenPools={() => { if (openSection("liqpools")) window.scrollTo({ top: 0 }); }}
                                   peersShown={peersOpen}
                                   onCompare={() => {
                                     setPeersOpen((o) => {
@@ -5255,6 +5283,7 @@ function AppDashboard({
                           // Desktop: the panel's button opens this coin on
                           // Candle Insights (Elite — others get its promo).
                           onAnalyze={() => { openSection("candleai"); window.scrollTo({ top: 0 }); }}
+                          onOpenPools={() => { if (openSection("liqpools")) window.scrollTo({ top: 0 }); }}
                           peersShown={peersOpen}
                           onCompare={() => {
                             setPeersOpen((o) => {
@@ -5357,6 +5386,7 @@ function AppDashboard({
                   <LiquidationPools coin={coin} onOpenAuth={onOpenAuth} onOpenUpgrade={onOpenUpgrade} onOpenCoinPicker={openCoinPicker} />
                 </BlurGate>
               )}
+              {BotAdmin && activeSection === "botadmin" && <BotAdmin onOpenAuth={() => onOpenAuth()} />}
               {(activeSection === "macro" || activeSection === "btcmodels" || activeSection === "whales" || activeSection === "hfchart") && (
                 <BlurGate
                   requiredTier="pro"

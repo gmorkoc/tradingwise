@@ -64,6 +64,16 @@ html:not(.is-native-app) .fnb-bar { bottom: 4px; }
 .fnb-bar--raised {
   z-index: 200010;
 }
+/* The phone search is a full-screen sheet (GlobalSearch.css .gs-anchored,
+   z 300001) — keep the nav floating on top of it. */
+.fnb-bar--over-search {
+  z-index: 300010;
+}
+/* Daily Brief's dim (a BottomSheet backdrop, z 200030) covers the whole
+   screen — keep the nav floating above it. */
+.fnb-bar--over-brief {
+  z-index: 200040;
+}
 
 /* Shared sliding highlight — one pill that animates between items instead
    of each button fading its own background in/out independently. Sits
@@ -418,6 +428,67 @@ html[data-theme="light"] .fnb-bar--expand .fnb-item--active { background-color: 
    Position/width transitions are set inline from FloatingNavBar.tsx; the
    pill keeps its flat rest look (no glass lift). */
 .fnb-bar--stretch .fnb-item-icon-wrap { transform: none !important; }
+
+/* iOS app: while the pill travels between tabs it becomes clear liquid
+   glass — frosted backdrop, bright rim, a specular sheen sweeping in the
+   direction of travel and a slight swell — then frosts back to the flat
+   pill when it lands (class toggled from FloatingNavBar.tsx). */
+html.is-native-app:not(.is-android-app) .fnb-bar--stretch .fnb-glass-body {
+  transition:
+    transform 0.34s cubic-bezier(0.3, 1.4, 0.5, 1),
+    background-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+html.is-native-app:not(.is-android-app) .fnb-bar--stretch .fnb-glass-body::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.38) 45%, rgba(255, 255, 255, 0.08) 60%, transparent 80%);
+  background-size: 250% 100%;
+  background-position: 100% 0;
+  transition: opacity 0.3s ease;
+}
+html.is-native-app:not(.is-android-app) .fnb-bar--stretch .fnb-glass--flow .fnb-glass-body {
+  transform: scale(1.04, 1.16);
+  background-color: rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(8px) saturate(1.6) brightness(1.15);
+  backdrop-filter: blur(8px) saturate(1.6) brightness(1.15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    0 6px 18px rgba(0, 0, 0, 0.22);
+  transition:
+    transform 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.1),
+    background-color 0.1s ease,
+    box-shadow 0.1s ease;
+}
+html[data-theme="light"].is-native-app:not(.is-android-app) .fnb-bar--stretch .fnb-glass--flow .fnb-glass-body {
+  background-color: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(10px) saturate(1.5);
+  backdrop-filter: blur(10px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 0 0 1px rgba(15, 23, 42, 0.06),
+    0 6px 20px rgba(15, 23, 42, 0.12),
+    0 1px 3px rgba(15, 23, 42, 0.06);
+}
+html.is-native-app:not(.is-android-app) .fnb-bar--stretch .fnb-glass--flow .fnb-glass-body::after {
+  opacity: 1;
+  animation: fnb-sheen-r 0.5s cubic-bezier(0.3, 0.7, 0.4, 1) forwards;
+}
+html.is-native-app:not(.is-android-app) .fnb-bar--stretch .fnb-glass--flow-l .fnb-glass-body::after {
+  animation-name: fnb-sheen-l;
+}
+@keyframes fnb-sheen-r { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+@keyframes fnb-sheen-l { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  html.is-native-app .fnb-bar--stretch .fnb-glass--flow .fnb-glass-body { transform: none; }
+  html.is-native-app .fnb-bar--stretch .fnb-glass--flow .fnb-glass-body::after { animation: none; opacity: 0; }
+}
 
 /* One-time hint that Home can be held: soft pulsing rings on its icon. */
 .fnb-item--hint .fnb-item-icon-wrap::after {

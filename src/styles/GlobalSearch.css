@@ -114,7 +114,8 @@ html[data-theme="light"] .gs-anchored--mobile .gs-chip {
   max-height: none;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  /* Room for the floating nav, which stays on top of the search sheet. */
+  padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px));
 }
 /* Glass field + round glass ✕ — the header buttons' look (no blue rim). */
 .gs-anchored--mobile .gs-input-wrap,

@@ -550,3 +550,65 @@ html:not([data-theme="light"]) .chart-trade-cta.cmch-cta.cip-compare.cip-analyze
   color: #fff;
 }
 .cip-compare.cip-compare--bottom { margin: 14px 0 4px; }
+
+/* ── Liquidation pools peek (desktop sidebar, under the buttons) ───────── */
+.cip-lp {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 12px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.cip-lp:disabled { cursor: default; }
+.cip-lp:not(:disabled):hover { border-color: color-mix(in srgb, var(--color-primary) 45%, var(--color-border)); box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08); }
+.cip-lp:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.cip-lp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cip-lp-title { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--color-text); }
+.cip-lp-title svg { color: #f59e0b; }
+.cip-lp-open { font-size: 12px; font-weight: 700; color: var(--color-primary); }
+.cip-lp:not(:disabled):hover .cip-lp-open { text-decoration: underline; }
+
+.cip-lp-pro { padding: 1px 6px; border-radius: 999px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.06em; color: #fff; background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+/* Mini chart: always dark, like the full Liquidation Pools canvas. */
+.cip-lp-chart { position: relative; display: block; width: 100%; border-radius: 8px; overflow: hidden; background: #0b0e14; }
+.cip-lp-cv { display: block; width: 100%; }
+.cip-lp-skel { display: block; width: 100%; background: linear-gradient(90deg, #0b0e14 0%, #161b26 50%, #0b0e14 100%); background-size: 200% 100%; animation: cip-lp-shimmer 1.3s linear infinite; }
+@keyframes cip-lp-shimmer { to { background-position: -200% 0; } }
+/* Biggest pocket above / below under the chart. */
+.cip-lp-sum { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cip-lp-pk { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-variant-numeric: tabular-nums; }
+.cip-lp-pk--up { --lp-c: 34, 197, 94; }
+.cip-lp-pk--down { --lp-c: 244, 63, 94; text-align: right; }
+.cip-lp-pk > span { font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-secondary); white-space: nowrap; }
+.cip-lp-pk > b { font-size: 13px; font-weight: 800; color: rgb(var(--lp-c)); white-space: nowrap; }
+.cip-lp-pk > b em { font-style: normal; font-size: 10.5px; font-weight: 600; color: var(--color-text-secondary); margin-left: 2px; }
+.cip-lp-pk > small { font-size: 11px; font-weight: 700; color: var(--color-text); }
+/* Locked (signed out / Free): blurred stand-in heatmap + lock. */
+.cip-lp-fake { display: flex; align-items: center; justify-content: center; }
+.cip-lp-fake::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  background:
+    linear-gradient(180deg, transparent 14%, rgba(250, 204, 21, 0.7) 17%, transparent 21%),
+    linear-gradient(180deg, transparent 30%, rgba(20, 184, 166, 0.55) 34%, transparent 40%),
+    linear-gradient(180deg, transparent 47%, rgba(255, 255, 255, 0.35) 49%, transparent 51%),
+    linear-gradient(180deg, transparent 62%, rgba(132, 204, 22, 0.55) 66%, transparent 71%),
+    linear-gradient(180deg, transparent 78%, rgba(49, 90, 214, 0.6) 82%, transparent 88%),
+    repeating-linear-gradient(90deg, rgba(38, 166, 154, 0.35) 0 3px, transparent 3px 9px, rgba(239, 83, 80, 0.3) 9px 12px, transparent 12px 18px),
+    #0b0e14;
+  filter: blur(7px);
+}
+.cip-lp-lock { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 16px; text-align: center; color: #fff; }
+.cip-lp-lock svg { padding: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); box-sizing: content-box; }
+.cip-lp-lock b { font-size: 13px; font-weight: 700; line-height: 1.3; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
+.cip-lp-lock em { font-style: normal; font-size: 11.5px; font-weight: 800; margin-top: 4px; padding: 5px 12px; border-radius: 999px; background: linear-gradient(135deg, #8b5cf6, #6366f1); }
+@media (prefers-reduced-motion: reduce) { .cip-lp-skel { animation: none; } }

@@ -3,8 +3,9 @@
    theme (white in light). The things drawn ON the chart — pools, profile,
    candles, sweeps — keep the dark-theme colours in both themes. */
 .lp {
-  --lp-bg: #131622;
-  --lp-bg2: #171a27;
+  /* Pure black, matching the app's top header bar (one even surface). */
+  --lp-bg: #000000;
+  --lp-bg2: #000000;
   --lp-fg: #f1f3f8;
   --lp-fg2: rgba(255, 255, 255, 0.55);
   --lp-fg3: rgba(255, 255, 255, 0.32);
@@ -22,7 +23,7 @@
   --lp-num: #818cf8;
   --lp-up: #22c55e;
   --lp-down: #f43f5e;
-  --lp-overlay: rgba(19, 22, 34, 0.6);
+  --lp-overlay: rgba(0, 0, 0, 0.6);
 }
 .lp {
   display: flex;
@@ -35,7 +36,8 @@
 /* Light theme: everything except the chart block. */
 html[data-theme="light"] .lp {
   --lp-bg: #ffffff;
-  --lp-bg2: #f8fafc;
+  /* Header + toolbar: same white as the body (was a grey-blue tint). */
+  --lp-bg2: #ffffff;
   --lp-fg: #0f172a;
   --lp-fg2: rgba(15, 23, 42, 0.58);
   --lp-fg3: rgba(15, 23, 42, 0.35);
@@ -79,6 +81,25 @@ html[data-theme="light"] .lp {
 .lp-tk > span { font-size: 0.58rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--lp-fg2); white-space: nowrap; }
 .lp-tk > b { font-size: 0.88rem; font-weight: 800; white-space: nowrap; }
 .lp-tk > b em { font-style: normal; font-size: 0.7rem; font-weight: 700; color: var(--lp-fg2); margin-left: 3px; }
+/* Biggest pool above/below: tap to show its pockets on the chart. */
+.lp-tk--btn {
+  appearance: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  background: none; border: 0; margin: -6px -8px; padding: 6px 8px; border-radius: 10px;
+  transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+.lp-tk--btn:disabled { cursor: default; }
+.lp-tk-liq { font-size: 0.68rem; font-weight: 700; color: rgb(var(--lp-tk-c)); white-space: nowrap; }
+.lp-tk--btn > span { display: inline-flex; align-items: center; gap: 5px; }
+.lp-tk--btn:not(:disabled) > span::after {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; opacity: 0.55;
+  background: currentColor; transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.lp-tk--up  { --lp-tk-c: 34, 197, 94; }
+.lp-tk--down { --lp-tk-c: 244, 63, 94; }
+@media (hover: hover) { .lp-tk--btn:not(:disabled):hover { background: rgba(var(--lp-tk-c), 0.08); } }
+.lp-tk--btn.on { background: rgba(var(--lp-tk-c), 0.12); box-shadow: inset 0 0 0 1px rgba(var(--lp-tk-c), 0.45); }
+.lp-tk--btn.on > span::after { opacity: 1; transform: scale(1.25); background: rgb(var(--lp-tk-c)); box-shadow: 0 0 0 3px rgba(var(--lp-tk-c), 0.25); }
+.lp-tk--btn:focus-visible { outline: 2px solid rgba(var(--lp-tk-c), 0.7); outline-offset: 1px; }
 
 /* On Fire (free): the pick + upgrade live in the card header */
 .lp-fire-emoji { margin-right: 6px; }
@@ -273,11 +294,11 @@ html.lp-noscroll, html.lp-noscroll body { overflow: hidden; }
   --lp-amber: #fbbf24;
   --lp-up: #22c55e;
   --lp-down: #f43f5e;
-  --lp-overlay: rgba(19, 22, 34, 0.6);
+  --lp-overlay: rgba(0, 0, 0, 0.6);
   position: relative;
   height: max(520px, calc(100vh - 330px));
   min-height: 0;
-  background: #131622;
+  background: #000000;
 }
 .lp-chart-card--full .lp-canvas-wrap { flex: 1; height: auto; }
 .lp-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: pan-y; }

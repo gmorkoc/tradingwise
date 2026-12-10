@@ -76,7 +76,27 @@ export async function sendPush(
   accessToken: string, token: string, title: string, body: string, sound: string,
   data?: Record<string, string>, interruptionLevel?: "time-sensitive"
 ): Promise<boolean> {
+  // One retry for transient failures (network error, 429, 5xx), and never
+  // throw — callers fan out with Promise.all, so one device's network blip
+  // used to reject the whole batch and nobody got the alert.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await sendPushOnce(accessToken, token, title, body, sound, data, interruptionLevel);
+      if (r !== "retry") return r;
+    } catch (e) {
+      console.error("sendPush error:", e instanceof Error ? e.message : e);
+    }
+    await new Promise((res) => setTimeout(res, 800));
+  }
+  return false;
+}
+
+async function sendPushOnce(
+  accessToken: string, token: string, title: string, body: string, sound: string,
+  data?: Record<string, string>, interruptionLevel?: "time-sensitive"
+): Promise<boolean | "retry"> {
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${FIREBASE_PROJECT_ID}/messages:send`, {
+    signal: AbortSignal.timeout(10000),
     method: "POST",
     headers: {
       Authorization: `Bearer ${accessToken}`,
@@ -107,6 +127,7 @@ export async function sendPush(
     }
     return false;
   }
+  if (res.status === 429 || res.status >= 500) return "retry";
   return res.ok;
 }
 

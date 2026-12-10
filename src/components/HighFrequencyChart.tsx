@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { fetchBn, CoinSymbol } from "../services/coinglass";
 import "../styles/HighFrequencyChart.css";
+import { FlowDriverCard } from "./FlowDriverCard";
 
 /* High-Frequency chart (Pro) — 1-second candles from Binance spot, kept live
  * from the aggTrade stream, re-bucketed client-side into 1s / 5s / 15s.
@@ -32,11 +33,23 @@ const THRESHOLDS = [5e3, 1e4, 2.5e4, 5e4, 1e5, 2.5e5, 5e5, 1e6];
 const TAPE_KEEP = 200;
 const TAPE_SHOW = 60;
 const MIN_CLUSTER_USD = 150;    // ignore dust when looking for repeated sizes
-const BG = "#131622";
-const UP = "#22c55e";
-const DOWN = "#f43f5e";
-const BOT_BUY = "#22d3ee";
-const BOT_SELL = "#fbbf24";
+// Canvas palettes — the chart follows the app theme (read on every draw;
+// a theme switch triggers a redraw, see the MutationObserver below).
+const PALETTES = {
+  dark: {
+    bg: "#000000", up: "#22c55e", down: "#f43f5e", botBuy: "#22d3ee", botSell: "#fbbf24",
+    grid: "rgba(255,255,255,0.05)", sep: "rgba(255,255,255,0.08)", axis: "rgba(255,255,255,0.45)",
+    cross: "rgba(255,255,255,0.3)", tag: "#334155", tagText: "#fff", sym: "rgba(255,255,255,0.85)",
+    deltaUp: "rgba(34,197,94,0.75)", deltaDown: "rgba(244,63,94,0.75)", cvd: "#a78bfa", lastText: "#fff",
+  },
+  light: {
+    bg: "#ffffff", up: "#16a34a", down: "#e11d48", botBuy: "#0891b2", botSell: "#d97706",
+    grid: "rgba(15,23,42,0.06)", sep: "rgba(15,23,42,0.1)", axis: "rgba(15,23,42,0.55)",
+    cross: "rgba(15,23,42,0.35)", tag: "#0f172a", tagText: "#fff", sym: "rgba(15,23,42,0.85)",
+    deltaUp: "rgba(22,163,74,0.7)", deltaDown: "rgba(225,29,72,0.7)", cvd: "#7c3aed", lastText: "#fff",
+  },
+};
+const isLightTheme = () => typeof document !== "undefined" && document.documentElement.getAttribute("data-theme") === "light";
 
 interface Bar { t: number; o: number; h: number; l: number; c: number; buy: number; sell: number; n: number; botB: number; botS: number }
 interface Tr { T: number; p: number; q: number; qs: string; ps: string; usd: number; buy: boolean }
@@ -422,9 +435,17 @@ export function HighFrequencyChart({ coin }: Props) {
     dirtyRef.current = true;
   };
   useEffect(() => { dirtyRef.current = true; }, [tf, markers, paused, t]);
+  // Redraw in the new colours when the app theme switches.
+  useEffect(() => {
+    const mo = new MutationObserver(() => { dirtyRef.current = true; });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => mo.disconnect();
+  }, []);
 
   /* ── Drawing ─────────────────────────────────────────────────────────── */
   const draw = () => {
+    const P = isLightTheme() ? PALETTES.light : PALETTES.dark;
+    const UP = P.up, DOWN = P.down;
     const cv = canvasRef.current;
     if (!cv) return;
     const rect = cv.getBoundingClientRect();
@@ -436,7 +457,7 @@ export function HighFrequencyChart({ coin }: Props) {
     const ctx = cv.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = BG;
+    ctx.fillStyle = P.bg;
     ctx.fillRect(0, 0, W, H);
 
     const A = aggregate(frozenRef.current ?? barsRef.current, tfRef.current);
@@ -480,9 +501,9 @@ export function HighFrequencyChart({ coin }: Props) {
     ctx.font = "600 10px -apple-system, BlinkMacSystemFont, 'Inter', sans-serif";
     ctx.textBaseline = "middle";
     const step = niceStep(hi - lo, 5);
-    ctx.strokeStyle = "rgba(255,255,255,0.05)";
+    ctx.strokeStyle = P.grid;
     ctx.lineWidth = 1;
-    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.fillStyle = P.axis;
     for (let p = Math.ceil(lo / step) * step; p <= hi; p += step) {
       const y = Math.round(PY(p)) + 0.5;
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(plotW, y); ctx.stroke();
@@ -490,7 +511,7 @@ export function HighFrequencyChart({ coin }: Props) {
     }
 
     // Pane separators
-    ctx.strokeStyle = "rgba(255,255,255,0.08)";
+    ctx.strokeStyle = P.sep;
     for (const y of [deltaTop, cvdTop, innerH]) {
       ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke();
     }
@@ -519,11 +540,11 @@ export function HighFrequencyChart({ coin }: Props) {
         const x = X(i);
         if (b.botB >= b.botS) {
           const y = PY(b.l) + 5;
-          ctx.fillStyle = BOT_BUY;
+          ctx.fillStyle = P.botBuy;
           ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - s, y + s * 1.6); ctx.lineTo(x + s, y + s * 1.6); ctx.closePath(); ctx.fill();
         } else {
           const y = PY(b.h) - 5;
-          ctx.fillStyle = BOT_SELL;
+          ctx.fillStyle = P.botSell;
           ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - s, y - s * 1.6); ctx.lineTo(x + s, y - s * 1.6); ctx.closePath(); ctx.fill();
         }
       }
@@ -540,7 +561,7 @@ export function HighFrequencyChart({ coin }: Props) {
       ctx.setLineDash([]);
       ctx.fillStyle = col;
       ctx.fillRect(plotW + 1, y - 9, AXIS_W - 1, 18);
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = P.lastText;
       ctx.font = "700 10px -apple-system, BlinkMacSystemFont, 'Inter', sans-serif";
       ctx.fillText(fmtPrice(last.c), plotW + 5, y);
       ctx.font = "600 10px -apple-system, BlinkMacSystemFont, 'Inter', sans-serif";
@@ -553,10 +574,10 @@ export function HighFrequencyChart({ coin }: Props) {
       const b = A[i], d = b.buy - b.sell;
       if (!dMax || !d) continue;
       const h = (Math.abs(d) / dMax) * dAmp;
-      ctx.fillStyle = d > 0 ? "rgba(34,197,94,0.75)" : "rgba(244,63,94,0.75)";
+      ctx.fillStyle = d > 0 ? P.deltaUp : P.deltaDown;
       ctx.fillRect(X(i) - bw / 2, d > 0 ? dMid - h : dMid, bw, Math.max(1, h));
     }
-    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.fillStyle = P.axis;
     ctx.fillText(L.delta, 8, deltaTop + 10);
     if (dMax) { ctx.fillText(fmtSigned(dMax), plotW + 6, deltaTop + 9); ctx.fillText(fmtSigned(-dMax), plotW + 6, deltaTop + deltaH - 9); }
 
@@ -565,11 +586,11 @@ export function HighFrequencyChart({ coin }: Props) {
     const CY = (c: number) => cvdTop + 8 + ((cMax - c) / cSpan) * (cvdH - 16);
     ctx.beginPath();
     for (let i = start; i <= end; i++) { const x = X(i), y = CY(cvd[i]); if (i === start) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
-    ctx.strokeStyle = "#a78bfa";
+    ctx.strokeStyle = P.cvd;
     ctx.lineWidth = 1.5;
     ctx.stroke();
     ctx.lineWidth = 1;
-    ctx.fillStyle = "rgba(255,255,255,0.45)";
+    ctx.fillStyle = P.axis;
     ctx.fillText(L.cvd, 8, cvdTop + 10);
     ctx.fillText(fmtSigned(cMax), plotW + 6, cvdTop + 9);
     ctx.fillText(fmtSigned(cMin), plotW + 6, cvdTop + cvdH - 9);
@@ -593,24 +614,24 @@ export function HighFrequencyChart({ coin }: Props) {
     if (hv && hv.x >= 0 && hv.x < plotW && hv.y >= 0 && hv.y < innerH) {
       li = Math.max(start, Math.min(end, start + Math.floor(hv.x / cw)));
       const x = Math.round(X(li)) + 0.5;
-      ctx.strokeStyle = "rgba(255,255,255,0.3)";
+      ctx.strokeStyle = P.cross;
       ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, innerH); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, Math.round(hv.y) + 0.5); ctx.lineTo(plotW, Math.round(hv.y) + 0.5); ctx.stroke();
       ctx.setLineDash([]);
       if (hv.y < priceH) {
         const p = hi - ((hv.y - pTop) / (pBot - pTop)) * (hi - lo);
-        ctx.fillStyle = "#334155";
+        ctx.fillStyle = P.tag;
         ctx.fillRect(plotW + 1, hv.y - 9, AXIS_W - 1, 18);
-        ctx.fillStyle = "#fff";
+        ctx.fillStyle = P.tagText;
         ctx.fillText(fmtPrice(p), plotW + 5, hv.y);
       }
       const label = fmtClock(A[li].t * 1000);
       const tw = ctx.measureText(label).width + 10;
       const lx = Math.max(0, Math.min(plotW - tw, x - tw / 2));
-      ctx.fillStyle = "#334155";
+      ctx.fillStyle = P.tag;
       ctx.fillRect(lx, innerH + 1, tw, TIME_H - 2);
-      ctx.fillStyle = "#fff";
+      ctx.fillStyle = P.tagText;
       ctx.fillText(label, lx + 5, innerH + TIME_H / 2);
     }
     const lb = A[li];
@@ -619,7 +640,7 @@ export function HighFrequencyChart({ coin }: Props) {
     ctx.font = "700 11px -apple-system, BlinkMacSystemFont, 'Inter', sans-serif";
     let lx = 8;
     const put = (s: string, col: string) => { ctx.fillStyle = col; ctx.fillText(s, lx, 12); lx += ctx.measureText(s).width + 8; };
-    put(L.sym, "rgba(255,255,255,0.85)");
+    put(L.sym, P.sym);
     ctx.font = "600 11px -apple-system, BlinkMacSystemFont, 'Inter', sans-serif";
     const col = up ? UP : DOWN;
     if (plotW > 420) {
@@ -767,6 +788,9 @@ export function HighFrequencyChart({ coin }: Props) {
 
   return (
     <div className="hf">
+      {/* One piece (same frame as Liquidation Pools): header, chart, side
+          panels and how-to all live in a single full-width shell. */}
+      <div className="hf-shell">
       {/* ── Header ───────────────────────────────────────────────────────── */}
       <header className="hf-head">
         <div className="hf-id">
@@ -833,6 +857,8 @@ export function HighFrequencyChart({ coin }: Props) {
 
         {/* ── Side cards ──────────────────────────────────────────────────── */}
         <aside className="hf-side">
+          {/* What is driving the move: spot vs perps flow, OI, premium. */}
+          <FlowDriverCard coin={base} />
           <section className="hf-card">
             <div className="hf-card-head">
               <h3 className="hf-h">{t("hfChart.bot.title")}</h3>
@@ -932,6 +958,7 @@ export function HighFrequencyChart({ coin }: Props) {
         ))}
       </div>
       <p className="hf-disclaimer">{t("hfChart.disclaimer")}</p>
+      </div>
     </div>
   );
 }

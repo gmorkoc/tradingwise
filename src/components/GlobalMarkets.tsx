@@ -306,9 +306,13 @@ interface Props {
   onOpenAuth?: () => void;
   /** Coins table "Analyze" column → Candle Insights for that coin. */
   onAnalyzeCoin?: (symbol: string) => void;
+  /** Coins table "Trade" → that coin's paper-trading ticket. */
+  onTradeCoin?: (symbol: string) => void;
+  /** Coins table "Pools" → Liquidation Pools for that coin. */
+  onPoolsCoin?: (symbol: string) => void;
 }
 
-export function GlobalMarkets({ onSelectCoin, onOpenAuth, onAnalyzeCoin }: Props = {}) {
+export function GlobalMarkets({ onSelectCoin, onOpenAuth, onAnalyzeCoin, onTradeCoin, onPoolsCoin }: Props = {}) {
   const { t } = useTranslation();
   // alternative.me's English classification → translated label.
   const fngLabel = (cls: string) => {
@@ -961,7 +965,7 @@ export function GlobalMarkets({ onSelectCoin, onOpenAuth, onAnalyzeCoin }: Props
       })()}
 
       {/* Coin table with a signal column, right under the hero row. */}
-      <MarketSignalTable coins={coins} onSelectCoin={onSelectCoin} onOpenAuth={onOpenAuth} onAnalyzeCoin={onAnalyzeCoin} />
+      <MarketSignalTable coins={coins} onSelectCoin={onSelectCoin} onOpenAuth={onOpenAuth} onAnalyzeCoin={onAnalyzeCoin} onTradeCoin={onTradeCoin} onPoolsCoin={onPoolsCoin} />
 
       <div className="gm-hero">
         <span className="gm-hero-glow" />

@@ -20,9 +20,18 @@ const isExternalHttp = (url: string) => {
   }
 };
 
-const openInApp = (url: string) => {
-  Browser.open({ url: new URL(url, window.location.href).toString(), presentationStyle: "popover" }).catch(() => {
-    window.location.href = url;
+// One in-app browser per tap: the same link opened twice in a row (this
+// document listener + a component's own handler) made the second
+// Browser.open fail. Never fall back to navigating the web view — iOS
+// hands that to Safari; retry once in-app instead.
+let lastOpen = { url: "", at: 0 };
+export const openInApp = (url: string) => {
+  const abs = new URL(url, window.location.href).toString();
+  const now = Date.now();
+  if (abs === lastOpen.url && now - lastOpen.at < 1500) return;
+  lastOpen = { url: abs, at: now };
+  Browser.open({ url: abs, presentationStyle: "popover" }).catch(() => {
+    window.setTimeout(() => { Browser.open({ url: abs, presentationStyle: "popover" }).catch(() => {}); }, 450);
   });
 };
 

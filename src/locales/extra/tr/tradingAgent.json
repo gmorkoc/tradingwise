@@ -26,7 +26,9 @@
       "newChat": "Yeni sohbet",
       "history": "Geçmiş",
       "watchlist": "Takipler",
-      "positions": "Pozisyonlar"
+      "positions": "Pozisyonlar",
+      "online": "Çevrimiçi",
+      "net": { "online": "Çevrimiçi", "weak": "Zayıf sinyal", "connecting": "Bağlanıyor…", "offline": "Çevrimdışı" }
     },
     "history": {
       "chatsCount": "{{n}}/{{max}} sohbet",

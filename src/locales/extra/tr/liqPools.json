@@ -27,6 +27,7 @@
     "openPools": "Açık havuzlar",
     "magnetAbove": "Yukarıdaki en büyük havuz",
     "magnetBelow": "Aşağıdaki en büyük havuz",
+    "pocketLiq": "{{amt}} tasfiye edilecek",
     "exchange": "Borsa",
     "interval": "Zaman aralığı",
     "iv": { "5m": "5d", "15m": "15d", "1h": "1s", "4h": "4s", "1d": "1G" },

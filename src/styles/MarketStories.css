@@ -749,6 +749,17 @@ html:not([data-theme="light"]) .mkst--has-hot > .hot:not(.hot--compact):not(.hot
 /* Lead story: photo headline (or a colour by kind when there's no photo).
    Each step the next item rises into it. */
 .hot--card .hot-lead { height: 80px; padding: 9px 11px; border-radius: 10px; }
+/* Two columns: lead photo story left (as tall as the 3 rows), rows right. */
+.hot.hot--card {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: auto auto; align-content: start; column-gap: 14px;
+}
+.hot--card .hot-head { grid-column: 1 / -1; }
+.hot--card .hot-lead { grid-column: 1; height: 150px; align-self: start; }
+.hot--card .hot-window { grid-column: 2; }
+.hot--card:not(:has(.hot-lead)) .hot-window { grid-column: 1 / -1; }
+.hot--card .hot-line { -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.25; }
+.hot--card .hot-lead-title { -webkit-line-clamp: 4; line-clamp: 4; }
 .hot--card .hot-lead-title { font-size: 13px; line-height: 1.25; }
 .hot--card .hot-lead-meta { font-size: 10.5px; gap: 6px; }
 .hot--card .hot-lead .hot-tag { font-size: 9px; padding: 1px 5px; }

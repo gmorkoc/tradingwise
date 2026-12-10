@@ -7,7 +7,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Capacitor } from "@capacitor/core";
-import { Browser } from "@capacitor/browser";
+import { openInApp } from "../utils/externalLinks";
 import { useTranslation } from "react-i18next";
 import { fetchBrief, extractChips, renderChip, type BriefItem } from "./DailyBrief";
 import type { Ticker24h } from "../services/coinglass";
@@ -79,7 +79,7 @@ async function loadOdds(): Promise<OddsEvent[]> {
 }
 
 const openLink = (url: string) => {
-  if (Capacitor.isNativePlatform()) Browser.open({ url });
+  if (Capacitor.isNativePlatform()) openInApp(url);
   else window.open(url, "_blank", "noopener,noreferrer");
 };
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;

@@ -9,6 +9,7 @@ import { fetchPositioning } from "./positioning.ts";
 import { computeProVision, PvCandle } from "./proVisionEngine.ts";
 import { analysePools } from "./liqPools.ts";
 import { fetchCryptoNews } from "./news.ts";
+import { getFlowDriver, describeDriver, type DriverWindow } from "./flowDriver.ts";
 
 const BN = "https://data-api.binance.vision/api/v3";
 const INTERVALS = ["15m", "1h", "4h", "1d", "1w"] as const;
@@ -76,6 +77,21 @@ export const AGENT_TOOLS = [
       name: "funding_open_interest",
       description: "Aggregated perp funding rate and open interest ($) for any coin.",
       parameters: { type: "object", properties: { coin: coinParam }, required: ["coin"] },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "flow_driver",
+      description: "Is the current move SPOT-led or PERPS-led? Compares spot vs perpetual-futures taker flow (CVD and how one-sided each was), open-interest change, perp premium over the spot index and funding over a window, and returns a verdict (spot-led, perps-led, mixed, short squeeze, long squeeze/flush, quiet) with confidence and reasons. Use for ANY question about what is driving price: 'is this pump real', 'spot or leverage', 'who is buying', 'is it a squeeze', 'is this move sustainable', 'spot vs futures'.",
+      parameters: {
+        type: "object",
+        properties: {
+          coin: coinParam,
+          window: { type: "string", enum: ["15m", "1h", "4h"], description: "Lookback. Default 1h." },
+        },
+        required: ["coin"],
+      },
     },
   },
   {
@@ -248,6 +264,16 @@ async function fundingOI(a: { coin: string }): Promise<string> {
   return `funding_open_interest ${coin} (aggregated perps) — funding ${f}, open interest ${oi}, price ${px(price)}.`;
 }
 
+async function flowDriverTool(a: { coin: string; window?: string }): Promise<string> {
+  const coin = sym(a.coin);
+  const w = (({ "15m": 15, "1h": 60, "4h": 240 } as Record<string, DriverWindow>)[a.window ?? "1h"]) ?? 60;
+  try {
+    return describeDriver(await getFlowDriver(coin, w));
+  } catch {
+    return `flow_driver ${coin}: unavailable (no OKX spot + perp data for this coin right now).`;
+  }
+}
+
 async function fred(id: string, since: string): Promise<[string, number][]> {
   const r = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}&cosd=${since}`, { headers: { "user-agent": "Mozilla/5.0 (compatible; coinhintz)" } });
   if (!r.ok) throw new Error(`FRED ${id} ${r.status}`);
@@ -309,10 +335,12 @@ export interface ForecastChart {
   path: { t: number; p10: number; p25: number; p50: number; p75: number; p90: number }[];
   levels: { label: string; price: number; kind: "target" | "invalidation" | "magnetUp" | "magnetDown" }[];
   confidence: number; confLabel: string; pUp: number; score: number;
+  /** Per-model scores (−1…+1) behind the call — used by the internal bot. */
+  factors?: { name: string; s: number; why: string }[];
 }
 type ToolOut = string | { text: string; chart: ForecastChart };
 
-async function priceForecast(a: { coin: string; horizon?: string }): Promise<ToolOut> {
+export async function priceForecast(a: { coin: string; horizon?: string }): Promise<ToolOut> {
   const coin = sym(a.coin);
   const H = ({ "4h": 4, "12h": 12, "24h": 24, "3d": 72, "7d": 168, "30d": 720, "90d": 2160 } as Record<string, number>)[a.horizon ?? "24h"] ?? 24;
   const hLabel = a.horizon ?? "24h";
@@ -452,6 +480,7 @@ async function priceForecast(a: { coin: string; horizon?: string }): Promise<Too
     candles: cs.slice(-60).map((c) => [c.time, c.open, c.high, c.low, c.close]),
     now: S, nowTime, path, levels,
     confidence: confPct, confLabel: confidence, pUp: Math.round(pUp * 100), score: Math.round(score * 100) / 100,
+    factors: fs.map((f) => ({ name: f.name, s: Math.round(f.s * 100) / 100, why: f.why })),
   };
 
   const text = `price_forecast ${coin}, horizon ${hLabel} (coinhintz quant model — probabilistic, not a promise) — now ${px(S)}.
@@ -473,6 +502,7 @@ const RUNNERS: Record<string, (a: any) => Promise<ToolOut>> = {
   provision_signal: provisionSignal,
   whale_positions: whalePositions,
   funding_open_interest: fundingOI,
+  flow_driver: flowDriverTool,
   macro_liquidity: macroLiquidity,
   latest_news: latestNews,
 };

@@ -319,6 +319,27 @@ export function FloatingNavBar({
   }, [indicator?.left, indicator?.width, pressedLabel]);
 
 
+  // While the Daily Brief is open its dim leaves a nav-shaped hole
+  // (DailyBrief.css): publish the bar's exact box as CSS vars.
+  useLayoutEffect(() => {
+    if (!dailyBriefOpen) return;
+    const root = document.documentElement.style;
+    const put = () => {
+      const r = barRef.current?.getBoundingClientRect();
+      if (!r) return;
+      root.setProperty("--fnb-x", `${r.left}px`);
+      root.setProperty("--fnb-y", `${r.top}px`);
+      root.setProperty("--fnb-w", `${r.width}px`);
+      root.setProperty("--fnb-h", `${r.height}px`);
+    };
+    put();
+    window.addEventListener("resize", put);
+    return () => {
+      window.removeEventListener("resize", put);
+      ["--fnb-x", "--fnb-y", "--fnb-w", "--fnb-h"].forEach((k) => root.removeProperty(k));
+    };
+  }, [dailyBriefOpen]);
+
   // Stretchy blob: first stretch the pill to cover both the old and new
   // tab (leading edge jumps ahead), then pull the tail in with a springy
   // ease so it settles on the new tab.
@@ -342,9 +363,14 @@ export function FloatingNavBar({
     const reach = "transform 0.16s ease-out, width 0.16s ease-out";
     if (b.left > a.left) set(a.left, b.left + b.width - a.left, reach);
     else set(b.left, a.left + a.width - b.left, reach);
+    // While it travels the pill turns into clear liquid glass (iOS app CSS:
+    // .fnb-glass--flow), then frosts back to the flat pill once settled.
+    el.classList.remove("fnb-glass--flow-r", "fnb-glass--flow-l");
+    el.classList.add("fnb-glass--flow", b.left > a.left ? "fnb-glass--flow-r" : "fnb-glass--flow-l");
     const settle = "cubic-bezier(0.3, 1.5, 0.5, 1)";
     const id = window.setTimeout(() => set(b.left, b.width, `transform 0.34s ${settle}, width 0.34s ${settle}`), 160);
-    return () => window.clearTimeout(id);
+    const off = window.setTimeout(() => el.classList.remove("fnb-glass--flow"), 400);
+    return () => { window.clearTimeout(id); window.clearTimeout(off); el.classList.remove("fnb-glass--flow"); };
   }, [indicator?.left, indicator?.width]);
 
   useLayoutEffect(() => {
@@ -482,7 +508,7 @@ export function FloatingNavBar({
   return (
     <nav
       ref={barRef}
-      className={`fnb-bar${raised ? " fnb-bar--raised" : ""}${NAV_STYLE !== "glass" ? ` fnb-bar--${NAV_STYLE}` : ""}`}
+      className={`fnb-bar${raised ? " fnb-bar--raised" : ""}${searchOpen ? " fnb-bar--over-search" : ""}${dailyBriefOpen ? " fnb-bar--over-brief" : ""}${NAV_STYLE !== "glass" ? ` fnb-bar--${NAV_STYLE}` : ""}`}
       aria-label={t("floatingNav.quickNav")}
     >
       <span

@@ -51,6 +51,7 @@ import { ChartDrawingTools, Drawing, ChartDrawingToolsHandle } from "./ChartDraw
 import { ZoneAnalysisModal } from "./ZoneAnalysisModal";
 import { ChartGoTo } from "./ChartGoTo";
 import { analyseLiquidations, LEVERAGES_ALL } from "../utils/liquidationClusters";
+import { starPattern, engulfing, threeSoldiers } from "../utils/candleShape";
 import { AstroSuggestions } from "./AstroSuggestions";
 import { CompactPriceView } from "./CompactPriceView";
 import { CmcChart, CMC_RANGES, type CmcRange } from "./CmcChart";
@@ -1137,7 +1138,6 @@ function detectCandlePattern(
   if (candles.length < 3) return null;
   const c0 = candles[candles.length - 1];
   const c1 = candles[candles.length - 2];
-  const c2 = candles[candles.length - 3];
   const rng = (c: CandleDataPoint) => Math.max(c.high - c.low, 0.0001);
   const bod = (c: CandleDataPoint) => Math.abs(c.close - c.open);
   const upW = (c: CandleDataPoint) => c.high - Math.max(c.open, c.close);
@@ -1146,48 +1146,16 @@ function detectCandlePattern(
   const bull = (c: CandleDataPoint) => c.close > c.open;
   const bear = (c: CandleDataPoint) => c.close < c.open;
 
-  if (
-    bull(c2) &&
-    bull(c1) &&
-    bull(c0) &&
-    c1.close > c2.close &&
-    c0.close > c1.close &&
-    bod(c2) / rng(c2) > 0.5 &&
-    bod(c1) / rng(c1) > 0.5 &&
-    bod(c0) / rng(c0) > 0.5
-  )
-    return pat("threeWhiteSoldiers", "bullish");
-  if (
-    bear(c2) &&
-    bear(c1) &&
-    bear(c0) &&
-    c1.close < c2.close &&
-    c0.close < c1.close &&
-    bod(c2) / rng(c2) > 0.5 &&
-    bod(c1) / rng(c1) > 0.5 &&
-    bod(c0) / rng(c0) > 0.5
-  )
-    return pat("threeBlackCrows", "bearish");
-  if (
-    bear(c2) &&
-    bod(c1) / rng(c1) < 0.35 &&
-    bull(c0) &&
-    c0.close > mid(c2) &&
-    bod(c2) / rng(c2) > 0.4
-  )
-    return pat("morningStar", "bullish");
-  if (
-    bull(c2) &&
-    bod(c1) / rng(c1) < 0.35 &&
-    bear(c0) &&
-    c0.close < mid(c2) &&
-    bod(c2) / rng(c2) > 0.4
-  )
-    return pat("eveningStar", "bearish");
-  if (bear(c1) && bull(c0) && c0.open < c1.close && c0.close > c1.open)
-    return pat("bullishEngulfing", "bullish");
-  if (bull(c1) && bear(c0) && c0.open > c1.close && c0.close < c1.open)
-    return pat("bearishEngulfing", "bearish");
+  // Multi-candle patterns need real bodies and a prior trend (utils/candleShape).
+  const soldiers = threeSoldiers(candles);
+  if (soldiers === "bullish") return pat("threeWhiteSoldiers", "bullish");
+  if (soldiers === "bearish") return pat("threeBlackCrows", "bearish");
+  const star = starPattern(candles);
+  if (star === "morning") return pat("morningStar", "bullish");
+  if (star === "evening") return pat("eveningStar", "bearish");
+  const eng = engulfing(candles);
+  if (eng === "bullish") return pat("bullishEngulfing", "bullish");
+  if (eng === "bearish") return pat("bearishEngulfing", "bearish");
   if (bear(c1) && bull(c0) && c0.open < c1.low && c0.close > mid(c1))
     return pat("piercingLine", "bullish");
   if (bull(c1) && bear(c0) && c0.open > c1.high && c0.close < mid(c1))

@@ -1,0 +1,65 @@
+{
+  "flowDriver": {
+    "title": "Spot vs perpetuos",
+    "window": "Ventana de tiempo",
+    "loading": "Leyendo el flujo de spot y perpetuos…",
+    "unavailable": "Ahora no hay datos de flujo spot + perpetuos para {{coin}}.",
+    "confidence": "Confianza {{pct}}%",
+    "confShort": "{{pct}}% seguro",
+    "spot": "Spot",
+    "perps": "Perpetuos",
+    "spotCvd": "CVD spot",
+    "perpCvd": "CVD perpetuos (escala propia)",
+    "stat": "Motor del movimiento",
+    "statTip": "Flujo spot vs perpetuos, interés abierto y prima en la última hora (OKX).",
+    "note": "OKX spot vs perpetuos · últimos {{win}} · velas de 5 minutos",
+    "verdict": {
+      "spot": "Impulsado por spot",
+      "perps": "Impulsado por perpetuos",
+      "mixed": "Mixto",
+      "squeeze_short": "Squeeze de cortos",
+      "squeeze_long": "Barrida de largos",
+      "quiet": "Tranquilo"
+    },
+    "short": {
+      "spot": "Spot",
+      "perps": "Perpetuos",
+      "mixed": "Mixto",
+      "squeeze_short": "Squeeze cortos",
+      "squeeze_long": "Barrida largos",
+      "quiet": "Tranquilo"
+    },
+    "explain": {
+      "spot": "La compra y venta real en spot lleva el movimiento — suele ser el más duradero.",
+      "perps": "El apalancamiento lleva el movimiento — propenso a revertirse cuando se barre.",
+      "mixed": "Spot y perpetuos contribuyen por igual — no hay un único motor.",
+      "squeeze_short": "El precio sube mientras cae el interés abierto: se está forzando la salida de cortos.",
+      "squeeze_long": "El precio cae mientras baja el interés abierto: se están liquidando largos.",
+      "quiet": "Sin movimiento relevante en esta ventana."
+    },
+    "f": {
+      "price": "Precio",
+      "oi": "Interés abierto",
+      "spotCvd": "Flujo neto spot",
+      "perpCvd": "Flujo neto perpetuos",
+      "funding": "Funding / 8h",
+      "premium": "Prima perpetuo"
+    },
+    "why": {
+      "quiet": "El precio apenas se movió ({{p}}).",
+      "squeezeShort": "Interés abierto {{o}} mientras el precio subía.",
+      "squeezeLong": "Interés abierto {{o}} mientras el precio caía.",
+      "spotWith": "Los takers de spot empujaron a favor: {{cvd}} neto ({{imb}} unilateral).",
+      "spotAgainst": "Los takers de spot fueron en contra: {{cvd}} neto ({{imb}}).",
+      "spotFlat": "Flujo spot equilibrado ({{cvd}} neto).",
+      "perpWith": "Los takers de perpetuos empujaron a favor: {{cvd}} neto ({{imb}} unilateral).",
+      "perpAgainst": "Los takers de perpetuos fueron en contra: {{cvd}} neto ({{imb}}).",
+      "perpFlat": "Flujo de perpetuos equilibrado ({{cvd}} neto).",
+      "oiUp": "Interés abierto {{o}} — se abre nuevo apalancamiento.",
+      "oiDown": "Interés abierto {{o}} — se cierran posiciones.",
+      "oiFlat": "Interés abierto plano ({{o}}).",
+      "premiumStretched": "Prima del perpetuo estirada ({{pr}}) — los perpetuos pagan de más.",
+      "premiumCalm": "Prima del perpetuo tranquila ({{pr}})."
+    }
+  }
+}

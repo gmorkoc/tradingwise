@@ -52,6 +52,143 @@ interface PriceTarget {
   atr: number;
 }
 
+// ── Confluence gauge (interactive) ──────────────────────────────────────────
+// Five tinted zones (same cut-offs as the label), the six signals as icon
+// dots on the track (hover → tooltip, tap → jump to its row), a glowing knob
+// that sweeps to the score, and a count-up number coloured by the score.
+const ZONES = [
+  { from: 0, to: 30, key: "strongBear", cls: "sbear" },
+  { from: 30, to: 43, key: "mildBear", cls: "bear" },
+  { from: 43, to: 57, key: "neutral", cls: "neutral" },
+  { from: 57, to: 70, key: "mildBull", cls: "bull" },
+  { from: 70, to: 100, key: "strongBull", cls: "sbull" },
+] as const;
+// Red (0) → amber (50) → green (100).
+const scoreHue = (s: number) => (s < 50 ? (s / 50) * 42 : 42 + ((s - 50) / 50) * 100);
+
+function ConfluenceGauge({ score, label, labelClass, signals }: {
+  score: number; label: string; labelClass: string; signals: Signal[];
+}) {
+  const { t } = useTranslation();
+  // Knob sweeps in from the middle on first paint; number counts up.
+  const [pos, setPos] = useState(50);
+  const [shown, setShown] = useState(50);
+  const shownRef = useRef(50);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setPos(score));
+    const from = shownRef.current, t0 = performance.now(), dur = 900;
+    let raf = 0;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / dur);
+      const v = Math.round(from + (score - from) * (1 - Math.pow(1 - k, 3)));
+      shownRef.current = v; setShown(v);
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => { cancelAnimationFrame(id); cancelAnimationFrame(raf); };
+  }, [score]);
+
+  const [hoverZone, setHoverZone] = useState<number | null>(null);
+  const [tip, setTip] = useState<number | null>(null);
+  const hue = scoreHue(shown);
+  const color = `hsl(${hue} 80% 45%)`;
+
+  // Signals sharing a score sit side by side instead of on top of each other.
+  const groups = new Map<number, number[]>();
+  signals.forEach((s, i) => { const k = Math.max(-2, Math.min(2, Math.round(s.score))); groups.set(k, [...(groups.get(k) ?? []), i]); });
+  const dots = signals.map((s, i) => {
+    const k = Math.max(-2, Math.min(2, Math.round(s.score)));
+    const g = groups.get(k)!;
+    const j = g.indexOf(i);
+    const left = Math.min(97, Math.max(3, ((k + 2) / 4) * 100));
+    return { s, i, left, dx: (j - (g.length - 1) / 2) * 30, cls: s.score >= 1 ? "bull" : s.score <= -1 ? "bear" : "neutral" };
+  });
+  const tally = {
+    bull: signals.filter((s) => s.score >= 1).length,
+    bear: signals.filter((s) => s.score <= -1).length,
+    neutral: signals.filter((s) => s.score > -1 && s.score < 1).length,
+  };
+
+  const jumpTo = (i: number) => {
+    const row = document.querySelector<HTMLElement>(`[data-pe-sig="${i}"]`);
+    if (!row) return;
+    row.scrollIntoView({ behavior: "smooth", block: "center" });
+    row.classList.remove("pe-signal-row--flash");
+    void row.offsetWidth;
+    row.classList.add("pe-signal-row--flash");
+  };
+
+  return (
+    <div className="pe-gauge-card pe-g" style={{ ["--pe-g-color" as string]: color, ["--pe-g-hue" as string]: String(hue) }}>
+      <div className="pe-gauge-bar-wrap">
+        {/* Track: five zones, the signal dots inside it, and the score needle */}
+        <div className="pe-g-track" onMouseLeave={() => setHoverZone(null)}>
+          {ZONES.map((z, i) => (
+            <div
+              key={z.key}
+              className={`pe-g-zone pe-g-zone--${z.cls}${score >= z.from && (score < z.to || (z.to === 100 && score <= 100)) ? " cur" : ""}${hoverZone === i ? " hov" : ""}`}
+              style={{ left: `${z.from}%`, width: `${z.to - z.from}%` }}
+              onMouseEnter={() => setHoverZone(i)}
+            >
+              {hoverZone === i && tip === null && (
+                <span className="pe-g-zone-tip">{t("peGauge.zone", { label: t(`predEngine.${z.key}`), from: z.from, to: z.to })}</span>
+              )}
+            </div>
+          ))}
+          <div className="pe-g-knob" style={{ left: `${pos}%` }}>
+            <span className="pe-g-knob-ring" />
+          </div>
+          {dots.map((d) => (
+            <button
+              key={d.i}
+              type="button"
+              className={`pe-g-dot pe-g-dot--${d.cls}${tip === d.i ? " on" : ""}`}
+              style={{ left: `clamp(17px, calc(${d.left}% + ${d.dx}px), calc(100% - 17px))`, animationDelay: `${120 + d.i * 70}ms` }}
+              onMouseEnter={() => setTip(d.i)}
+              onMouseLeave={() => setTip((v) => (v === d.i ? null : v))}
+              onFocus={() => setTip(d.i)}
+              onBlur={() => setTip((v) => (v === d.i ? null : v))}
+              onClick={() => jumpTo(d.i)}
+              aria-label={t("peGauge.show", { name: d.s.name })}
+            >
+              <span aria-hidden="true">{d.s.icon}</span>
+              {tip === d.i && (
+                <span className={`pe-g-tip${d.left < 20 ? " pe-g-tip--l" : d.left > 80 ? " pe-g-tip--r" : ""}`} role="tooltip">
+                  <b>{d.s.name}</b>
+                  <em className={`pe-g-tip-v pe-g-tip-v--${d.cls}`}>{d.s.value}</em>
+                  <span>{d.s.detail}</span>
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        <div className="pe-gauge-labels">
+          <span>{t("predEngine.strongBear")}</span>
+          <span>{t("predEngine.neutral")}</span>
+          <span>{t("predEngine.strongBull")}</span>
+        </div>
+        <div className="pe-g-foot">
+          <span className="pe-g-tally">
+            <i className="pe-g-pip pe-g-pip--bull" />{tally.bull}
+            <i className="pe-g-pip pe-g-pip--neutral" />{tally.neutral}
+            <i className="pe-g-pip pe-g-pip--bear" />{tally.bear}
+            <span className="pe-g-tally-txt">{t("peGauge.tally", tally)}</span>
+          </span>
+          <span className="pe-g-hint">{t("peGauge.hint")}</span>
+        </div>
+      </div>
+
+      <div className="pe-score-box">
+        <div className="pe-g-ring" style={{ ["--pe-g-pct" as string]: `${shown}%` }}>
+          <span className="pe-score-num">{shown}</span>
+          <span className="pe-score-slash">/100</span>
+        </div>
+        <span className={`pe-score-label pe-score-label--${labelClass}`}>{label}</span>
+      </div>
+    </div>
+  );
+}
+
 function scoreRSI(rsi: number): number {
   if (rsi > 75) return -2;
   if (rsi > 65) return -1;
@@ -330,24 +467,7 @@ export function PredictionEngine({ btcData, coin, livePrice, onOpenAuth, onOpenU
         {loading && <span className="pe-loading-badge">{t("predEngine.loading")}</span>}
       </div>
 
-      <div className="pe-gauge-card">
-        <div className="pe-gauge-bar-wrap">
-          <div className="pe-gauge-track">
-            <div className="pe-gauge-fill" style={{ width: `${confluenceScore}%` }} />
-            <div className="pe-gauge-pointer" style={{ left: `${confluenceScore}%` }} />
-          </div>
-          <div className="pe-gauge-labels">
-            <span>{t("predEngine.strongBear")}</span>
-            <span>{t("predEngine.neutral")}</span>
-            <span>{t("predEngine.strongBull")}</span>
-          </div>
-        </div>
-        <div className="pe-score-box">
-          <span className="pe-score-num">{confluenceScore}</span>
-          <span className="pe-score-slash">/100</span>
-          <span className={`pe-score-label pe-score-label--${labelClass}`}>{label}</span>
-        </div>
-      </div>
+      <ConfluenceGauge score={confluenceScore} label={label} labelClass={labelClass} signals={signals} />
 
       <div className="pe-body">
 
@@ -390,11 +510,11 @@ export function PredictionEngine({ btcData, coin, livePrice, onOpenAuth, onOpenU
 
         <div className="pe-signals-card">
           <div className="pe-signals-title">{t("predEngine.signalBreakdown")}</div>
-          {signals.map(sig => {
+          {signals.map((sig, si) => {
             const dotClass = sig.score >= 1 ? "bull" : sig.score <= -1 ? "bear" : "neutral";
             const markerPct = ((sig.score + 2) / 4) * 100;
             return (
-              <div key={sig.name} className={`pe-signal-row pe-signal-row--${dotClass}`}>
+              <div key={sig.name} data-pe-sig={si} className={`pe-signal-row pe-signal-row--${dotClass}`}>
                 <div className={`pe-signal-icon-wrap pe-signal-icon-wrap--${dotClass}`}>
                   {sig.icon}
                 </div>

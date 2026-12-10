@@ -63,7 +63,7 @@ const PALETTES: { key: string; stops: Stop[] }[] = [
 // Canvas colours per app theme (the CSS --lp-* tokens mirror these).
 const CANVAS_THEME = {
   dark: {
-    bg: "#131622", seam: "rgba(19,22,34,0.55)", line: "rgba(255,255,255,0.08)", text: "rgba(255,255,255,0.6)", time: "rgba(255,255,255,0.5)",
+    bg: "#000000", seam: "rgba(0,0,0,0.55)", line: "rgba(255,255,255,0.08)", text: "rgba(255,255,255,0.6)", time: "rgba(255,255,255,0.5)",
     price: "rgba(255,255,255,0.45)", cross: "rgba(255,255,255,0.25)", band: "rgba(255,255,255,0.9)", entry: "rgba(255,255,255,0.75)",
     ring: "rgba(255,255,255,0.78)", ringText: "rgba(255,255,255,0.9)", hoverTag: "#e2e8f0", hoverTagFg: "#0f172a",
   },
@@ -287,6 +287,9 @@ export const LiquidationPools: React.FC<Props> = ({ coin, onOpenAuth = () => {},
   const [showBook, setShowBook] = useState<boolean>((saved.showBook as boolean) ?? false);
   const [showVolume, setShowVolume] = useState<boolean>((saved.showVolume as boolean) ?? false);
   const [showVpvr, setShowVpvr] = useState<boolean>((saved.showVpvr as boolean) ?? false);
+  // Header "Biggest pool above/below" clicked: highlight that side's pool
+  // pockets on the chart (click again to clear).
+  const [focus, setFocus] = useState<"above" | "below" | null>(null);
   const [showLiqs, setShowLiqs] = useState<boolean>((saved.showLiqs as boolean) ?? true);
   useEffect(() => {
     writeJson("lpSettings", { market, ySym, exchange, interval, lookback, levs, minSize, rowSize, brightness, palette, showPools, showProfile, showBook, showVolume, showVpvr, showLiqs });
@@ -496,6 +499,8 @@ export const LiquidationPools: React.FC<Props> = ({ coin, onOpenAuth = () => {},
   const openTotal = pd ? scale.lastSum * k : NaN;
   const biggestAbove = magnets.above.reduce<PoolZone | null>((m, z) => (!m || z.amount > m.amount ? z : m), null);
   const biggestBelow = magnets.below.reduce<PoolZone | null>((m, z) => (!m || z.amount > m.amount ? z : m), null);
+  const focusMain = focus === "above" ? biggestAbove : focus === "below" ? biggestBelow : null;
+  const focusZones = focus ? magnets[focus] : [];
 
   /* ── Stop checker ────────────────────────────────────────────────────── */
   const entry = entryStr.trim() ? parseFloat(entryStr.replace(/,/g, "")) : mark;
@@ -528,6 +533,8 @@ export const LiquidationPools: React.FC<Props> = ({ coin, onOpenAuth = () => {},
     if (n < 2) return null;
     let lo = Infinity, hi = -Infinity;
     for (let i = start; i < end; i++) { if (candles[i].low < lo) lo = candles[i].low; if (candles[i].high > hi) hi = candles[i].high; }
+    // A focused pool pocket always fits in view.
+    for (const z of focusZones) { lo = Math.min(lo, z.lo); hi = Math.max(hi, z.hi); }
     const span = hi - lo || hi * 0.01;
     const vMin = lo - span * 0.32, vMax = hi + span * 0.32;
     const pToY = (p: number) => H - ((p - vMin) / (vMax - vMin)) * H;
@@ -730,6 +737,34 @@ export const LiquidationPools: React.FC<Props> = ({ coin, onOpenAuth = () => {},
       }
     }
 
+    // Focused pool pockets (header click): the side's top pools as bands,
+    // the biggest one bold with its size and distance.
+    if (focus && focusZones.length) {
+      const rgb = focus === "above" ? "34,197,94" : "244,63,94";
+      ctx.font = "700 11px -apple-system,system-ui,sans-serif";
+      for (const z of focusZones) {
+        const main = z === focusMain;
+        const yA = pToY(z.hi), yB = pToY(z.lo), bh = Math.max(3, yB - yA), yT = (yA + yB) / 2 - bh / 2;
+        ctx.fillStyle = `rgba(${rgb},${main ? 0.2 : 0.1})`;
+        ctx.fillRect(0, yT, W, bh);
+        ctx.strokeStyle = `rgba(${rgb},${main ? 0.95 : 0.55})`;
+        ctx.lineWidth = main ? 1.6 : 1;
+        ctx.setLineDash(main ? [] : [5, 4]);
+        ctx.strokeRect(0.5, Math.round(yT) + 0.5, W - 1, Math.max(1, Math.round(bh)));
+        ctx.setLineDash([]);
+        // Label pill at the pocket's left edge.
+        const d = ((z.center - candles[end - 1].close) / candles[end - 1].close) * 100;
+        const txt = `${isFinite(k) ? t("liqPools.pocketLiq", { amt: fmtAmt(z.amount * k) }) + " · " : ""}${numP(z.center)} (${d >= 0 ? "+" : ""}${d.toFixed(2)}%)`;
+        const tw = ctx.measureText(txt).width + 14, ly = Math.max(10, Math.min(H - 10, (yA + yB) / 2));
+        ctx.fillStyle = main ? `rgb(${rgb})` : `rgba(${rgb},0.8)`;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(8, ly - 9, tw, 18, 9); else ctx.rect(8, ly - 9, tw, 18);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(txt, 15, ly + 4);
+      }
+    }
+
     // Price lines (user drawn).
     ctx.setLineDash([6, 4]); ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 1;
     for (const p of lines) { const y = pToY(p); if (y < 0 || y > H) continue; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
@@ -769,6 +804,7 @@ export const LiquidationPools: React.FC<Props> = ({ coin, onOpenAuth = () => {},
       ctx.fillText(numP(p), W + 7, y + 4);
     };
     for (const p of lines) if (p >= vMin && p <= vMax) tag(p, "#fbbf24", "#1c1917");
+    if (focusMain) tag(focusMain.center, focus === "above" ? "#22c55e" : "#f43f5e", "#ffffff");
     if (hover) tag(hover.price, C.hoverTag, C.hoverTagFg);
     // Live: the price tag flashes with the last tick's direction.
     if (tickDirRef.current < 0) tag(last, "#f43f5e", "#ffffff");
@@ -1051,12 +1087,18 @@ export const LiquidationPools: React.FC<Props> = ({ coin, onOpenAuth = () => {},
         <div className="lp-ticker" aria-live="polite">
           <div className="lp-tk"><span>{t("liqPools.mark")}</span><b>{isFinite(mark) ? fmtP(mark) : "—"}</b></div>
           <div className="lp-tk"><span>{t("liqPools.openPools")}</span><b>{pct ? "100%" : fmtUsd(openTotal)}</b></div>
-          <div className="lp-tk"><span>{t("liqPools.magnetAbove")}</span>
+          <button type="button" className={`lp-tk lp-tk--btn lp-tk--up${focus === "above" ? " on" : ""}`} disabled={!biggestAbove}
+            aria-pressed={focus === "above"} onClick={() => setFocus(f => (f === "above" ? null : "above"))}>
+            <span>{t("liqPools.magnetAbove")}</span>
             {biggestAbove ? <b className="lp-up">{fmtP(biggestAbove.center)} <em>+{dist(biggestAbove.center).toFixed(2)}%</em></b> : <b>—</b>}
-          </div>
-          <div className="lp-tk"><span>{t("liqPools.magnetBelow")}</span>
+            {biggestAbove && isFinite(k) && <small className="lp-tk-liq">{t("liqPools.pocketLiq", { amt: fmtAmt(biggestAbove.amount * k) })}</small>}
+          </button>
+          <button type="button" className={`lp-tk lp-tk--btn lp-tk--down${focus === "below" ? " on" : ""}`} disabled={!biggestBelow}
+            aria-pressed={focus === "below"} onClick={() => setFocus(f => (f === "below" ? null : "below"))}>
+            <span>{t("liqPools.magnetBelow")}</span>
             {biggestBelow ? <b className="lp-down">{fmtP(biggestBelow.center)} <em>{dist(biggestBelow.center).toFixed(2)}%</em></b> : <b>—</b>}
-          </div>
+            {biggestBelow && isFinite(k) && <small className="lp-tk-liq">{t("liqPools.pocketLiq", { amt: fmtAmt(biggestBelow.amount * k) })}</small>}
+          </button>
         </div>
       </header>
 

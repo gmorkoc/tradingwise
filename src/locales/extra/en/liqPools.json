@@ -27,6 +27,7 @@
     "openPools": "Open pools",
     "magnetAbove": "Biggest pool above",
     "magnetBelow": "Biggest pool below",
+    "pocketLiq": "{{amt}} to liquidate",
     "exchange": "Exchange",
     "interval": "Interval",
     "iv": { "5m": "5m", "15m": "15m", "1h": "1h", "4h": "4h", "1d": "1D" },

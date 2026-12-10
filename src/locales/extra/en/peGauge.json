@@ -1,0 +1,9 @@
+{
+  "peGauge": {
+    "tally": "{{bull}} bullish · {{neutral}} neutral · {{bear}} bearish",
+    "hint": "Hover a dot to see that signal · tap to jump to it",
+    "zone": "{{label}} · {{from}}–{{to}}",
+    "you": "Score {{score}}",
+    "show": "Show {{name}} in the breakdown"
+  }
+}

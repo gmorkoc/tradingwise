@@ -1,0 +1,65 @@
+{
+  "flowDriver": {
+    "title": "Spot vs perps",
+    "window": "Time window",
+    "loading": "Reading spot and perps flow…",
+    "unavailable": "No spot + perps flow data for {{coin}} right now.",
+    "confidence": "Confidence {{pct}}%",
+    "confShort": "{{pct}}% sure",
+    "spot": "Spot",
+    "perps": "Perps",
+    "spotCvd": "Spot CVD",
+    "perpCvd": "Perps CVD (own scale)",
+    "stat": "Move driver",
+    "statTip": "Spot vs perps flow, open interest and premium over the last hour (OKX).",
+    "note": "OKX spot vs perpetuals · last {{win}} · 5-minute bars",
+    "verdict": {
+      "spot": "Spot-led",
+      "perps": "Perps-led",
+      "mixed": "Mixed",
+      "squeeze_short": "Short squeeze",
+      "squeeze_long": "Long flush",
+      "quiet": "Quiet"
+    },
+    "short": {
+      "spot": "Spot-led",
+      "perps": "Perps-led",
+      "mixed": "Mixed",
+      "squeeze_short": "Short squeeze",
+      "squeeze_long": "Long flush",
+      "quiet": "Quiet"
+    },
+    "explain": {
+      "spot": "Real buying and selling on spot is carrying the move — usually the more durable kind.",
+      "perps": "Leverage is carrying the move — prone to reversing when it gets flushed.",
+      "mixed": "Spot and perps are both contributing — no single driver.",
+      "squeeze_short": "Price is rising while open interest drains: shorts are being forced out.",
+      "squeeze_long": "Price is falling while open interest drains: longs are being liquidated.",
+      "quiet": "No meaningful move in this window."
+    },
+    "f": {
+      "price": "Price",
+      "oi": "Open interest",
+      "spotCvd": "Spot net flow",
+      "perpCvd": "Perps net flow",
+      "funding": "Funding / 8h",
+      "premium": "Perp premium"
+    },
+    "why": {
+      "quiet": "Price barely moved ({{p}}).",
+      "squeezeShort": "Open interest {{o}} while price rose.",
+      "squeezeLong": "Open interest {{o}} while price fell.",
+      "spotWith": "Spot takers pushed with the move: {{cvd}} net ({{imb}} one-sided).",
+      "spotAgainst": "Spot takers leaned against the move: {{cvd}} net ({{imb}}).",
+      "spotFlat": "Spot flow was balanced ({{cvd}} net).",
+      "perpWith": "Perps takers pushed with the move: {{cvd}} net ({{imb}} one-sided).",
+      "perpAgainst": "Perps takers leaned against the move: {{cvd}} net ({{imb}}).",
+      "perpFlat": "Perps flow was balanced ({{cvd}} net).",
+      "oiUp": "Open interest {{o}} — new leverage opening.",
+      "oiDown": "Open interest {{o}} — positions closing.",
+      "oiFlat": "Open interest flat ({{o}}).",
+      "premiumStretched": "Perp premium stretched ({{pr}}) — perps paying up.",
+      "premiumCalm": "Perp premium calm ({{pr}})."
+    }
+  }
+}

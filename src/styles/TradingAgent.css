@@ -623,6 +623,142 @@ html[data-theme="light"] .ta-panel {
 .ta-head-close--round svg { display: block; }
 .ta-head-close.ta-head-close--round { margin-left: 8px; } /* breathing room after "Menu" */
 
+/* ── Phones: iMessage-style header ─────────────────────────────────────
+   Round glass buttons at the sides, the agent's orb avatar centred with a
+   glass name pill overlapping its bottom edge ("Agent ready ›" + Online).
+   No divider; the header floats over the top of the chat. */
+/* html .ta-panel prefix: beats the phone "voice look" header rules further
+   down (.ta-panel .ta-head — min-height/padding/centering). */
+html .ta-panel .ta-head.ta-head--im {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: start;
+  justify-content: stretch;
+  min-height: 0;
+  /* Room above the orb so its glow isn't clipped at the panel's top edge. */
+  padding: 18px 16px 10px;
+  border-bottom: 0;
+  background: none;
+}
+.ta-im-btn {
+  width: 44px;
+  height: 44px;
+  /* Centred on the 56px avatar: (56 − 44) / 2. */
+  margin-top: 6px;
+  padding: 0;
+  outline: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 14px rgba(0, 0, 0, 0.18);
+  color: var(--ta-text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.ta-im-btn:active { transform: scale(0.92); }
+.ta-im-btn:focus,
+.ta-im-id:focus { outline: none; }
+.ta-im-btn svg { display: block; }
+.ta-im-btn--on { background: rgba(110, 168, 255, 0.22); }
+html[data-theme="light"] .ta-im-btn {
+  border-color: rgba(15, 23, 42, 0.06);
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 #fff, 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+html[data-theme="light"] .ta-im-btn--on { background: rgba(59, 130, 246, 0.14); }
+.ta-im-id {
+  position: relative;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Sits above the name pill (overlapping its top edge). The orb is already
+   position:relative, so z-index applies without a wrapper. */
+.ta-trigger-orb.ta-im-avatar { width: 56px; height: 56px; z-index: 2; }
+/* Bottom-right of the avatar (45° on its rim), clear of the name pill. */
+.ta-im-online {
+  position: absolute;
+  top: 38px;
+  left: calc(50% + 14px);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 2.5px var(--ta-bg-1, #0a0a0b);
+  z-index: 1;
+}
+html[data-theme="light"] .ta-im-online { box-shadow: 0 0 0 2.5px #fff; }
+.ta-im-name {
+  position: relative;
+  z-index: 0;
+  /* iMessage: the avatar overlaps the top of the name pill. */
+  margin-top: -10px;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 4px;
+  /* Compact: just clears the avatar's overlap at the top. */
+  padding: 10px 13px 4px;
+  border-radius: 14px;
+  /* Liquid glass: clear tint with a lighter top, bright rim and specular
+     top edge, heavy blur + saturation of whatever is behind. */
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+  -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.1);
+  backdrop-filter: blur(26px) saturate(210%) brightness(1.1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 8px 24px rgba(0, 0, 0, 0.32);
+  transition: transform 0.15s ease;
+}
+.ta-im-id:active .ta-im-name { transform: scale(0.96); }
+html[data-theme="light"] .ta-im-name {
+  border-color: rgba(255, 255, 255, 0.75);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.42));
+  -webkit-backdrop-filter: blur(26px) saturate(190%);
+  backdrop-filter: blur(26px) saturate(190%);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 0 0 0.5px rgba(15, 23, 42, 0.06),
+    0 8px 22px rgba(15, 23, 42, 0.1);
+}
+.ta-im-name b { font-size: 0.95rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; color: var(--ta-text); white-space: nowrap; }
+.ta-im-name svg { color: var(--ta-text-dim); transition: transform 0.2s ease; }
+.ta-im-name svg.on { transform: rotate(90deg); }
+/* Connection status subtitle — each state has its own colour (below). */
+.ta-im-name small { grid-column: 1 / -1; text-align: center; font-size: 0.7rem; font-weight: 500; color: var(--ta-text-dim); line-height: 1.1; }
+/* Connection status under the name: green Online, amber Weak signal,
+   blue pulsing Connecting…, red Offline (with a small leading dot). */
+.ta-im-net { display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: color 0.25s ease; }
+.ta-im-net i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+.ta-im-name .ta-im-net--online { color: #22c55e; }
+.ta-im-name .ta-im-net--weak { color: #f59e0b; }
+.ta-im-name .ta-im-net--connecting { color: #60a5fa; }
+.ta-im-name .ta-im-net--offline { color: #f43f5e; }
+.ta-im-net--connecting i { animation: ta-net-pulse 1s ease-in-out infinite; }
+@keyframes ta-net-pulse { 50% { opacity: 0.25; } }
+/* Desktop header dot follows the same colours. */
+.ta-head-online-badge--weak { background: #f59e0b; }
+.ta-head-online-badge--weak::after { border-color: #f59e0b; }
+.ta-head-online-badge--connecting { background: #60a5fa; }
+.ta-head-online-badge--connecting::after { border-color: #60a5fa; }
+.ta-head-online-badge--offline { background: #f43f5e; }
+.ta-head-online-badge--offline::after { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .ta-im-net--connecting i { animation: none; } }
+
 /* ── Mobile-only Hub row (isMobile prop) — collapses New/History/
    Watchlist/Positions/Report into one "Menu" header button; tapping it
    reveals this row of circular icon buttons INLINE in the header (not a

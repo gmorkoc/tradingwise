@@ -12,6 +12,7 @@ import { BottomSheet } from "./BottomSheet";
 import { useAuth } from "../contexts/AuthContext";
 import { hasAccess, toggleWatchlistSignalCoin } from "../services/supabase";
 import { PeerCompare } from "./PeerCompare";
+import { LiqPoolsPeek } from "./LiqPoolsPeek";
 import "../styles/CoinInfoPanel.css";
 
 // Chart page (desktop) left column — a copy of CoinMarketCap's coin
@@ -66,8 +67,11 @@ function readWatch(): string[] {
   try { const v = JSON.parse(localStorage.getItem(WATCH_KEY) ?? "null"); return Array.isArray(v) ? v : []; } catch { return []; }
 }
 
-export function CoinInfoPanel({ coin, ticker, onTrade, stats, onPickCoin, phone, onCompare, onAnalyze, peersShown, noHeader }: {
+export function CoinInfoPanel({ coin, ticker, onTrade, stats, onPickCoin, phone, onCompare, onAnalyze, peersShown, noHeader, onOpenPools }: {
   coin: string;
+  /** Desktop: the Liquidation Pools peek under the buttons opens the full
+   *  Liquidation Pools page for this coin. */
+  onOpenPools?: () => void;
   /** Desktop: the panel's main button becomes "Analyze {coin} in Candle
    *  Insights" — takes priority over onCompare. */
   onAnalyze?: () => void;
@@ -460,6 +464,9 @@ export function CoinInfoPanel({ coin, ticker, onTrade, stats, onPickCoin, phone,
           {watchingSignals ? t("coinInfo.watchingSignals", { coin }) : t("coinInfo.watchSignals", { coin })}
         </button>
       )}
+      {/* A peek at this coin's liquidation pools (desktop, and on mobile
+          under the Signal score). */}
+      {onOpenPools && <LiqPoolsPeek coin={coin} onOpen={onOpenPools} />}
 
       {/* Links */}
       {(site || L?.whitepaper || twitter || reddit || github || explorers.length > 0) && (

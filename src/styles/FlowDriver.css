@@ -1,0 +1,65 @@
+/* ── Spot vs perps (FlowDriverCard / FlowDriverStat) ─────────────────────
+   Lives inside the High-Frequency Chart side panel (uses its --hf-*
+   tokens, with app-token fallbacks). Spot = teal, perps = amber. */
+.fd-card {
+  --fd-spot: #2dd4bf;
+  --fd-perp: #f59e0b;
+  --fd-fg2: var(--hf-fg2, var(--color-text-secondary));
+  --fd-soft: var(--hf-soft, rgba(127, 127, 127, 0.08));
+  --fd-line: var(--hf-line, var(--color-border));
+}
+html[data-theme="light"] .fd-card { --fd-spot: #0d9488; --fd-perp: #d97706; }
+
+.fd-tabs { display: flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--fd-soft); }
+.fd-tabs button {
+  appearance: none; border: 0; background: none; cursor: pointer; font: inherit;
+  padding: 3px 8px; border-radius: 6px; font-size: 0.68rem; font-weight: 800; color: var(--fd-fg2);
+}
+.fd-tabs button.on { background: var(--hf-fill-on, rgba(255, 255, 255, 0.14)); color: var(--hf-fg, var(--color-text)); }
+
+.fd-verdict { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 10px; background: var(--fd-soft); }
+.fd-verdict b { font-size: 0.98rem; font-weight: 800; }
+.fd-verdict span { font-size: 0.72rem; font-weight: 700; color: var(--fd-fg2); white-space: nowrap; }
+.fd-verdict--spot { background: color-mix(in srgb, var(--fd-spot) 14%, transparent); }
+.fd-verdict--spot b { color: var(--fd-spot); }
+.fd-verdict--perps { background: color-mix(in srgb, var(--fd-perp) 14%, transparent); }
+.fd-verdict--perps b { color: var(--fd-perp); }
+.fd-verdict--up { background: color-mix(in srgb, var(--hf-up, #22c55e) 14%, transparent); }
+.fd-verdict--up b { color: var(--hf-up, #22c55e); }
+.fd-verdict--down { background: color-mix(in srgb, var(--hf-down, #f43f5e) 14%, transparent); }
+.fd-verdict--down b { color: var(--hf-down, #f43f5e); }
+.fd-explain { margin: 8px 0 0; font-size: 0.74rem; line-height: 1.45; color: var(--fd-fg2); }
+
+.fd-share { position: relative; height: 6px; margin-top: 10px; border-radius: 3px; background: var(--fd-perp); overflow: hidden; }
+.fd-share i { position: absolute; inset: 0 auto 0 0; background: var(--fd-spot); transition: width 0.4s ease; }
+.fd-share-lbl { display: flex; justify-content: space-between; margin-top: 5px; font-size: 0.7rem; font-weight: 800; }
+.fd-c-spot { color: var(--fd-spot); }
+.fd-c-perp { color: var(--fd-perp); }
+
+.fd-chart { margin-top: 10px; padding: 8px 8px 6px; border-radius: 10px; background: var(--fd-soft); }
+.fd-lines { display: block; width: 100%; height: 64px; }
+.fd-lines-mid { stroke: var(--fd-line); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+.fd-line { fill: none; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.fd-line--spot { stroke: var(--fd-spot); }
+.fd-line--perp { stroke: var(--fd-perp); opacity: 0.85; }
+.fd-legend { display: flex; gap: 12px; margin-top: 4px; font-size: 0.66rem; font-weight: 700; color: var(--fd-fg2); }
+.fd-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.fd-key { width: 12px; height: 2px; border-radius: 1px; }
+.fd-key--spot { background: var(--fd-spot); }
+.fd-key--perp { background: var(--fd-perp); }
+
+.fd-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 10px 0 0; }
+.fd-facts div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fd-facts dt { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fd-fg2); }
+.fd-facts dd { margin: 0; font-size: 0.84rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.fd-why { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.fd-why li { position: relative; padding-left: 12px; font-size: 0.72rem; line-height: 1.4; color: var(--hf-fg, var(--color-text)); }
+.fd-why li::before { content: ""; position: absolute; left: 2px; top: 0.55em; width: 4px; height: 4px; border-radius: 50%; background: var(--fd-fg2); }
+.fd-note { margin: 8px 0 0; font-size: 0.64rem; color: var(--fd-fg2); }
+
+/* Header stats row value colours. */
+.fd-stat-v--spot { color: #14b8a6; }
+.fd-stat-v--perps { color: #f59e0b; }
+.fd-stat-v--up { color: var(--color-success, #22c55e); }
+.fd-stat-v--down { color: var(--color-danger, #f43f5e); }

@@ -28,6 +28,7 @@ import { isWebPushAvailable, isWebPushSubscribed, subscribeWebPush } from "../se
 import { FirebaseMessaging } from "@capacitor-firebase/messaging";
 import { detectChartPatterns, type PBar, type ChartPattern } from "../utils/chartPatterns";
 import { ChartDrawingTools, Drawing } from "./ChartDrawingTools";
+import { patternCtx, starPattern, engulfing, threeSoldiers } from "../utils/candleShape";
 import "../styles/CandleWatcher.css";
 
 // Translated text for helpers outside the component (generated sentences,
@@ -421,14 +422,10 @@ function buildIndicators(candles: CandleDataPoint[]): Indicators {
 
 function detectPattern(candles: CandleDataPoint[]): Pattern {
   if (candles.length < 3) return { name: "Insufficient data", type: "neutral", emoji: "—", desc: "Not enough candles yet to detect a pattern" };
-  const [c2, c1, c0] = candles.slice(-3);   // oldest → newest
+  const [, c1, c0] = candles.slice(-3);   // oldest → newest
   const body0 = Math.abs(c0.close - c0.open);
-  const body1 = Math.abs(c1.close - c1.open);
   const range0 = c0.high - c0.low || 0.0001;
-  const range1 = c1.high - c1.low || 0.0001;
   const bull0 = c0.close > c0.open;
-  const bull1 = c1.close > c1.open;
-  const bull2 = c2.close > c2.open;
   const upperWick0 = c0.high - Math.max(c0.open, c0.close);
   const lowerWick0 = Math.min(c0.open, c0.close) - c0.low;
 
@@ -436,38 +433,44 @@ function detectPattern(candles: CandleDataPoint[]): Pattern {
   if (body0 / range0 < 0.08)
     return { name: "Doji", type: "neutral", emoji: "⊕", desc: "Buyers and sellers fought to a standstill — the next candle decides who wins" };
 
-  // Marubozu (no wicks)
-  if (upperWick0 / range0 < 0.03 && lowerWick0 / range0 < 0.03)
+  // Marubozu (no wicks) — only counts on a full-size candle.
+  if (upperWick0 / range0 < 0.03 && lowerWick0 / range0 < 0.03 && body0 >= patternCtx(candles, 1).avgBody)
     return bull0
       ? { name: "Bullish Marubozu", type: "bullish", emoji: "▮", desc: "Buyers dominated the entire session with zero hesitation — strong momentum candle" }
       : { name: "Bearish Marubozu", type: "bearish", emoji: "▮", desc: "Sellers controlled open to close without a pause — aggressive distribution in play" };
 
-  // Hammer / Hanging Man
-  if (lowerWick0 > body0 * 2 && upperWick0 < body0 * 0.5 && body0 / range0 < 0.35)
-    return bull0
-      ? { name: "Hammer", type: "bullish", emoji: "🔨", desc: "Price was slammed down then fully recovered — buyers absorbed the sell-off and reclaimed control" }
-      : { name: "Hanging Man", type: "bearish", emoji: "🔨", desc: "Long lower wick at a high shows sellers tested lower — distribution may be starting" };
+  // Hammer / Hanging Man and Shooting Star / Inverted Hammer are the same
+  // shapes — what separates them is the trend they print in, not the colour.
+  const trend0 = patternCtx(candles, 1).trendInto(1);
+  if (lowerWick0 > body0 * 2 && upperWick0 < body0 * 0.5 && body0 / range0 < 0.35) {
+    const down = trend0 ? trend0 === "down" : !bull0;
+    if (trend0 !== "flat")
+      return down
+        ? { name: "Hammer", type: "bullish", emoji: "🔨", desc: "Price was slammed down then fully recovered — buyers absorbed the sell-off and reclaimed control" }
+        : { name: "Hanging Man", type: "bearish", emoji: "🔨", desc: "Long lower wick at a high shows sellers tested lower — distribution may be starting" };
+  }
 
-  // Shooting Star / Inverted Hammer
-  if (upperWick0 > body0 * 2 && lowerWick0 < body0 * 0.5 && body0 / range0 < 0.35)
-    return !bull0
-      ? { name: "Shooting Star", type: "bearish", emoji: "⭐", desc: "Price rallied hard then was rejected back down — market makers used the spike to dump into buyers" }
-      : { name: "Inverted Hammer", type: "neutral", emoji: "⭐", desc: "Buyers tried to push higher but gave some back — watch for follow-through confirmation" };
+  if (upperWick0 > body0 * 2 && lowerWick0 < body0 * 0.5 && body0 / range0 < 0.35) {
+    const up = trend0 ? trend0 === "up" : !bull0;
+    if (trend0 !== "flat")
+      return up
+        ? { name: "Shooting Star", type: "bearish", emoji: "⭐", desc: "Price rallied hard then was rejected back down — market makers used the spike to dump into buyers" }
+        : { name: "Inverted Hammer", type: "neutral", emoji: "⭐", desc: "Buyers tried to push higher but gave some back — watch for follow-through confirmation" };
+  }
 
-  // Bullish Engulfing
-  if (bull0 && !bull1 && c0.open < c1.close && c0.close > c1.open && body0 > body1)
+  // Engulfing — a real prior body, after a move the other way.
+  const eng = engulfing(candles);
+  if (eng === "bullish")
     return { name: "Bullish Engulfing", type: "bullish", emoji: "🟢", desc: "This candle completely swallowed the previous red — buyers overwhelmed sellers, momentum has flipped" };
-
-  // Bearish Engulfing
-  if (!bull0 && bull1 && c0.open > c1.close && c0.close < c1.open && body0 > body1)
+  if (eng === "bearish")
     return { name: "Bearish Engulfing", type: "bearish", emoji: "🔴", desc: "Sellers took back everything buyers gained and more — a clean momentum shift to the downside" };
 
-  // Morning Star (3-candle bullish reversal)
-  if (!bull2 && body1 / range1 < 0.25 && bull0 && c0.close > (c2.open + c2.close) / 2)
+  // Morning / Evening Star — long trend candle, small star beyond it, strong
+  // opposite candle closing past its midpoint (see utils/candleShape).
+  const star = starPattern(candles);
+  if (star === "morning")
     return { name: "Morning Star", type: "bullish", emoji: "🌅", desc: "Classic 3-candle bottom: sell pressure faded into indecision, then buyers stepped in hard — reversal confirmed" };
-
-  // Evening Star (3-candle bearish reversal)
-  if (bull2 && body1 / range1 < 0.25 && !bull0 && c0.close < (c2.open + c2.close) / 2)
+  if (star === "evening")
     return { name: "Evening Star", type: "bearish", emoji: "🌆", desc: "3-candle top pattern: rally stalled into a doji then sellers took over — smart money distributed into the strength" };
 
   // Pinbar — long wick one side, body at opposite end
@@ -484,15 +487,12 @@ function detectPattern(candles: CandleDataPoint[]): Pattern {
   if (body0 / range0 < 0.3 && upperWick0 > body0 && lowerWick0 > body0)
     return { name: "Spinning Top", type: "neutral", emoji: "🌀", desc: "Equal wicks on both sides show a tug-of-war — neither side has conviction, wait for the next candle" };
 
-  // Three White Soldiers
-  if (bull0 && bull1 && bull2 &&
-      c0.close > c1.close && c1.close > c2.close &&
-      c0.open > c1.open && c1.open > c2.open)
+  // Three White Soldiers / Three Black Crows — three real bodies, each
+  // opening inside the one before.
+  const soldiers = threeSoldiers(candles);
+  if (soldiers === "bullish")
     return { name: "Three White Soldiers", type: "bullish", emoji: "🏹", desc: "Three consecutive strong closes with each open within the prior body — sustained institutional buying" };
-
-  // Three Black Crows
-  if (!bull0 && !bull1 && !bull2 &&
-      c0.close < c1.close && c1.close < c2.close)
+  if (soldiers === "bearish")
     return { name: "Three Black Crows", type: "bearish", emoji: "🐦‍⬛", desc: "Three consecutive lower closes — patient, relentless selling pressure with no meaningful bounce" };
 
   return {
@@ -540,7 +540,7 @@ function scanCandlePatterns(candles: CandleDataPoint[]): CandlePatternScan | nul
   if (closed.length < 3) return null;
   const found: Array<{ i: number; p: Pattern }> = [];
   for (let i = 2; i < closed.length; i++) {
-    const p = detectPattern(closed.slice(i - 2, i + 1));
+    const p = detectPattern(closed.slice(Math.max(0, i - 12), i + 1));
     if (!GENERIC_PATTERNS.has(p.name)) found.push({ i, p });
   }
   // Neutral ones (doji, inside bar, spinning top) print almost every few
@@ -3409,7 +3409,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
     const newMap = new Map<number, { comment: string; type: string }>();
     const patternMarkers: SeriesMarker<UTCTimestamp>[] = [];
     for (let i = 2; i < aData.length; i++) {
-      const pat = detectPattern(aData.slice(i - 2, i + 1));
+      const pat = detectPattern(aData.slice(Math.max(0, i - 12), i + 1));
       if (!PATTERN_COMMENTS.has(pat.name)) continue;
       const comment = T(`patComment.${tKey(pat.name)}`);
       if (!nearSR(aData[i], supports, resistances)) continue;

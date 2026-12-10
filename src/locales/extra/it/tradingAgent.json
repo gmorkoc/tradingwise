@@ -26,7 +26,9 @@
       "newChat": "Nuova chat",
       "history": "Cronologia",
       "watchlist": "Monitoraggi",
-      "positions": "Posizioni"
+      "positions": "Posizioni",
+      "online": "Online",
+      "net": { "online": "Online", "weak": "Segnale debole", "connecting": "Connessione…", "offline": "Offline" }
     },
     "history": {
       "chatsCount": "{{n}}/{{max}} chat",
