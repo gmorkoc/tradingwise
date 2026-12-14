@@ -3557,6 +3557,8 @@ html[data-theme="light"] .interval-pill--active.interval-pill--active-bear {
   align-items: center;
   gap: 4px;
 }
+/* Advance Chart: the chart page's interval row (1m 30m 1h D W M). */
+.chart-tv-ivs { display: inline-flex; align-items: center; gap: 2px; margin: 0 2px; }
 /* Text as before; border/height/background match the toolbar's other
    bordered buttons (.chart-depth-btn). */
 .chart-tv-symbol {

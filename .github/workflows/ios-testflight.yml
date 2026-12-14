@@ -8,7 +8,10 @@ on:
 
 jobs:
   build-and-upload:
-    runs-on: macos-15
+    # macos-26: the macos-15 image has no Xcode 27, and the iPhone Duo only
+    # gives the full (unfolded) screen to apps built with the iOS 27.1+ SDK —
+    # older builds run letterboxed in compatibility mode.
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
 
@@ -43,6 +46,17 @@ jobs:
       - uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: latest-stable
+
+      # Fail loudly rather than ship a letterboxed build on iPhone Duo.
+      - name: Require the iOS 27.1+ SDK
+        run: |
+          xcodebuild -version
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK: $SDK"
+          if [ "$(printf '%s\n' "27.1" "$SDK" | sort -V | head -1)" != "27.1" ]; then
+            echo "::error::iOS SDK $SDK is older than 27.1 — iPhone Duo would run the app letterboxed."
+            exit 1
+          fi
 
       - name: Install CocoaPods
         run: sudo gem install cocoapods

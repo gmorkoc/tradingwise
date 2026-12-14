@@ -4137,6 +4137,10 @@ body.cw-chart-fullscreen-active .fnb-bar {
   /* Interval lives in the toolbar's dropdown on desktop. */
   .cw-left-top-row .cw-interval-tabs { display: none; }
   .cw-tb-iv { font-size: 0.9rem; font-weight: 800; color: var(--color-text); padding: 0 10px; }
+  /* Quick interval row (1m 30m 1h D W M), then the ⌄ menu. */
+  .cw-tb-qiv { font-size: 0.85rem; font-weight: 600; padding: 0 7px; min-width: 0; }
+  .cw-tb-qiv.cw-tb-btn--on { color: var(--color-primary); font-weight: 800; }
+  .cw-tb-qiv + .cw-tb-menu-wrap .cw-tb-iv { padding: 0 6px; gap: 4px; }
   .cw-tb-iv-label { min-width: 34px; }
   .cw-tb-iv-countdown { font-size: 0.72rem; font-weight: 500; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
   .cw-tb-menu { min-width: 200px; }

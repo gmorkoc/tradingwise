@@ -458,7 +458,7 @@ export const COINS = [
 export type CoinSymbol = typeof COINS[number]['symbol'];
 
 // HOBBYIST plan supports: 4h, 6h, 8h, 12h, 1d, 1w — 1min/1h use CryptoCompare, 1sec uses OKX public API
-type TimeInterval = '1sec' | '1min' | '5min' | '15min' | '1h' | '4h' | '6h' | '1day' | '1week' | '1month' | 'all';
+type TimeInterval = '1sec' | '1min' | '5min' | '15min' | '30min' | '1h' | '2h' | '4h' | '6h' | '1day' | '1week' | '1month' | 'all';
 /** Most candles one chart load will fetch for a kept date range. */
 export const MAX_RANGE_CANDLES = 3000;
 
@@ -664,15 +664,86 @@ async function fetchAllTimeCandles(coin: CoinSymbol | string): Promise<CandleDat
   const cached = candleCache.get(key);
   if (cached && Date.now() - cached.fetchedAt < TTL) return cached.data;
 
-  // CoinGlass's spot/price/history endpoint (Bitstamp/Coinbase, back to 2011)
-  // requires a higher API plan than this key has (returns 401 "Upgrade plan"
-  // for every exchange/date range). Binance's public REST history is fully
-  // open and already used elsewhere in this file — use it directly. Only
-  // covers back to BTC/USDT's Binance listing (~Aug 2017), not full history,
-  // but that's real, complete data instead of a silently-empty fetch.
-  const candles = await fetchBinanceKlines(coin, '1d', 3500);
-  candleCache.set(key, { data: candles, fetchedAt: Date.now() });
-  return candles;
+  // Binance's public daily history (BTC/USDT from its Aug 2017 listing) is
+  // the main source; everything before Binance's first candle is filled in
+  // from Bitstamp's public USD daily OHLC (BTC back to Aug 2011, open CORS).
+  // CoinGlass's own spot/price/history endpoint needs a higher API plan.
+  // The Binance part uses fetchBinanceKlines' own (short) cache so recent
+  // days stay fresh; only the old, never-changing Bitstamp part is kept long.
+  const candles = await fetchBinanceKlines(coin, '1d', 5000);
+  const firstBn = candles[0]?.time ?? Math.floor(Date.now() / 1000);
+  const olderKey = `bitstamp-old:${sym}`;
+  const olderCached = candleCache.get(olderKey);
+  let older: CandleDataPoint[];
+  if (olderCached && Date.now() - olderCached.fetchedAt < TTL * 6) {
+    older = olderCached.data;
+  } else {
+    older = await fetchBitstampDailyBefore(sym, firstBn).catch(() => [] as CandleDataPoint[]);
+    candleCache.set(olderKey, { data: older, fetchedAt: Date.now() });
+  }
+  older = older.filter((c) => c.time < firstBn);
+  const merged = older.length ? [...older, ...candles] : candles;
+  candleCache.set(key, { data: merged, fetchedAt: Date.now() });
+  return merged;
+}
+
+/** Full-history 1D / 1W / 1M candles: the all-time daily series, grouped
+ *  into Binance-aligned weeks (Monday 00:00 UTC) or calendar months. */
+async function fetchFullHistoryCandles(interval: '1day' | '1week' | '1month', coin: CoinSymbol | string): Promise<CandleDataPoint[]> {
+  const daily = await fetchAllTimeCandles(coin);
+  if (interval === '1day') return daily;
+  const bucketOf = (t: number) => {
+    const d = new Date(t * 1000);
+    if (interval === '1month') return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1) / 1000;
+    const dow = (d.getUTCDay() + 6) % 7; // Monday = 0
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - dow) / 1000;
+  };
+  const out: CandleDataPoint[] = [];
+  for (const c of daily) {
+    const b = bucketOf(c.time);
+    const last = out[out.length - 1];
+    if (last && last.time === b) {
+      last.high = Math.max(last.high, c.high);
+      last.low = Math.min(last.low, c.low);
+      last.close = c.close;
+      last.volume = (last.volume ?? 0) + (c.volume ?? 0);
+    } else {
+      out.push({ ...c, time: b });
+    }
+  }
+  return out;
+}
+
+// Bitstamp daily candles for `<coin>/USD` older than `beforeSec`. Its OHLC
+// endpoint returns up to 1000 candles from `start` onward (an empty page if
+// that window predates the pair), so the span from Bitstamp's first BTC day
+// (2011-08-19) up to `beforeSec` is fetched as parallel 1000-day pages.
+// Coins Bitstamp doesn't list just error out → no extra history.
+const BITSTAMP_FIRST_DAY = 1313712000; // 2011-08-19 UTC
+async function fetchBitstampDailyBefore(sym: string, beforeSec: number): Promise<CandleDataPoint[]> {
+  if (beforeSec <= BITSTAMP_FIRST_DAY) return [];
+  const pair = `${sym.toLowerCase()}usd`;
+  const PAGE = 1000 * 86400;
+  const starts: number[] = [];
+  for (let s = BITSTAMP_FIRST_DAY; s < beforeSec; s += PAGE) starts.push(s);
+  const pages = await Promise.all(starts.map(async (start) => {
+    try {
+      const res = await fetch(`https://www.bitstamp.net/api/v2/ohlc/${pair}/?step=86400&limit=1000&start=${start}`);
+      if (!res.ok) return [];
+      const j = await res.json() as { data?: { ohlc?: Array<Record<string, string>> } };
+      return j.data?.ohlc ?? [];
+    } catch { return []; }
+  }));
+  const seen = new Set<number>();
+  const out: CandleDataPoint[] = [];
+  for (const r of pages.flat()) {
+    const time = parseInt(r.timestamp, 10);
+    const c = { time, open: parseFloat(r.open), high: parseFloat(r.high), low: parseFloat(r.low), close: parseFloat(r.close), volume: parseFloat(r.volume) };
+    if (!(time < beforeSec) || seen.has(time) || ![c.open, c.high, c.low, c.close].every((v) => isFinite(v) && v > 0)) continue;
+    seen.add(time);
+    out.push({ ...c, volume: isFinite(c.volume) ? c.volume : 0 });
+  }
+  return out.sort((a, b) => a.time - b.time);
 }
 
 export function computeCMEGap(spotCandles: CandleDataPoint[], currentPrice: number): CMEGap {
@@ -972,6 +1043,10 @@ export const coinglass = {
   // minSpanSec: load enough candles to cover at least this much history
   // (a date range kept across interval changes, e.g. 1 year of 4H candles),
   // capped at MAX_RANGE_CANDLES (fetched in 1000-candle pages).
+  /** 1D / 1W / 1M candles over the coin's whole history (price chart). */
+  getFullHistoryCandles: (interval: '1day' | '1week' | '1month', coin: CoinSymbol | string = 'BTC'): Promise<CandleDataPoint[]> =>
+    fetchFullHistoryCandles(interval, coin),
+
   getHistoricalCandles: async (interval: TimeInterval, coin: CoinSymbol | string = 'BTC', minSpanSec?: number): Promise<CandleDataPoint[]> => {
     if (interval === 'all') return fetchAllTimeCandles(coin);
     const spec: Record<Exclude<TimeInterval, 'all'>, [string, number, number]> = {
@@ -980,7 +1055,9 @@ export const coinglass = {
       '1min':   ['1m',  60,   60],
       '5min':   ['5m',  288,  300],
       '15min':  ['15m', 192,  900],
+      '30min':  ['30m', 192,  1800],
       '1h':     ['1h',  168,  3600],
+      '2h':     ['2h',  168,  7200],
       '4h':     ['4h',  168,  14400],
       '6h':     ['6h',  60,   21600],
       '1day':   ['1d',  90,   86400],

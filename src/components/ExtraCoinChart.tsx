@@ -10,7 +10,7 @@ import {
 } from "lightweight-charts";
 import { createPortal } from "react-dom";
 import { coinglass, type CandleDataPoint } from "../services/coinglass";
-import { TV_MAIN_INTERVALS, TV_MORE_INTERVALS, TV_INTERVAL_NAME, PRO_INTERVALS, DESK_IV_LABEL, formatLivePrice, makeFakeFirstLoadCandles, readChartCandleCache, writeChartCandleCache, type TimeInterval } from "./PriceChart";
+import { TV_MAIN_INTERVALS, TV_MENU_INTERVALS, TV_INTERVAL_NAME, PRO_INTERVALS, DESK_IV_LABEL, formatLivePrice, makeFakeFirstLoadCandles, readChartCandleCache, writeChartCandleCache, type TimeInterval } from "./PriceChart";
 import { useAIQuota } from "../hooks/useAIQuota";
 import { useChartIndicators, useIndicatorSelection } from "../hooks/useChartIndicators";
 import { IndicatorPicker } from "./IndicatorPicker";
@@ -20,8 +20,8 @@ import "../styles/ExtraCoinChart.css";
 // Same intervals as the main chart: three buttons, the rest in a dropdown
 // whose button shows the picked one (1D by default).
 type Iv = TimeInterval;
-const SHOWN = TV_MAIN_INTERVALS.slice(0, 3);
-const MENU: Iv[] = [TV_MAIN_INTERVALS[3], ...TV_MORE_INTERVALS];
+const SHOWN = TV_MAIN_INTERVALS;
+const MENU: Iv[] = TV_MENU_INTERVALS;
 const ALL_IVS = new Set<Iv>([...SHOWN, ...MENU]);
 
 const UP = "#089981";
@@ -85,11 +85,12 @@ export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin,
     // old shared key once. Pro-only 1s / All aren't restored.
     try {
       const s = (localStorage.getItem(`${LS_IV}:${slot}`) ?? localStorage.getItem(LS_IV)) as Iv | null;
-      return s && ALL_IVS.has(s) && !PRO_INTERVALS.has(s) ? s : "1day";
+      return s && s !== "all" && ALL_IVS.has(s) && !PRO_INTERVALS.has(s) ? s : "1day";
     } catch { return "1day"; }
   });
-  // The dropdown's own button: the last interval picked from the menu.
-  const ddIv: Iv = MENU.includes(iv) ? iv : "1day";
+  // The dropdown's own button shows the interval only when it isn't one of
+  // the row buttons (e.g. 4h).
+  const ddIv: Iv | null = SHOWN.includes(iv) ? null : iv;
   const pickIv = (x: Iv) => {
     setMenuPos(null);
     if (PRO_INTERVALS.has(x) && !isPaid) { onOpenUpgrade?.(); return; }
@@ -264,7 +265,7 @@ export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin,
           ))}
           <button
             type="button"
-            className={`xcc-iv xcc-iv--dd${iv === ddIv ? " xcc-iv--on" : ""}`}
+            className={`xcc-iv xcc-iv--dd${ddIv ? " xcc-iv--on" : ""}`}
             aria-expanded={!!menuPos}
             onClick={(e) => {
               if (menuPos) { setMenuPos(null); return; }
@@ -272,7 +273,7 @@ export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin,
               setMenuPos({ top: r.bottom + 6, left: r.left + r.width / 2 });
             }}
           >
-            {DESK_IV_LABEL(ddIv)}
+            {ddIv && DESK_IV_LABEL(ddIv)}
             <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
           </button>
         </span>

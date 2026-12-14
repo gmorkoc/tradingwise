@@ -500,6 +500,9 @@ export async function sendAgentMessage(
   // chart screenshot, appended last (not inserted earlier) so every
   // existing positional call site keeps working unchanged.
   imageDataUrl?: string | null,
+  // The coin the user has open right now (chart, Candle Insights,
+  // Liquidation Pools…) and which page — null off coin pages.
+  viewing?: { coin: string; page: string } | null,
 ): Promise<AgentMessage> {
   // Backstop: never reach OpenAI without the user's AI permission (services/aiConsent.ts).
   if (!hasAiConsent()) throw new Error("AI permission needed");
@@ -512,7 +515,7 @@ export async function sendAgentMessage(
   const res = await fetch(AGENT_REPLY_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY },
-    body: JSON.stringify({ message: content, history, selectedCoin, viaVoice, imageDataUrl: imageDataUrl ?? undefined }),
+    body: JSON.stringify({ message: content, history, selectedCoin, viaVoice, imageDataUrl: imageDataUrl ?? undefined, viewingCoin: viewing?.coin, viewingPage: viewing?.page }),
     signal,
   });
   if (!res.ok || !res.body) {

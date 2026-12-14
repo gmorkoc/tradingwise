@@ -542,6 +542,11 @@ function ConversationRow({
 
 interface Props {
   selectedCoin?: string | null;
+  // The coin the user has open on a coin page right now (chart, Candle
+  // Insights, Liquidation Pools…) + that page's id. Null elsewhere. New
+  // chats start on it and the agent treats it as what's being asked about.
+  viewingCoin?: string | null;
+  viewingPage?: string | null;
   // Mobile-only (FloatingNavBar renders the trigger itself there, raised
   // in the bar's center) — desktop keeps this component's own floating
   // "Agent Ready" button exactly as before, untouched by that mobile work.
@@ -895,7 +900,7 @@ function ActionProposalCard({
   );
 }
 
-export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers, onNavigateToSection, onAgentLocked, onReportIssue, showIntroShowcase, triggerLabel = "Agent ready", triggerCapturesChart }: Props) {
+export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigger, isMobile, coinTickers, onNavigateToSection, onAgentLocked, onReportIssue, showIntroShowcase, triggerLabel = "Agent ready", triggerCapturesChart }: Props) {
   const { user, tier, profile } = useAuth();
   const { t } = useTranslation();
   const tpWords: TpWords = {
@@ -1379,6 +1384,15 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
     (name) => `Hi${name ? ` ${name}` : ""} 👋 What's on your radar?`,
     (name) => `Hey${name ? `, ${name}` : ""}! Pick a coin below or ask me anything.`,
   ];
+  // Opened while a coin's page is up (chart, Candle Insights, Liquidation
+  // Pools…): start on that coin.
+  const COIN_OPENER_GREETINGS: Array<(name: string | null, coin: string) => string> = [
+    (name, coin) => `Hey${name ? ` ${name}` : ""}! I see you're looking at ${coin}. Want my read on it — trend, key levels, a possible setup — or something else?`,
+    (name, coin) => `Hi${name ? `, ${name}` : ""} 👋 ${coin} is up on your screen. Should I break down what it's doing right now?`,
+    (name, coin) => `Hey${name ? `, ${name}` : ""}! Let's talk ${coin}. Ask me where it's heading, where the levels are, or whether it's worth a trade.`,
+  ];
+  const viewingCoinRef = useRef(viewingCoin);
+  viewingCoinRef.current = viewingCoin;
   // Top 5 by market cap — the logo row under the greeting of a new chat.
   // Loaded live from CoinGecko (ranked by market cap, cached 5 min),
   // skipping stablecoins and wrapped/staked tokens; this list is only the
@@ -1483,7 +1497,11 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
           return;
         }
         const nickname = profile?.username?.trim() || null;
-        const greeting = OPENER_GREETINGS[Math.floor(Math.random() * OPENER_GREETINGS.length)](nickname);
+        // On a coin's page: open on that coin instead of asking which one.
+        const vc = viewingCoinRef.current;
+        const greeting = vc
+          ? COIN_OPENER_GREETINGS[Math.floor(Math.random() * COIN_OPENER_GREETINGS.length)](nickname, vc)
+          : OPENER_GREETINGS[Math.floor(Math.random() * OPENER_GREETINGS.length)](nickname);
         // A short "Thinking…" beat before the greeting lands.
         setOpenerThinking(true);
         await Promise.all([
@@ -1906,6 +1924,7 @@ export function TradingAgent({ selectedCoin, hideTrigger, isMobile, coinTickers,
         controller.signal,
         (update) => { preferencesUpdate = update; },
         imageForThisSend,
+        viewingCoin ? { coin: viewingCoin, page: viewingPage ?? "" } : null,
       );
       // Applied before loadAll() below refreshes `portfolio`, so that
       // reload already reflects it instead of showing stale data for one

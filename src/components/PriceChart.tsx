@@ -31,7 +31,7 @@ import {
   LineStyle,
   PriceScaleMode,
 } from "lightweight-charts";
-import { coinglass, CandleDataPoint, CoinSymbol, COINS, getTickerSnapshot, MAX_RANGE_CANDLES } from "../services/coinglass";
+import { coinglass, CandleDataPoint, CoinSymbol, COINS, getTickerSnapshot } from "../services/coinglass";
 import { fetchCoinMeta, fetchOpenInterestCoins, CoinMeta } from "../services/coinMeta";
 import { ZoneResult, ZoneSignal } from "./PriceChart.types";
 import SignalIndicator from "./SignalIndicator";
@@ -79,7 +79,9 @@ export type TimeInterval =
   | "1min"
   | "5min"
   | "15min"
+  | "30min"
   | "1h"
+  | "2h"
   | "4h"
   | "6h"
   | "1day"
@@ -131,14 +133,17 @@ function fmtCountdown(ms: number): string {
   return h ? `${h}h ${m % 60}m` : `${m}m`;
 }
 
-const INTERVAL_WINDOW: Partial<Record<TimeInterval, number>> = {
-  "1min": 6 * 60 * 60,
-  "5min": 2 * 24 * 60 * 60,
-  "15min": 4 * 24 * 60 * 60,
-  "1h": 14 * 24 * 60 * 60,
-  "4h": 28 * 24 * 60 * 60,
-  "6h": 56 * 24 * 60 * 60,
-};
+// The interval only sets the candle size: every interval opens on its
+// latest DEFAULT_VIEW_BARS candles (so they're a readable size), with all
+// older history loaded behind them to pan / zoom back into. No time-based
+// per-interval windows.
+const INTERVAL_WINDOW: Partial<Record<TimeInterval, number>> = {};
+const DEFAULT_VIEW_BARS_BASE = 85;
+// Monthly opens on ~9 years (mid-2017 → now, like TradingView/CMC's M view):
+// 170 months would reach back to 2012, where BTC's tiny early prices squash
+// the whole chart flat. The older years are still there to pan back into.
+const DEFAULT_VIEW_BARS_BY_IV: Partial<Record<TimeInterval, number>> = { "1month": 55 };
+const defaultViewBars = (iv: TimeInterval) => DEFAULT_VIEW_BARS_BY_IV[iv] ?? DEFAULT_VIEW_BARS_BASE;
 type IntervalTrends = Record<string, "bullish" | "bearish" | null>;
 export type ChartStyle = "candle" | "hollow" | "line" | "heikinAshi";
 const CHART_STYLE_LABELS: Record<ChartStyle, string> = {
@@ -301,13 +306,14 @@ export const INTERVALS: TimeInterval[] = [
   "1min",
   "5min",
   "15min",
+  "30min",
   "1h",
+  "2h",
   "4h",
   "6h",
   "1day",
   "1week",
   "1month",
-  "all",
 ];
 
 const INTERVAL_LABELS: Record<TimeInterval, string> = {
@@ -315,7 +321,9 @@ const INTERVAL_LABELS: Record<TimeInterval, string> = {
   "1min": "1m  (last 6 hours)",
   "5min": "5m  (last 24 hours)",
   "15min": "15m (last 48 hours)",
+  "30min": "30m (~4 days)",
   "1h": "1H  (~7 days)",
+  "2h": "2H  (~2 weeks)",
   "4h": "4H  (~4 weeks)",
   "6h": "6H  (~15 days)",
   "1day": "24H (90 days)",
@@ -333,7 +341,9 @@ export const INTERVAL_SHORT: Record<TimeInterval, string> = {
   "1min": "1m",
   "5min": "5m",
   "15min": "15m",
+  "30min": "30m",
   "1h": "1H",
+  "2h": "2H",
   "4h": "4H",
   "6h": "6H",
   "1day": "24H",
@@ -343,21 +353,32 @@ export const INTERVAL_SHORT: Record<TimeInterval, string> = {
 };
 
 // Intervals that require at least Pro
-export const PRO_INTERVALS = new Set<TimeInterval>(["1sec", "all"]);
+export const PRO_INTERVALS = new Set<TimeInterval>(["1sec"]);
+// The interval menus only pick the candle size — there's no "All time"
+// item. Daily / weekly / monthly charts always load the coin's full
+// history and open zoomed out to all of it.
+export const FULL_HISTORY_IVS = new Set<TimeInterval>(["1day", "1week", "1month"]);
 // Desktop chart page toolbar (CMC): main interval buttons + the rest in a ⌄ menu.
-export const TV_MAIN_INTERVALS: TimeInterval[] = ["15min", "1h", "4h", "1day"];
-export const TV_MORE_INTERVALS: TimeInterval[] =["1sec", "1min", "5min", "6h", "1week", "1month", "all"];
+// Desktop row (TradingView order): 1m · 30m · 1h · D · W · M, then ⌄.
+export const TV_MAIN_INTERVALS: TimeInterval[] = ["1min", "30min", "1h", "1day", "1week", "1month"];
+export const TV_MORE_INTERVALS: TimeInterval[] =["1sec", "1min", "5min", "30min", "2h", "6h", "1week", "1month"];
+// The ⌄ interval menu: every candle size, smallest to largest
+// (minutes → hours → days, like TradingView). 1 second (Pro) leads.
+export const TV_MENU_INTERVALS: TimeInterval[] = [
+  "1sec", "1min", "5min", "15min", "30min", "1h", "2h", "4h", "6h", "1day", "1week", "1month",
+];
 // Phones (CMC app row): six in the row, the rest in Chart tools (⚙).
-const PHONE_IVS: TimeInterval[] = ["15min", "1h", "4h", "1day", "1week", "1month"];
+const PHONE_IVS: TimeInterval[] = ["1min", "30min", "1h", "1day", "1week", "1month"];
 const TV_INTERVAL_LABEL: Record<TimeInterval, string> = {
-  "1sec": "1s", "1min": "1m", "5min": "5m", "15min": "15m", "1h": "1h", "4h": "4h", "6h": "6h",
+  "1sec": "1s", "1min": "1m", "5min": "5m", "15min": "15m", "30min": "30m", "1h": "1h", "2h": "2h", "4h": "4h", "6h": "6h",
   "1day": "24h", "1week": "1W", "1month": "1M", "all": "All",
 };
-// Desktop chart toolbar: the daily interval reads "1D" (phones keep "24h").
-export const DESK_IV_LABEL = (iv: TimeInterval) => (iv === "1day" ? "1D" : TV_INTERVAL_LABEL[iv]);
+// Desktop chart toolbar: day / week / month read "D" / "W" / "M" (phones keep "24h").
+const DESK_DWM: Partial<Record<TimeInterval, string>> = { "1day": "D", "1week": "W", "1month": "M" };
+export const DESK_IV_LABEL = (iv: TimeInterval) => DESK_DWM[iv] ?? TV_INTERVAL_LABEL[iv];
 export const TV_INTERVAL_NAME: Record<TimeInterval, string> = {
-  "1sec": "1 second", "1min": "1 minute", "5min": "5 minutes", "15min": "15 minutes", "1h": "1 hour",
-  "4h": "4 hours", "6h": "6 hours", "1day": "1 day", "1week": "1 week", "1month": "1 month", "all": "All time",
+  "1sec": "1 second", "1min": "1 minute", "5min": "5 minutes", "15min": "15 minutes", "30min": "30 minutes", "1h": "1 hour",
+  "2h": "2 hours", "4h": "4 hours", "6h": "6 hours", "1day": "1 day", "1week": "1 week", "1month": "1 month", "all": "All time",
 };
 
 // Live clock for the right end of the range bar ("14:01:15 (UTC-4)").
@@ -388,15 +409,8 @@ const RANGE_PRESETS: { key: string; label: string; interval: TimeInterval; secon
   { key: "1y", label: "1y", interval: "1week", seconds: 365 * 24 * 60 * 60, tip: "1 year in 1 week intervals" },
 ];
 const INTERVAL_SECONDS: Record<TimeInterval, number> = {
-  "1sec": 1, "1min": 60, "5min": 300, "15min": 900, "1h": 3600, "4h": 14400,
+  "1sec": 1, "1min": 60, "5min": 300, "15min": 900, "30min": 1800, "1h": 3600, "2h": 7200, "4h": 14400,
   "6h": 21600, "1day": 86400, "1week": 604800, "1month": 2592000, "all": Infinity,
-};
-// A date range stays active across interval changes (1y then 4H = a year
-// of 4H candles) as long as it makes sense for that candle size: at
-// least 3 candles, and no more than one chart load can fetch.
-const rangeFitsInterval = (seconds: number, iv: TimeInterval) => {
-  const n = seconds / INTERVAL_SECONDS[iv];
-  return n >= 3 && n <= MAX_RANGE_CANDLES;
 };
 
 // Full coin name for the chart title ("Bitcoin" rather than "BTC") — COINS
@@ -1381,7 +1395,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   // restored — the plan may have changed since).
   const [interval, setInterval] = useState<TimeInterval>(() => {
     const saved = readChartPrefs(prefsScopeProp ?? (pageMode ? "advance" : "trade")).interval;
-    return saved && saved in INTERVAL_SHORT && !PRO_INTERVALS.has(saved) ? saved : "1day";
+    return saved && saved !== "all" && saved in INTERVAL_SHORT && !PRO_INTERVALS.has(saved) ? saved : "1day";
   });
   // Active range preset (bar under the chart). Only counts while the chart
   // is still on that preset's interval — picking another interval anywhere
@@ -1389,7 +1403,9 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   const [rangePreset, setRangePreset] = useState<string | null>(null);
   // Stays active across interval changes while it fits that candle size
   // (rangeFitsInterval); otherwise the interval's own default window.
-  const activeRangePreset = RANGE_PRESETS.find((p) => p.key === rangePreset && rangeFitsInterval(p.seconds, interval)) ?? null;
+  // The range only sets how much time is shown; it stays on whatever candle
+  // size is picked (1y in D, 1y in 1h…), so it no longer depends on fitting.
+  const activeRangePreset = RANGE_PRESETS.find((p) => p.key === rangePreset) ?? null;
   const rangeSecondsRef = useRef<{ interval: TimeInterval; seconds: number } | null>(null);
   rangeSecondsRef.current = activeRangePreset ? { interval, seconds: activeRangePreset.seconds } : null;
   // A range that doesn't fit the newly picked interval is dropped for good
@@ -1400,12 +1416,29 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   // "1 year in 4H candles" — the preset's own tip only matches its own
   // default interval.
   const activeRangeDesc = activeRangePreset
-    ? (activeRangePreset.interval === interval ? t(`chartBar.rangeTip.${activeRangePreset.key}`, activeRangePreset.tip) : t("priceChart.rangeInCandles", { range: activeRangePreset.label, iv: INTERVAL_SHORT[interval] }))
+    ? t("priceChart.rangeInCandles", { range: activeRangePreset.label, iv: INTERVAL_SHORT[interval] })
     : null;
   // Visible window for a fresh view: the active preset's span if any,
   // otherwise the interval's own default.
-  const viewWindowFor = (iv: TimeInterval) =>
-    rangeSecondsRef.current?.interval === iv ? rangeSecondsRef.current.seconds : INTERVAL_WINDOW[iv];
+  // Default view for any interval (TradingView-style): the latest
+  // DEFAULT_VIEW_BARS candles fill the chart; everything older stays loaded
+  // to pan / zoom back into. Returns false when there are no candles yet.
+  const showDefaultView = (n: number = lastCandlesRef.current.length): boolean => {
+    const ts = chartRef.current?.timeScale();
+    if (!n || !ts) return false;
+    const range = { from: Math.max(0, n - defaultViewBars(interval)), to: n - 1 + 3 };
+    ts.setVisibleLogicalRange(range);
+    rsiChartRef.current?.timeScale().setVisibleLogicalRange(range);
+    macdChartRef.current?.timeScale().setVisibleLogicalRange(range);
+    return true;
+  };
+  // A picked range applies to every candle size, but always shows at least
+  // ~10 candles (a 1h range in monthly candles would be under one).
+  const viewWindowFor = (iv: TimeInterval) => {
+    const r = rangeSecondsRef.current;
+    if (r) return Math.max(r.seconds, 10 * INTERVAL_SECONDS[iv]);
+    return INTERVAL_WINDOW[iv];
+  };
   // "Go to" dialog (calendar button in the range bar). A custom range that
   // needs a different interval is parked here and applied by the normal
   // load path once that interval's candles arrive.
@@ -1433,23 +1466,20 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     setDateRangeSheetOpen(true);
   };
   // Range preset (1h…1y): switch the candle interval and zoom to that span.
+  // Range buttons set the time span only — the candle size stays as picked.
+  // Clamped to what's loaded (short candles can't reach back a year).
   const applyRangePreset = (p: (typeof RANGE_PRESETS)[number]) => {
     setRangePreset(p.key);
-    if (interval === p.interval) {
-      // Same interval — no reload coming, so zoom right now.
-      const candles = lastCandlesRef.current;
-      if (candles.length) {
-        const to = candles[candles.length - 1].time as number;
-        chartRef.current?.timeScale().setVisibleRange({
-          from: (to - p.seconds) as UTCTimestamp,
-          to: to as UTCTimestamp,
-        });
-      }
-    } else {
-      // Different interval — the normal load path applies the preset's
-      // window via viewWindowFor() on first load for the new interval.
-      rangeSecondsRef.current = { interval: p.interval, seconds: p.seconds };
-      setInterval(p.interval);
+    rangeSecondsRef.current = { interval, seconds: p.seconds };
+    const candles = lastCandlesRef.current;
+    if (candles.length) {
+      const first = candles[0].time as number;
+      const to = candles[candles.length - 1].time as number;
+      const span = viewWindowFor(interval) ?? p.seconds;
+      chartRef.current?.timeScale().setVisibleRange({
+        from: Math.max(first, to - span) as UTCTimestamp,
+        to: to as UTCTimestamp,
+      });
     }
   };
   const fmtDay = (ts: number) => new Date(ts * 1000).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
@@ -1661,12 +1691,9 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   useEffect(() => {
     if (!PHONE_IVS.slice(0, -1).includes(interval)) setPhoneExtraIv(interval === PHONE_IVS[PHONE_IVS.length - 1] ? null : interval);
   }, [interval]);
-  // Desktop interval bar: 3 fixed intervals, then a 4th slot that is the
-  // interval selector — it shows (and keeps) whatever was picked from it.
-  const [deskIv4, setDeskIv4] = useState<TimeInterval>(TV_MAIN_INTERVALS[3]);
-  useEffect(() => {
-    if (!TV_MAIN_INTERVALS.slice(0, 3).includes(interval)) setDeskIv4(interval);
-  }, [interval]);
+  // Desktop interval bar: the fixed TV_MAIN_INTERVALS row, then the ⌄
+  // selector — it shows the picked interval only when that isn't in the row.
+  const deskIv4: TimeInterval | null = TV_MAIN_INTERVALS.includes(interval) ? null : interval;
   // "candle" default for a first-ever visit — reference-match request —
   // otherwise whatever the user last picked (readChartPrefs).
   // Default style: Line on phones, candles on desktop (a saved choice wins).
@@ -1787,7 +1814,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   // Desktop: the candles' TradingView green/red, light (background band).
   const volColor = (up: boolean) =>
     faintVolRef.current
-      ? up ? "rgba(8,153,129,0.32)" : "rgba(242,54,69,0.32)"
+      ? up ? "rgba(74,222,128,0.32)" : "rgba(251,113,133,0.32)"
       : up ? "rgba(74,222,128,0.45)" : "rgba(251,113,133,0.45)";
   // Section tabs (News, Technicals… and Market cap): remember how tall the
   // chart view is and keep at least that height on the other tabs, so the
@@ -2182,6 +2209,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   const crosshairTooltipRef = useRef<HTMLDivElement>(null);
   // Desktop chart page: TradingView-style OHLC line (top-left of the chart).
   const ohlcRef = useRef<HTMLDivElement>(null);
+  const ohlcRenderLatestRef = useRef<(() => void) | null>(null);
   const chartRef = useRef<IChartApi | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const candleRef = useRef<any>(null);
@@ -3067,7 +3095,9 @@ export const PriceChart: React.FC<PriceChartProps> = ({
             to: lastCandleTime as UTCTimestamp,
           });
         } else {
-          chart.timeScale().fitContent();
+          // Default view: the latest DEFAULT_VIEW_BARS candles.
+          const n = lastCandlesRef.current.length;
+          chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - defaultViewBars(interval)), to: n - 1 + 3 });
         }
       }
 
@@ -3085,7 +3115,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
       // every mouse-move tick.
       // Desktop chart page (TradingView view): O H L C + change, top-left —
       // the hovered candle, else the latest one. Written to the DOM directly.
-      if (!pageMode && isDesktopWidth) {
+      if ((!pageMode && isDesktopWidth) || !isDesktopWidth) {
         const fmt = (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: v >= 1 ? 2 : 4, maximumFractionDigits: v >= 1 ? 2 : 6 });
         const renderOhlc = (d: { open: number; high: number; low: number; close: number } | null) => {
           const el = ohlcRef.current;
@@ -3112,6 +3142,8 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           }
         });
         requestAnimationFrame(() => renderOhlc(latest()));
+        // Also refreshed after each candle load (phones rarely hover).
+        ohlcRenderLatestRef.current = () => renderOhlc(latest());
       }
       if (!pageMode && isDesktopWidth) {
         chart.subscribeCrosshairMove((param) => {
@@ -3276,7 +3308,9 @@ export const PriceChart: React.FC<PriceChartProps> = ({
             to: lastCandleTime as UTCTimestamp,
           });
         } else {
-          chart.timeScale().fitContent();
+          // Default view: the latest DEFAULT_VIEW_BARS candles.
+          const n = lastCandlesRef.current.length;
+          chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - defaultViewBars(interval)), to: n - 1 + 3 });
         }
       }
     }
@@ -3345,9 +3379,12 @@ export const PriceChart: React.FC<PriceChartProps> = ({
         }
       }
       try {
-        // Kept date range: load enough candles to cover it (capped).
-        const rangeSpan = rangeSecondsRef.current?.interval === interval ? rangeSecondsRef.current.seconds : undefined;
-        const fresh = await coinglass.getHistoricalCandles(interval, coin, rangeSpan);
+        // 1D / 1W / 1M: the coin's whole history (BTC back to 2011).
+        // Shorter candles: as much history as can be loaded (the
+        // MAX_RANGE_CANDLES cap — years of minute candles can't be).
+        const fresh = FULL_HISTORY_IVS.has(interval)
+          ? await coinglass.getFullHistoryCandles(interval as "1day" | "1week" | "1month", coin)
+          : await coinglass.getHistoricalCandles(interval, coin, Number.MAX_SAFE_INTEGER);
         if (cancelled) return;
         // (The candle placeholder is never "data" — only real candles are.)
         const data = fresh.length > 0 ? fresh : placeholderCandlesRef.current ? [] : lastCandlesRef.current;
@@ -3552,6 +3589,8 @@ export const PriceChart: React.FC<PriceChartProps> = ({
             macdSignalRef.current.setData(signalLine);
           }
 
+          // O H L C row: show the newest candle (rAF: after lastCandlesRef updates).
+          requestAnimationFrame(() => ohlcRenderLatestRef.current?.());
           // Set visible range only on first load for this coin+interval — preserves zoom on refresh
           const viewKey = `${coin}-${interval}`;
           if (viewInitializedForRef.current !== viewKey) {
@@ -3572,7 +3611,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                 from: (to - window) as UTCTimestamp,
                 to: to as UTCTimestamp,
               });
-            } else {
+            } else if (!showDefaultView(data.length)) {
               chartRef.current?.timeScale().fitContent();
             }
           }
@@ -4420,6 +4459,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   // ChartDrawingTools' own mobile rail (its onReset prop) — same "fit
   // everything back to the loaded range" behavior either way.
   const handleResetView = () => {
+    if (showDefaultView()) return;
     chartRef.current?.timeScale().fitContent();
     rsiChartRef.current?.timeScale().fitContent();
     macdChartRef.current?.timeScale().fitContent();
@@ -5015,7 +5055,11 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           <circle cx="12" cy="12" r="9" />
           <path d="M12 7v5l3.5 2" />
         </svg>
-        <span className="chart-icon-label">{INTERVAL_SHORT[interval]}</span>
+        {/* Advance Chart (desktop): the row beside it already shows 1m…M —
+            the label appears here only for an interval outside that row. */}
+        {!(pageMode && isDesktopWidth && TV_MAIN_INTERVALS.includes(interval)) && (
+          <span className="chart-icon-label">{pageMode && isDesktopWidth ? DESK_IV_LABEL(interval) : INTERVAL_SHORT[interval]}</span>
+        )}
       </button>
       {intervalMenuOpen && isDesktopWidth && intervalMenuPos && ReactDOM.createPortal(
         <>
@@ -5068,10 +5112,8 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scaleMode, autoScale, coin, interval, isFullscreen, theme, showGrid, loading]);
-  // Mobile shows four up front (5m 1H 24H 1W); desktop keeps 4H too.
-  const QUICK_INTERVALS: TimeInterval[] = isDesktopWidth
-    ? ["5min", "1h", "4h", "1day", "1week"]
-    : ["5min", "1h", "1day", "1week"];
+  // Same intervals and order as the chart page's rows (1m 30m 1h D W M).
+  const QUICK_INTERVALS: TimeInterval[] = isDesktopWidth ? TV_MAIN_INTERVALS : PHONE_IVS;
   // Picked something else from the sheet/menu → it takes the last quick
   // slot (e.g. 5m 1H 24H 4H) so the row always shows the active interval.
   const shownQuickIntervals: TimeInterval[] = QUICK_INTERVALS.includes(interval)
@@ -5093,7 +5135,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
               setInterval(opt);
             }}
           >
-            {INTERVAL_SHORT[opt]}
+            {isDesktopWidth ? DESK_IV_LABEL(opt) : TV_INTERVAL_LABEL[opt]}
             {trend === "bullish" ? <span className="interval-pill-trend interval-pill-trend--up">↑</span>
               : trend === "bearish" ? <span className="interval-pill-trend interval-pill-trend--down">↓</span>
               : null}
@@ -5561,7 +5603,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           {/* Every interval (1s … All) — PRO ones open the upgrade. */}
           <div className="cts-section-label">{t("priceChart.c.interval")}</div>
           <div className="cts-ivs">
-            {(["1sec", "1min", "5min", "15min", "1h", "4h", "6h", "1day", "1week", "1month", "all"] as TimeInterval[]).map((iv) => {
+            {TV_MENU_INTERVALS.map((iv) => {
               const pro = PRO_INTERVALS.has(iv) && !isPaid;
               return (
                 <button
@@ -7152,6 +7194,21 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
               </button>
+              {/* Same interval row as the chart page: 1m 30m 1h D W M,
+                  then the full menu. */}
+              <span className="chart-tv-ivs">
+                {TV_MAIN_INTERVALS.map((iv) => (
+                  <button
+                    key={iv}
+                    type="button"
+                    className={`cmct-btn${interval === iv ? " cmct-btn--on" : ""}`}
+                    aria-pressed={interval === iv}
+                    onClick={() => setInterval(iv)}
+                  >
+                    {DESK_IV_LABEL(iv)}
+                  </button>
+                ))}
+              </span>
               {fsIntervalButton}
               {gridStyleControls}
               {indicatorsControl}
@@ -7212,6 +7269,26 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                   </svg>
                   {t("chart.reset")}
                 </button>
+                {/* Advance Chart page: Close = back to wherever the user came
+                    from (App.tsx's popstate handler restores that section);
+                    opened directly with no history → Markets. */}
+                {pageMode && (
+                  <button
+                    type="button"
+                    className="chart-tv-segment-btn"
+                    onClick={() => {
+                      if (window.history.length > 1) window.history.back();
+                      else window.location.assign("/");
+                    }}
+                    title={t("common.close")}
+                  >
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" />
+                    </svg>
+                    {t("common.close")}
+                  </button>
+                )}
                 {!isPaid && (
                   <button
                     type="button"
@@ -7466,7 +7543,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                           {libIndicators.length > 0 && <span className="cmct-indcount">{libIndicators.length}</span>}
                         </button>
                         <span className="cmct-div" aria-hidden="true" />
-                        {TV_MAIN_INTERVALS.slice(0, 3).map((iv) => (
+                        {TV_MAIN_INTERVALS.map((iv) => (
                           <button
                             key={iv}
                             type="button"
@@ -7486,17 +7563,17 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                         >
                           <button
                             type="button"
-                            className={`cmct-btn cmct-btn--ivsel${interval === deskIv4 ? " cmct-btn--on" : ""}`}
-                            aria-label={t("chartBar.intervalChoose", "Interval: {{name}} — choose another", { name: t(`chartBar.ivName.${deskIv4}`, TV_INTERVAL_NAME[deskIv4]) })}
+                            className={`cmct-btn cmct-btn--ivsel${deskIv4 ? " cmct-btn--on" : ""}`}
+                            aria-label={t("chartBar.intervalChoose", "Interval: {{name}} — choose another", { name: t(`chartBar.ivName.${interval}`, TV_INTERVAL_NAME[interval]) })}
                             aria-expanded={tvMenu === "int"}
                             onClick={() => setTvMenu((m) => (m === "int" ? null : "int"))}
                           >
-                            {DESK_IV_LABEL(deskIv4)}
+                            {deskIv4 && DESK_IV_LABEL(deskIv4)}
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                           </button>
                           {tvMenu === "int" && (
                             <div className="cmct-menu" role="menu">
-                              {[TV_MAIN_INTERVALS[3], ...TV_MORE_INTERVALS].map((iv) => {
+                              {TV_MENU_INTERVALS.map((iv) => {
                                 const pro = PRO_INTERVALS.has(iv) && !isPaid;
                                 return (
                                   <button
@@ -8294,14 +8371,14 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                 {libIndicators.length > 0 && <span className="xcc-ind-count">{libIndicators.length}</span>}
               </button>
               <span className="xcc-ivs">
-                {TV_MAIN_INTERVALS.slice(0, 3).map((iv) => (
+                {TV_MAIN_INTERVALS.map((iv) => (
                   <button key={iv} type="button" className={`xcc-iv${interval === iv ? " xcc-iv--on" : ""}`} onClick={() => setInterval(iv)}>
                     {DESK_IV_LABEL(iv)}
                   </button>
                 ))}
                 <button
                   type="button"
-                  className={`xcc-iv xcc-iv--dd${interval === deskIv4 ? " xcc-iv--on" : ""}`}
+                  className={`xcc-iv xcc-iv--dd${deskIv4 ? " xcc-iv--on" : ""}`}
                   aria-expanded={!!mainIvMenu}
                   onClick={(e) => {
                     if (mainIvMenu) { setMainIvMenu(null); return; }
@@ -8309,7 +8386,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                     setMainIvMenu({ top: r.bottom + 6, left: r.left + r.width / 2 });
                   }}
                 >
-                  {DESK_IV_LABEL(deskIv4)}
+                  {deskIv4 && DESK_IV_LABEL(deskIv4)}
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                 </button>
               </span>
@@ -8317,7 +8394,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                 <>
                   <div className="xcc-menu-backdrop" onClick={() => setMainIvMenu(null)} />
                   <div className="cmct-menu xcc-menu" role="menu" style={{ top: mainIvMenu.top, left: mainIvMenu.left }}>
-                    {[TV_MAIN_INTERVALS[3], ...TV_MORE_INTERVALS].map((iv) => {
+                    {TV_MENU_INTERVALS.map((iv) => {
                       const pro = PRO_INTERVALS.has(iv) && !isPaid;
                       return (
                         <button
@@ -8366,7 +8443,11 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           ref={dblClickWrapRef}
         >
             {/* Desktop chart page (TradingView view): OHLC line, top-left. */}
-            {tradeDesktopLean && !isFullscreen && <div className="chart-ohlc" ref={ohlcRef} aria-live="off" />}
+            {/* Phones too, wherever candles are showing (not over the
+                CoinMarketCap line / market-cap view). */}
+            {(tradeDesktopLean || (!isDesktopWidth && !cmcHidesCandles && !pageMode)) && !isFullscreen && (
+              <div className={`chart-ohlc${isDesktopWidth ? "" : " chart-ohlc--phone"}${!isDesktopWidth && !tvDrawRail ? " chart-ohlc--no-rail" : ""}`} ref={ohlcRef} aria-live="off" />
+            )}
             {/* ↺ reset view — after the user moves / zooms the chart. */}
             {viewMoved && (tvDrawRail || phoneCmc) && !isFullscreen && (
               <button type="button" className="chart-view-reset" onClick={resetMovedView} aria-label={t("priceChart.resetView")} title={t("priceChart.resetView")}>
@@ -8567,11 +8648,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                 <button
                   type="button"
                   className="chart-depth-btn chart-fs-reset-btn"
-                  onClick={() => {
-                    chartRef.current?.timeScale().fitContent();
-                    rsiChartRef.current?.timeScale().fitContent();
-                    macdChartRef.current?.timeScale().fitContent();
-                  }}
+                  onClick={handleResetView}
                   title={t("chart.reset")}
                   data-tooltip={t("chart.reset")}
                 >
@@ -8681,8 +8758,8 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                   type="button"
                   key={p.key}
                   className={`chart-range-btn${activeRangePreset?.key === p.key ? " active" : ""}`}
-                  data-tip={t(`chartBar.rangeTip.${p.key}`, p.tip)}
-                  aria-label={t(`chartBar.rangeTip.${p.key}`, p.tip)}
+                  data-tip={t("priceChart.rangeInCandles", { range: p.label, iv: INTERVAL_SHORT[interval] })}
+                  aria-label={t("priceChart.rangeInCandles", { range: p.label, iv: INTERVAL_SHORT[interval] })}
                   onClick={() => applyRangePreset(p)}
                 >
                   {p.label}
@@ -8837,27 +8914,10 @@ export const PriceChart: React.FC<PriceChartProps> = ({
               height. */}
           {pageMode && !isDesktopWidth && (
             <div className="chart-mobile-top-header">
-              <div
-                className="chart-mobile-top-row chart-coin-pick"
-                role="button"
-                tabIndex={0}
-                aria-label={t("priceChart.switchCoin")}
-                onClick={(e) => { hapticTap(); onOpenCoinPicker?.(e.currentTarget); }}
-                onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpenCoinPicker?.(e.currentTarget); } }}
-              >
-                <span
-                  className="chart-mobile-top-icon"
-                  style={{ background: COIN_COLORS[coin] ?? "var(--pc-accent)" }}
-                >
-                  {COIN_GLYPHS[coin] ?? coin[0]}
-                </span>
-                <span className="chart-mobile-top-name">{t("priceChart.vsUsd", { name: COIN_FULL_NAME[coin] ?? coin })}</span>
-                <span className="chart-mobile-top-live" aria-hidden="true" />
-                <span className="chart-coin-pick-chev" aria-hidden="true">
-                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
-                </span>
-              </div>
-              {currentPrice !== null && (
+              {/* Same O / H / L / C + change readout as the chart page
+                  (the coin picker now lives in the app header). Line view
+                  has no candles, so it keeps the plain price there. */}
+              {cmcHidesCandles && currentPrice !== null && (
                 <div className="chart-mobile-top-price-row">
                   <span className="chart-mobile-top-price">{formatLivePrice(currentPrice)}</span>
                   {dayChangeAbs !== null && dayChangePercent !== null && (
@@ -8866,6 +8926,9 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                     </span>
                   )}
                 </div>
+              )}
+              {!cmcHidesCandles && (
+                <div className="chart-ohlc chart-ohlc--phone chart-ohlc--inline" ref={ohlcRef} aria-live="off" />
               )}
             </div>
           )}
@@ -8937,17 +9000,16 @@ export const PriceChart: React.FC<PriceChartProps> = ({
             chartRef={chartRef}
             seriesRef={candleRef}
             candlesRef={lastCandlesRef}
-            // Desktop chart page: TradingView's own candle colors.
-            upColor={prefsScope === "trade" && !pageMode && isDesktopWidth ? "#089981" : "#4ade80"}
-            downColor={prefsScope === "trade" && !pageMode && isDesktopWidth ? "#f23645" : "#fb7185"}
+            // Every chart (chart page, desktop + phones, and Advance Chart):
+            // the Advance Chart's look — flat, rounded candles in mint / rose.
+            upColor="#4ade80"
+            downColor="#fb7185"
             style={chartStyle === "hollow" ? "hollow" : chartStyle === "heikinAshi" ? "heikinAshi" : "candle"}
             generation={chartGeneration}
             visible={chartStyle !== "line"}
             colorMap={pvColorMap}
-            // Desktop chart page (TradingView look): flat, square candles.
-            // Phones keep the soft 3D, rounded style.
-            depth={prefsScope === "trade" && !pageMode && !isDesktopWidth}
-            sharp={prefsScope === "trade" && !pageMode && isDesktopWidth}
+            depth={false}
+            sharp={false}
           />
           <ProVisionOverlay
             chartRef={chartRef}
@@ -9206,11 +9268,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           {isFullscreen && (
             <button
               className="chart-reset-view-btn"
-              onClick={() => {
-                chartRef.current?.timeScale().fitContent();
-                rsiChartRef.current?.timeScale().fitContent();
-                macdChartRef.current?.timeScale().fitContent();
-              }}
+              onClick={handleResetView}
             >
               {t("chart.reset")}
             </button>
@@ -10335,7 +10393,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                     onClick={() => { setDateRangeSheetOpen(false); applyRangePreset(x); }}
                   >
                     <span className="date-range-sheet-label">{x.label}</span>
-                    <span className="date-range-sheet-sub">{t(`chartBar.rangeTip.${x.key}`, x.tip)}</span>
+                    <span className="date-range-sheet-sub">{t("priceChart.rangeInCandles", { range: x.label, iv: INTERVAL_SHORT[interval] })}</span>
                     {activeRangePreset?.key === x.key && <span className="chart-style-check">✓</span>}
                   </button>
                 ))}

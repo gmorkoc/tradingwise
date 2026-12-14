@@ -215,6 +215,7 @@ export function LiqPoolsPeek({ coin, onOpen }: { coin: string; onOpen?: () => vo
         <>
           <span className="cip-lp-chart" ref={wrapRef}>
             {view ? <canvas ref={cvRef} className="cip-lp-cv" style={{ height: H }} /> : <span className="cip-lp-skel" style={{ height: H }} />}
+            {view && <span className="cip-lp-live" style={{ right: AXIS_W + 6 }}><i />{t("coinInfo.lpLive")}</span>}
           </span>
           {view && (view.above || view.below) && (
             <span className="cip-lp-sum">

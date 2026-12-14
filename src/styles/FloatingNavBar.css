@@ -201,6 +201,15 @@ html[data-theme="light"] .fnb-item--active { color: #1e1b2e; }
 /* 44pt minimum tap width (Apple HIG); margins trimmed 2px each so the
    bar's spacing is unchanged (was 40px orb + 22px margins). */
 .fnb-agent-item { padding: 0; margin: 0 20px; min-width: 44px; }
+/* iPhone Duo only (html.has-side-strip, set by MainViewController.swift
+   when iOS puts the status strip down a side edge): folded, the page is
+   only ~381px wide beside that strip and the row outgrew the bar, pushing
+   "News" past its rounded end. Items may shrink and the orb's margins
+   tighten there. Regular iPhones never get the class — unchanged. */
+html.has-side-strip .fnb-item { min-width: 0; }
+@media (max-width: 400px) {
+  html.has-side-strip .fnb-agent-item { margin: 0 8px; }
+}
 .fnb-agent-orb-inline {
   /* A <button>'s <span> child is inline by default — width/height on an
      inline, non-replaced element are ignored entirely. .fnb-item-icon-wrap
@@ -294,6 +303,18 @@ html[data-theme="light"] .fnb-agent-dot {
   .fnb-agent-orb-inline--showcase,
   .fnb-agent-ring {
     animation: none;
+  }
+}
+
+/* iPhone app on iPhone Duo unfolded, held upright (~620px wide): keep the
+   floating nav phone-sized and centred instead of stretching edge to edge.
+   Regular iPhones are ≤ 440pt wide, so this never applies to them. */
+@media (min-width: 480px) and (max-width: 899px) {
+  html.is-ios-iphone-app .fnb-bar {
+    left: 0;
+    right: 0;
+    margin: 0 auto;
+    width: min(440px, calc(100% - 32px));
   }
 }
 

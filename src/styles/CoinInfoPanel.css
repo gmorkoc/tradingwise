@@ -611,4 +611,19 @@ html:not([data-theme="light"]) .chart-trade-cta.cmch-cta.cip-compare.cip-analyze
 .cip-lp-lock svg { padding: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.14); box-sizing: content-box; }
 .cip-lp-lock b { font-size: 13px; font-weight: 700; line-height: 1.3; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5); }
 .cip-lp-lock em { font-style: normal; font-size: 11.5px; font-weight: 800; margin-top: 4px; padding: 5px 12px; border-radius: 999px; background: linear-gradient(135deg, #8b5cf6, #6366f1); }
-@media (prefers-reduced-motion: reduce) { .cip-lp-skel { animation: none; } }
+/* "Live" badge — top-right of the Pro chart. */
+.cip-lp-live {
+  position: absolute; top: 8px; right: 8px; z-index: 1; display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 8px 3px 7px; border-radius: 999px; font-size: 9.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #fff;
+  background: rgba(15, 18, 28, 0.6); border: 1px solid rgba(255, 255, 255, 0.16);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); pointer-events: none;
+}
+.cip-lp-live i { position: relative; width: 6px; height: 6px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+.cip-lp-live i::after {
+  content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 1.5px solid #ef4444;
+  animation: cip-lp-ping 1.6s ease-out infinite;
+}
+@keyframes cip-lp-ping { 0% { transform: scale(0.6); opacity: 0.9; } 100% { transform: scale(1.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .cip-lp-skel, .cip-lp-live i::after { animation: none; }
+}

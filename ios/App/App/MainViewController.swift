@@ -1,4 +1,5 @@
 import UIKit
+import WebKit
 import Capacitor
 
 /// env(safe-area-inset-*) reports 0 to WebKit/CSS inside this app's
@@ -95,6 +96,38 @@ class MainViewController: CAPBridgeViewController {
         document.documentElement.style.setProperty('--native-safe-area-left', '\(insets.left)px');
         document.documentElement.style.setProperty('--native-safe-area-right', '\(insets.right)px');
         """
-        webView?.evaluateJavaScript(js, completionHandler: nil)
+        webView?.evaluateJavaScript(js + duoLandscapeViewportJS(), completionHandler: nil)
+    }
+
+    /// iPhone Duo unfolded: always the iPhone layout. Whenever the view is
+    /// wider than the 640px phone breakpoint (landscape, ~867pt beside the
+    /// status strip) the page is laid out at 640px and WebKit scales it up
+    /// to fill the screen — the phone UI, just bigger. Portrait (~624pt)
+    /// already fits the phone layout at its natural size. Uses UIKit's real
+    /// view size, which updates on fold/unfold and rotation. No other iPhone
+    /// is ever wider than 640pt, so they're unaffected.
+    private func duoLandscapeViewportJS() -> String {
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return "" }
+        let wide = view.bounds.width > 640
+        // Tells the page when iOS treats this iPhone screen like an iPad
+        // (regular width — the unfolded Duo, either way up): popovers then
+        // show as a small floating card, so externalLinks.ts opens articles
+        // full screen instead. Regular iPhones are compact width → false.
+        let ipadLike = wide || traitCollection.horizontalSizeClass == .regular
+        // iPhone Duo puts the status strip down a side edge (a left/right
+        // window safe-area inset); no other iPhone does in portrait. CSS
+        // uses html.has-side-strip for Duo-only fixes (FloatingNavBar.css).
+        let winInsets = view.window?.safeAreaInsets ?? .zero
+        let sideStrip = winInsets.left + winInsets.right > 0
+        let flag = "document.documentElement.classList.toggle('is-wide-iphone', \(ipadLike));"
+            + "document.documentElement.classList.toggle('has-side-strip', \(sideStrip));"
+        let content = wide
+            ? "width=640, user-scalable=no, viewport-fit=cover"
+            : "width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover"
+        return """
+
+        \(flag)
+        (function(){var m=document.querySelector('meta[name="viewport"]');if(m&&m.getAttribute('content')!=='\(content)')m.setAttribute('content','\(content)');})();
+        """
     }
 }

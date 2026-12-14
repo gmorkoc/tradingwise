@@ -715,6 +715,13 @@ html:not([data-theme="light"]) .chart-view-reset { background: #222531; color: #
 .chart-ohlc b:last-child { margin-left: 8px; }
 .chart-ohlc .up { color: #089981; }
 .chart-ohlc .dn { color: #f23645; }
+/* Phones: smaller, tighter; flush left when there's no drawing rail. */
+.chart-ohlc--phone { top: 6px; font-size: 11px; }
+.chart-ohlc--phone span { margin-left: 6px; margin-right: 2px; }
+.chart-ohlc--phone b:last-child { margin-left: 6px; }
+.chart-ohlc--no-rail { left: 10px; }
+/* Advance Chart (phones): sits in the top-left header, under the price. */
+.chart-ohlc.chart-ohlc--inline { position: static; margin-top: 0; max-width: calc(100vw - 90px); }
 
 /* TradingView view: ProVision on/off button (CMC's "Indicators" slot). */
 button.cmct-pvbtn,

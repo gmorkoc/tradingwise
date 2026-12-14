@@ -68,7 +68,7 @@ export interface CwLegend { open: number; high: number; low: number; close: numb
 // "FORECAST · BULLISH · WEAK" chart badge — off; it overlapped the coin name.
 const SHOW_FORECAST_BADGE: boolean = false;
 
-type Interval = { label: string; value: string; refresh: number; limit: number; durationSec: number; nextClose?: (nowSec: number) => number };
+type Interval = { label: string; value: string; refresh: number; limit: number; durationSec: number; full?: "1day" | "1week" | "1month"; nextClose?: (nowSec: number) => number };
 
 interface Indicators {
   rsi: number | null;
@@ -128,24 +128,37 @@ interface AIRead {
 // when a date range loads more history for the chart.
 const CW_ANALYSIS_WINDOW = 300;
 
+// Same candle sizes + order as the chart page (TradingView order). `limit`
+// = how many recent candles a background refresh re-fetches; the chart
+// itself loads up to MAX_RANGE_CANDLES (D / W / M: the full history).
 const INTERVALS: Interval[] = [
+  { label: "1m",  value: "1m",  refresh: 30_000,   limit: 100, durationSec: 60      },
+  { label: "5m",  value: "5m",  refresh: 60_000,   limit: 100, durationSec: 300     },
   { label: "15m", value: "15m", refresh: 60_000,   limit: 100, durationSec: 900     },
+  { label: "30m", value: "30m", refresh: 120_000,  limit: 100, durationSec: 1_800   },
   { label: "1h",  value: "1h",  refresh: 300_000,  limit: 100, durationSec: 3_600   },
+  { label: "2h",  value: "2h",  refresh: 300_000,  limit: 100, durationSec: 7_200   },
   { label: "4h",  value: "4h",  refresh: 600_000,  limit: 100, durationSec: 14_400  },
-  { label: "8h",  value: "8h",  refresh: 900_000,  limit: 100, durationSec: 28_800  },
-  { label: "1d",  value: "1d",  refresh: 1800_000, limit: 100, durationSec: 86_400  },
-  { label: "1w",  value: "1w",  refresh: 3600_000, limit: 100, durationSec: 604_800 },
-  { label: "1M",  value: "1d",  refresh: 3600_000, limit: 30,  durationSec: 86_400,
+  { label: "6h",  value: "6h",  refresh: 600_000,  limit: 100, durationSec: 21_600  },
+  { label: "1d",  value: "1d",  refresh: 1800_000, limit: 100, durationSec: 86_400,  full: "1day"  },
+  { label: "1w",  value: "1w",  refresh: 3600_000, limit: 100, durationSec: 604_800, full: "1week" },
+  { label: "1M",  value: "1M",  refresh: 3600_000, limit: 30,  durationSec: 2_592_000, full: "1month",
     nextClose: (nowSec) => {
       const d = new Date(nowSec * 1000);
       return Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) / 1000;
     },
   },
 ];
+// Opening view: the last N candles (older history is there to pan to).
+const cwDefaultBars = (iv: Interval) => (iv.label === "1M" ? 55 : 85);
+const cwLoadAll = (coin: string, iv: Interval) =>
+  iv.full ? coinglass.getFullHistoryCandles(iv.full, coin) : coinglass.getCandles(coin, iv.value, MAX_RANGE_CANDLES);
 
-// Mobile toolbar: quick intervals shown inline (the rest via ⌄), like the
-// Trade page chart. Labels match it: minutes lowercase, the rest upper.
-const CW_QUICK_IVS = ["15m", "1h", "4h", "1d"];
+// Quick intervals shown inline (the rest via ⌄) — same row as the chart
+// page: 1m · 30m · 1h · D · W · M.
+const CW_QUICK_IVS = ["1m", "30m", "1h", "1d", "1w", "1M"];
+// Desktop quick row labels, as on the chart page: 1m 30m 1h D W M.
+const cwDeskIv = (l: string) => (l === "1d" ? "D" : l === "1w" ? "W" : l === "1M" ? "M" : l);
 const cwIvShort = (l: string) => (l.endsWith("m") && l !== "1M" ? l : l.toUpperCase());
 const CW_RANGES = [["1D", "1 day", 86400], ["1W", "1 week", 7 * 86400], ["1M", "1 month", 30 * 86400], ["3M", "3 months", 90 * 86400], ["1Y", "1 year", 365 * 86400], [null, "Default view", null]] as const;
 const CW_LAYERS = [
@@ -2749,7 +2762,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
     refreshPushState();
   };
   const isPaid = hasAccess(tier, "pro");
-  const [intervalIdx, setIntervalIdx] = useState(2);  // default 4h
+  const [intervalIdx, setIntervalIdx] = useState(() => INTERVALS.findIndex((iv) => iv.label === "4h"));  // default 4h
   // Candle Patterns card tapped → highlight the pattern on the chart.
   // Hidden again when the coin or interval changes.
   const [patternFocus, setPatternFocus] = useState(false);
@@ -2983,20 +2996,12 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
     if (!cwDrawDesktop()) return;
     try { localStorage.setItem("cwDrawOnV1", cwDrawOn ? "1" : "0"); } catch { /* ignore */ }
   }, [cwDrawOn]);
-  // Date range (desktop toolbar): kept across interval changes while it
-  // fits that candle size; loads as much history as it needs.
+  // Date range: only sets how much time is shown — the candle size stays
+  // whatever interval is picked (kept across interval changes).
   const [cwRange, setCwRange] = useState<{ label: string; secs: number } | null>(null);
   const cwRangeRef = useRef(cwRange);
   cwRangeRef.current = cwRange;
-  const cwRangeFits = (secs: number, iv: Interval) => {
-    const n = secs / iv.durationSec;
-    return n >= 3 && n <= MAX_RANGE_CANDLES;
-  };
-  const cwLimitFor = (iv: Interval) => {
-    const rg = cwRangeRef.current;
-    if (!rg || !cwRangeFits(rg.secs, iv)) return iv.limit;
-    return Math.min(MAX_RANGE_CANDLES, Math.max(iv.limit, Math.ceil(rg.secs / iv.durationSec) + 10));
-  };
+  const cwRangeFits = (_secs: number, _iv: Interval) => true;
   const cwDrawingsRef = useRef<Drawing[]>([]);
   const cwLineSeriesRef = useRef<ISeriesApi<"Line"> | null>(null);
   const [showElliott, setShowElliott] = useState(false);
@@ -3015,9 +3020,34 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
   const [forecastColors, setForecastColors] = useState({ up: "#7dd3fc", down: "#fca5a5" });
 
   const interval = INTERVALS[intervalIdx];
+  const cwIvRef = useRef(interval);
+  cwIvRef.current = interval;
+  // The chart's view: the picked date range (at least ~10 candles), else
+  // the last cwDefaultBars candles. Older history stays loaded to pan to.
+  const cwShowView = (extraRight = 3) => {
+    const ts = chartRef.current?.timeScale();
+    const data = candlesRef.current;
+    if (!ts || !data.length) return;
+    const iv = cwIvRef.current;
+    const rg = cwRangeRef.current;
+    if (rg) {
+      const first = data[0].time as number;
+      const last = data[data.length - 1].time as number;
+      const span = Math.max(rg.secs, 10 * iv.durationSec);
+      ts.setVisibleRange({ from: Math.max(first, last - span) as UTCTimestamp, to: last as UTCTimestamp });
+      return;
+    }
+    const n = data.length;
+    ts.setVisibleLogicalRange({ from: Math.max(0, n - cwDefaultBars(iv)), to: n - 1 + extraRight });
+  };
+  const cwResetView = () => {
+    setCwRange(null);
+    cwRangeRef.current = null;
+    cwShowView();
+  };
   // Live forming candle (Binance kline stream): the last bar grows tick by
   // tick instead of waiting for the next refresh. Series updated directly.
-  useLiveKline(coin as string, interval.label === "1M" ? null : interval.value, (c) => {
+  useLiveKline(coin as string, interval.value, (c) => {
     const cs = candlesRef.current;
     const last = cs[cs.length - 1];
     if (!candleSeriesRef.current || !last || c.time < last.time) return;
@@ -3162,7 +3192,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
     ro.observe(chartContainerRef.current);
 
     // Re-feed existing candle data when chart is rebuilt (e.g. theme switch)
-    if (candlesRef.current.length > 0) feedChart(candlesRef.current);
+    if (candlesRef.current.length > 0) { feedChart(candlesRef.current); cwShowView(); }
 
     return () => {
       ro.disconnect();
@@ -3238,31 +3268,14 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
   }, [cwMenu]);
-  // Date range presets: zoom to that span, loading more history first if
-  // the loaded candles don't reach back far enough.
+  // Date range presets: zoom to that span in the current candle size (all
+  // history is already loaded). "Default view" = the last N candles.
   const cwApplyRange = (label: string, secs: number | null) => {
-    const ts = chartRef.current?.timeScale();
-    if (!ts) return;
-    const zoom = (data: CandleDataPoint[], span: number) => {
-      const last = data[data.length - 1].time as number;
-      ts.setVisibleRange({ from: Math.max(data[0].time as number, last - span) as UTCTimestamp, to: last as UTCTimestamp });
-    };
-    if (secs === null) { setCwRange(null); cwRangeRef.current = null; ts.fitContent(); return; }
+    if (secs === null) { cwResetView(); return; }
     const rg = { label, secs };
     setCwRange(rg);
     cwRangeRef.current = rg;
-    const data = candlesRef.current;
-    const covered = data.length > 0 && (data[data.length - 1].time as number) - (data[0].time as number) >= secs;
-    if (covered) { zoom(data, secs); return; }
-    const forCoin = coin;
-    const forIv = interval;
-    coinglass.getCandles(coin, interval.value, cwLimitFor(interval)).then((more) => {
-      if (!more.length || forCoin !== coin || forIv !== interval) return;
-      setCandles(more);
-      candlesRef.current = more;
-      feedChart(more);
-      requestAnimationFrame(() => zoom(more, secs));
-    });
+    cwShowView();
   };
 
   // Double-click (mouse) / double-tap (touch, including Chrome's own
@@ -3703,8 +3716,8 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
         .sort((a, b) => (a.time as number) - (b.time as number));
       divMarkersRef.current.setMarkers(allMarkers);
     }
-
-    chartRef.current?.timeScale().fitContent();
+    // View is set by the loaders (cwShowView), not on every re-feed — a
+    // refresh or layer toggle keeps where the user has panned to.
   }, []);
 
   // ── Forecast helpers ─────────────────────────────────────────────────────────
@@ -3768,10 +3781,11 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
   const drawForecastNow = useCallback((currentAiRead: AIRead | null = aiRead) => {
     if (!chartRef.current || !candleSeriesRef.current || !candles.length) return;
 
-    const wyk = detectWyckoff(candles);
-    const ict = detectICT(candles);
+    const fcIn = candles.length > CW_ANALYSIS_WINDOW ? candles.slice(-CW_ANALYSIS_WINDOW) : candles;
+    const wyk = detectWyckoff(fcIn);
+    const ict = detectICT(fcIn);
     const { candles: fc, targetPrice, bias, conviction, bullPath, bearPath } = generateForecastCandles(
-      candles, currentAiRead, indRef.current, interval.durationSec, 6, wyk, ict, macroCtxRef.current, coin as string
+      fcIn, currentAiRead, indRef.current, interval.durationSec, 6, wyk, ict, macroCtxRef.current, coin as string
     );
     if (!fc.length) return;
     setForecastConviction(conviction);
@@ -3833,7 +3847,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
     });
     forecastTargetRef.current = tl;
 
-    chartRef.current.timeScale().fitContent();
+    cwShowView(fc.length + 3);
     setShowForecast(true);
   }, [candles, aiRead, interval, coin]);
 
@@ -3932,7 +3946,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
       }
     } else if (!next && chartRef.current) {
       // Restore to show recent candle data
-      chartRef.current.timeScale().fitContent();
+      cwShowView();
     }
   }, [showElliott, feedChart]);
 
@@ -4031,8 +4045,14 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
   };
 
   const fetchCandles = useCallback(async (triggerAnalysis = false) => {
-    const data = await coinglass.getCandles(coin, interval.value, cwLimitFor(interval));
-    if (!data.length) return;
+    // Refresh = only the most recent candles, merged onto the loaded
+    // history (re-downloading years of candles every minute would get
+    // this IP rate-limited by Binance).
+    const recent = await coinglass.getCandles(coin, interval.value, interval.limit);
+    if (!recent.length) return;
+    const prev = candlesRef.current;
+    const cut = recent[0].time;
+    const data = prev.length && prev[0].time < cut ? [...prev.filter((c) => c.time < cut), ...recent] : recent;
     setCandles(data);
     candlesRef.current = data;
     feedChart(data);
@@ -4080,12 +4100,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
     setMmFeed(loadPersistedMmFeed(coin as string, interval.value));
     setLastCandleTime(null);
 
-    // A kept date range that doesn't fit the new interval is dropped.
-    if (cwRangeRef.current && !cwRangeFits(cwRangeRef.current.secs, interval)) {
-      cwRangeRef.current = null;
-      setCwRange(null);
-    }
-    coinglass.getCandles(coin, interval.value, cwLimitFor(interval))
+    cwLoadAll(coin as string, interval)
       .then(data => {
         if (cancelled) return;
         if (!data.length) {
@@ -4096,14 +4111,8 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
         setCandles(data);
         candlesRef.current = data;
         feedChart(data);
-        // Kept date range: show that span on the new interval.
-        if (cwRangeRef.current) {
-          const secs = cwRangeRef.current.secs;
-          requestAnimationFrame(() => {
-            const last = data[data.length - 1].time as number;
-            chartRef.current?.timeScale().setVisibleRange({ from: Math.max(data[0].time as number, last - secs) as UTCTimestamp, to: last as UTCTimestamp });
-          });
-        }
+        // Kept date range in this candle size, else the last N candles.
+        requestAnimationFrame(() => cwShowView());
         setRefreshedAt(new Date());
         setLastCandleTime(data[data.length - 1].time);
         setLoading(false);
@@ -4146,7 +4155,6 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
       const h = chartContainerRef.current.clientHeight;
       if (w > 0) {
         chartRef.current.resize(w, h > 0 ? h : 460);
-        chartRef.current.timeScale().fitContent();
       }
     });
   }, [visible]);
@@ -5464,7 +5472,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
                         )}
                       </span>
                     )}
-                    <span className="cw-interval-pill">{interval.label.toUpperCase()}</span>
+                    <span className="cw-interval-pill">{cwIvShort(interval.label)}</span>
                   </div>
                 </div>
               </div>
@@ -5495,10 +5503,18 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
                   grid, layers, drawing, price scale, save/reset/fullscreen. */}
               {cwDesktop && (
                 <div className="cw-tb">
-                  {/* Interval (the big pill track is hidden on desktop). */}
+                  {/* Interval: same quick row as the chart page, rest in ⌄. */}
+                  {CW_QUICK_IVS.map((label) => {
+                    const i = INTERVALS.findIndex((iv) => iv.label === label);
+                    return (
+                      <button key={label} type="button" className={`cw-tb-btn cw-tb-txt cw-tb-qiv${i === intervalIdx ? " cw-tb-btn--on" : ""}`} onClick={() => setIntervalIdx(i)}>
+                        {cwDeskIv(label)}
+                      </button>
+                    );
+                  })}
                   <div className="cw-tb-menu-wrap">
-                    <button type="button" className={`cw-tb-btn cw-tb-txt cw-tb-iv${cwMenu === "interval" ? " cw-tb-btn--on" : ""}`} onClick={() => setCwMenu(cwMenu === "interval" ? null : "interval")} title={tTb("interval")}>
-                      {INTERVALS[intervalIdx]?.label}
+                    <button type="button" className={`cw-tb-btn cw-tb-txt cw-tb-iv${cwMenu === "interval" ? " cw-tb-btn--on" : ""}`} onClick={() => setCwMenu(cwMenu === "interval" ? null : "interval")} title={tTb("interval")} aria-label={tTb("interval")}>
+                      {!CW_QUICK_IVS.includes(INTERVALS[intervalIdx]?.label) && INTERVALS[intervalIdx]?.label}
                       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
                     </button>
                     {cwMenu === "interval" && cwMenuWrap(tTb("interval"), "cw-tb-menu", (<>
@@ -5595,7 +5611,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
                   <button type="button" className={`cw-tb-btn${justSaved ? " cw-tb-btn--on" : ""}`} onClick={saveChart} title={tTb("savePng")}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
                   </button>
-                  <button type="button" className="cw-tb-btn" onClick={() => { chartRef.current?.timeScale().fitContent(); setCwPrefs((p) => ({ ...p, autoScale: true })); }} title={tTb("resetView")}>
+                  <button type="button" className="cw-tb-btn" onClick={() => { cwResetView(); setCwPrefs((p) => ({ ...p, autoScale: true })); }} title={tTb("resetView")}>
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
                   </button>
                   <button type="button" className="cw-tb-btn" onClick={toggleChartFullscreen} title={tTb("fullscreen")}>
@@ -5678,7 +5694,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
                   </button>
                 </div>
                 <span className="chart-tool-pinned ctb-actions">
-                  <button type="button" className="chart-depth-btn" onClick={() => { chartRef.current?.timeScale().fitContent(); setCwPrefs((p) => ({ ...p, autoScale: true })); }} title={tTb("resetView")} aria-label={tTb("resetView")}>
+                  <button type="button" className="chart-depth-btn" onClick={() => { cwResetView(); setCwPrefs((p) => ({ ...p, autoScale: true })); }} title={tTb("resetView")} aria-label={tTb("resetView")}>
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5" /></svg>
                     <span className="chart-tool-label">{tTb("reset")}</span>
                   </button>
@@ -5730,7 +5746,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
                           {COIN_GLYPHS[coin as string] ?? (coin as string)[0]}
                         </span>
                         <span className="chart-tv-ohlc-title">
-                          {tTb("ohlcTitle", { name, iv: interval.label.toUpperCase() })}
+                          {tTb("ohlcTitle", { name, iv: cwIvShort(interval.label) })}
                         </span>
                         <span className="chart-coin-pick-chev" aria-hidden="true">
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
@@ -5842,7 +5858,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
               <button
                 className="cw-reset-view-btn"
                 onClick={() => {
-                  chartRef.current?.timeScale().fitContent();
+                  cwResetView();
                   chartRef.current?.priceScale("right").applyOptions({ autoScale: true });
                 }}
                 title={tTb("resetView")}

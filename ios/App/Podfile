@@ -36,6 +36,46 @@ end
 
 post_install do |installer|
   assertDeploymentTarget(installer)
+
+  # RevenueCat 5.20.0 (pinned by @revenuecat/purchases-capacitor 9.2.2, the
+  # last release for Capacitor 6) doesn't compile with Xcode 27's Swift:
+  # PaywallColor's synthesized memberwise init clashes with its public
+  # init(stringRepresentation:). Declaring any init inside the struct body
+  # stops the synthesis. Xcode 27 is required so iPhone Duo runs the app
+  # full screen (not letterboxed). Remove once Capacitor/RevenueCat are
+  # upgraded — the patch is a no-op if the line it anchors on is gone.
+  rc_color = File.join(installer.sandbox.root, 'RevenueCat/Sources/Paywalls/PaywallColor.swift')
+  if File.exist?(rc_color)
+    src = File.read(rc_color)
+    anchor = "    fileprivate var _underlyingColor: (any Sendable)?\n"
+    marker = 'coinhintz-xcode27-patch'
+    if src.include?(anchor) && !src.include?(marker)
+      patched = src.sub(anchor, anchor + "\n    // #{marker}: suppress the synthesized memberwise init.\n    fileprivate init(coinhintzPatch stringRepresentation: String) {\n        self.stringRepresentation = stringRepresentation\n        self._underlyingColor = nil\n    }\n")
+      File.chmod(0644, rc_color)
+      File.write(rc_color, patched)
+      puts "Patched RevenueCat PaywallColor.swift for Xcode 27"
+    end
+  end
+  # Capacitor 6's bridge shows full-screen plugin UI (the in-app browser
+  # opened "fullscreen", used on iPhone Duo's wide screen) in a temporary
+  # UIWindow made with init(frame:). Under the UIScene lifecycle (required
+  # with the iOS 27 SDK — see SceneDelegate in AppDelegate.swift) such a
+  # window belongs to no scene and never appears: the browser stays
+  # invisible and every later open is refused. Attach it to the app's
+  # window scene instead. No-op once the anchor line is gone (Capacitor
+  # upgrade).
+  cap_bridge = File.expand_path('../../node_modules/@capacitor/ios/Capacitor/Capacitor/CapacitorBridge.swift', __dir__)
+  if File.exist?(cap_bridge)
+    src = File.read(cap_bridge)
+    anchor = "            self.tmpWindow = UIWindow.init(frame: UIScreen.main.bounds)\n"
+    marker = 'coinhintz-scene-tmpwindow-patch'
+    if src.include?(anchor) && !src.include?(marker)
+      patched = src.sub(anchor, "            // #{marker}: attach to the app's window scene (UIScene lifecycle).\n            if let scene = self.viewController?.view.window?.windowScene {\n                self.tmpWindow = UIWindow(windowScene: scene)\n            } else {\n                self.tmpWindow = UIWindow.init(frame: UIScreen.main.bounds)\n            }\n")
+      File.chmod(0644, cap_bridge)
+      File.write(cap_bridge, patched)
+      puts "Patched Capacitor tmpWindow for the UIScene lifecycle"
+    end
+  end
   # Every bundled library targets iOS 15 too, so nothing in the upload
   # still declares an older minimum.
   installer.pods_project.targets.each do |target|

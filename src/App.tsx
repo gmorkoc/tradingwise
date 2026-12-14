@@ -33,6 +33,7 @@ import { fetchBinancePrices } from "./services/binancePrices";
 import { consumePendingCoinMention } from "./services/pushNotifications";
 import { initWebPushMessageRouting } from "./services/webPush";
 import { Drawer } from "./components/Drawer";
+import { SettingsPopover } from "./components/SettingsPopover";
 import { AccountMenu } from "./components/AccountMenu";
 import { LearnSection } from "./components/LearnSection";
 import { LeveragePopup } from "./components/LeveragePopup";
@@ -86,7 +87,7 @@ import { AUTH_DISMISSED_EVENT } from "./hooks/useAuthFirst";
 import { CoinNews } from "./components/CoinNews";
 import { MarketCycles } from "./components/MarketCycles";
 import { TradeInsights } from "./components/TradeInsights";
-import { PriceChart, formatLivePrice, PV_PROMO_STYLE } from "./components/PriceChart";
+import { PriceChart, formatLivePrice, PV_PROMO_STYLE, COIN_FULL_NAME, COIN_GLYPHS, COIN_COLORS } from "./components/PriceChart";
 import { ExtraCoinChart } from "./components/ExtraCoinChart";
 import type { ChartDnd } from "./components/chartDnd";
 import { MobileSymbolSheet } from "./components/MobileSymbolSheet";
@@ -118,6 +119,13 @@ if (Capacitor.isNativePlatform() && typeof document !== "undefined") {
   // Android app only: lets Android fixes target html.is-android-app without
   // touching iOS (which never gets this class).
   if (Capacitor.getPlatform() === "android") document.documentElement.classList.add("is-android-app");
+}
+
+// iOS app running on an iPhone (not iPad): lets CSS keep the floating nav and
+// News sheet phone-sized on iPhone Duo's unfolded screen (FloatingNavBar.css,
+// DailyBrief.css). Regular iPhones are ≤ 440pt, so those rules never apply.
+if (Capacitor.getPlatform() === "ios" && typeof navigator !== "undefined" && /iPhone/.test(navigator.userAgent)) {
+  document.documentElement.classList.add("is-ios-iphone-app");
 }
 
 // Mobile header pill only — drops the decimal portion for prices >= $1000
@@ -222,6 +230,9 @@ type SectionId =
   | "strategyalerts"
   | "marketheatmap"
   | "news";
+
+// Pages built around one coin: Agent ready starts on (and assumes) that coin.
+const AGENT_COIN_PAGES = new Set<string>(["chart", "advance-chart", "candleai", "liqpools", "hfchart", "orderflow", "heatmap"]);
 
 interface Position { id: string; catalogId: string; amount: string; cost: string }
 
@@ -1642,6 +1653,7 @@ function AppDashboard({
     return () => window.removeEventListener("open-daily-brief", onOpenBrief);
   }, []);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [settingsPopOpen, setSettingsPopOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
   const [chartAnalyzeOpen, setChartAnalyzeOpen] = useState(false);
@@ -2222,9 +2234,33 @@ function AppDashboard({
     </div>,
     document.body,
   );
+  // Advance Chart page ONLY (phones / the app): the header's middle slot is
+  // a coin picker (same pill
+  // as the Advance Chart's "Bitcoin / U.S. Dollar"). Paper Trading keeps
+  // its mode switch so there's a way back to the chart.
+  // Same look as the "Live market / Tap to switch" switcher.
+  const headerCoinPicker = (
+    <div className="mode-switch">
+      <button
+        type="button"
+        className="mode-switch-pill"
+        aria-label={t("priceChart.switchCoin")}
+        onClick={(e) => { hapticTap(); openCoinPicker(e.currentTarget); }}
+      >
+        <span className="mode-switch-badge" style={{ background: COIN_COLORS[coin] ?? "var(--color-primary)", color: "#fff" }} aria-hidden="true">
+          {COIN_GLYPHS[coin] ?? coin[0]}
+        </span>
+        <span className="mode-switch-text">
+          <span className="mode-switch-title">{COIN_FULL_NAME[coin] ?? coin}</span>
+          <span className="mode-switch-sub">{t("appShell.mode.tapToSwitch")}</span>
+        </span>
+        <svg className="mode-switch-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      </button>
+    </div>
+  );
   const chartModeToggle = (
     <>
-      {HEADER_MODE_STYLE === "wallet-chip" ? paperWalletChip : accountSwitcher}
+      {!inPaper && activeSection === "advance-chart" ? headerCoinPicker : (HEADER_MODE_STYLE === "wallet-chip" ? paperWalletChip : accountSwitcher)}
       {modeSplashEl}
     </>
   );
@@ -4605,10 +4641,12 @@ function AppDashboard({
                     (AccountMenu's `dropdown` prop) — Settings stays its own
                     visible icon here too, restyled as a filled dark square
                     (3x3 grid glyph) to match the reference look. */}
-                <HoverTip className="top-nav-icon-tip" placement="left" text={t("drawer.settings")}>
+                <span className="top-nav-settings-anchor">
                   <button
                     className="top-nav-icon-btn top-nav-icon-btn--settings"
-                    onClick={() => setDrawerOpen(true)}
+                    aria-label={t("drawer.settings")}
+                    aria-expanded={!user ? settingsPopOpen : undefined}
+                    onClick={() => (user ? setDrawerOpen(true) : setSettingsPopOpen((v) => !v))}
                   >
                     {/* Gear — same outline weight as the search glyph. */}
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -4616,7 +4654,24 @@ function AppDashboard({
                       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
                     </svg>
                   </button>
-                </HoverTip>
+                {/* Signed out: a dropdown card instead of the side drawer. */}
+                {!user && (
+                  <SettingsPopover
+                    open={settingsPopOpen}
+                    onClose={() => setSettingsPopOpen(false)}
+                    theme={theme}
+                    setTheme={setTheme}
+                    autoRefresh={autoRefresh}
+                    setAutoRefresh={setAutoRefresh}
+                    onOpenContact={() => setContactOpen(true)}
+                    onOpenAssetCalc={() => setAssetPanelOpen(true)}
+                    onOpenLeverage={() => setLeverageOpen(true)}
+                    onOpenLearn={() => setLearnOpen(true)}
+                    onOpenTutorials={() => setTutorialOpen(true)}
+                    onOpenGuide={() => setDrawerOpen(true)}
+                  />
+                )}
+                </span>
                 {user ? (
                   <AccountMenu
                     onOpenAuth={onOpenAuth}
@@ -5842,6 +5897,8 @@ function AppDashboard({
         // the top bar / everywhere else.
         hideTrigger={!isWideDesktop || activeSection === "advance-chart"}
         isMobile={!isWideDesktop}
+        viewingCoin={AGENT_COIN_PAGES.has(activeSection) ? coin : null}
+        viewingPage={AGENT_COIN_PAGES.has(activeSection) ? activeSection : null}
         coinTickers={coinTickers}
         onNavigateToSection={(section) => setActiveSection(section as SectionId)}
         onAgentLocked={agentGate}

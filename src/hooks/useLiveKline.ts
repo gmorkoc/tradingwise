@@ -28,7 +28,9 @@ export function binanceKlineInterval(iv: string): string | null {
     case "1min": return "1m";
     case "5min": return "5m";
     case "15min": return "15m";
+    case "30min": return "30m";
     case "1h": return "1h";
+    case "2h": return "2h";
     case "4h": return "4h";
     case "6h": return "6h";
     case "1day": return "1d";

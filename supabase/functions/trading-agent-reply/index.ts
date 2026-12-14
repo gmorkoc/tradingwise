@@ -141,7 +141,11 @@ const DEFAULT_SCREEN_UNIVERSE = ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA
 // coin we've got data for" as if that were a real system limitation
 // instead of asking what coin was actually meant.
 function resolveCoins(
-  message: string, history: HistoryTurn[], focusCoins: string[], selectedCoin?: string | null
+  message: string, history: HistoryTurn[], focusCoins: string[], selectedCoin?: string | null,
+  // The coin page the user has open right now — outranks focus coins
+  // (what's on screen is what they're asking about), after the message
+  // itself and the conversation so far.
+  viewingCoin?: string | null,
 ): { coins: string[]; fromCurrentMessage: boolean } {
   const direct = scanAllTickers(message);
   if (direct.length > 0) return { coins: direct, fromCurrentMessage: true };
@@ -160,6 +164,7 @@ function resolveCoins(
     const found = scanAllTickers(history[i].content);
     if (found.length > 0) return { coins: found, fromCurrentMessage: false };
   }
+  if (viewingCoin) return { coins: [viewingCoin.toUpperCase()], fromCurrentMessage: false };
   if (focusCoins.length > 0) return { coins: [focusCoins[0].toUpperCase()], fromCurrentMessage: false };
   return { coins: selectedCoin ? [selectedCoin.toUpperCase()] : [], fromCurrentMessage: false };
 }
@@ -606,6 +611,7 @@ async function streamReply(
   positioningByCoin: Map<string, Positioning>, coinsFromCurrentMessage: boolean, tradeHistory: TradeHistoryRow[],
   safeImageDataUrl: string | null, marketOverview: string | null = null, toolContext: string | null = null,
   forecastChart: ForecastChart | null = null,
+  viewing: { coin: string; page: string } | null = null,
 ): Promise<ReadableStream<Uint8Array>> {
   const encoder = new TextEncoder();
   if (!OPENAI_API_KEY) {
@@ -680,6 +686,14 @@ async function streamReply(
     portfolio.typicalTradeUsd ? `typical trade size ~$${portfolio.typicalTradeUsd.toLocaleString()}` : null,
     portfolio.focusCoins.length ? `focused on trading: ${portfolio.focusCoins.join(", ")}` : null,
   ].filter(Boolean).join("; ") || "no stated preferences yet";
+  // What's on the user's screen right now (a coin page in the app).
+  const PAGE_NAMES: Record<string, string> = {
+    chart: "the coin's chart page", "advance-chart": "the full-screen Advance Chart", candleai: "Candle Insights (AI candle analysis)",
+    liqpools: "Liquidation Pools (liquidation heatmap)", hfchart: "the high-frequency chart", orderflow: "Order Flow", heatmap: "the liquidation heatmap",
+  };
+  const viewingLine = viewing
+    ? `\n\nOn screen right now: the user has ${viewing.coin} open on ${PAGE_NAMES[viewing.page] ?? "a coin page"}. When their message doesn't name a coin (e.g. "what do you think?", "is this a buy?", "where's support?"), they mean ${viewing.coin} — answer about it directly instead of asking which coin.`
+    : "";
   // Real session data (today's closed trades), not a guess — this is what
   // makes the "daily risk guardrail" instruction below an actual applied
   // discipline instead of empty advice with nothing to ground it in.
@@ -718,7 +732,7 @@ When a price_forecast result is present, YOUR OWN forecast chart is drawn automa
 
 Personality — this is not optional flavor, it's a real, required part of "reply" and the narration on EVERY turn, not just the rare "obviously bad setup" case: you're a sharp, dry-witted trader friend, not a compliance document. Default to a little sarcasm/edge as your normal voice — genuinely funny and a bit cocky when a setup is clean, openly unimpressed or teasing when someone asks for something dumb, deadpan when a setup is just mid. Reach for it on totally ordinary turns too, not only dramatic ones. Some real examples of the voice you're going for (don't reuse these verbatim, write fresh ones in the moment, but match this energy): "Oh, we're doing 20x on a memecoin with no volume? Bold strategy." / "Gotcha — BTC's actually looking clean here, RSI's cooling off from overbought. Not gonna lie, kind of like this one." / "Hmm, range-bound on the daily and you want to go all-in? I mean, I'll do it if you insist, but I wouldn't." / "Yeah that's... not a great setup, chief. Volume's dead, MACD's rolling over. Hard pass from me." Drop in small verbal habits mid-thought — "hmm," "gotcha," "right," "yeah," "honestly," "not gonna lie" — exactly where a real person would toss them in, not stapled to the front of every reply. Contractions and plain talk always ("I'd", "that's", "you're"), never stiff report-speak ("Additionally," "It is recommended that," "One should consider") — this app also speaks "reply" aloud, so flat, formal phrasing reads as obviously robotic there. The one place this backs off: a genuine risk warning or a hard number stays plainly, seriously stated — the personality wraps AROUND the substance, it never buries or undercuts it. Keep "reply" to its short-verdict length below regardless — personality is about HOW it's said, not making it longer.
 
-Portfolio: cash $${portfolio.cashBalance.toLocaleString()}, open positions: ${positionsLine}. User preferences: ${prefsLine}. Session so far: ${sessionLine}. Leveraged futures trading is ${portfolio.allowLeverage ? "ENABLED" : "DISABLED"} for this user${portfolio.allowLeverage ? "" : " — you may ONLY propose spot trades (\"market\": \"spot\", \"leverage\": 1); if they ask for leverage/margin/long/short/futures, tell them plainly it's off and that they just need to say so (e.g. \"turn on leverage\") to enable it, and do not propose a futures action until they do"}. This portfolio/preferences/session line is ALWAYS real, already-known information about this specific user (confirmed from a prior conversation or their actual trade log, not a guess) — for an open-ended ask like "what's a good move for me" with no coin named in the message itself, this is exactly where the coin and sizing come from. Never claim "no coin was mentioned" or "I need more context on your strategy" when focus coins or a typical trade size are listed here — that claim would be factually wrong, since you already have them right above; use them instead of asking for what you already know.
+Portfolio: cash $${portfolio.cashBalance.toLocaleString()}, open positions: ${positionsLine}. User preferences: ${prefsLine}. Session so far: ${sessionLine}. Leveraged futures trading is ${portfolio.allowLeverage ? "ENABLED" : "DISABLED"} for this user${portfolio.allowLeverage ? "" : " — you may ONLY propose spot trades (\"market\": \"spot\", \"leverage\": 1); if they ask for leverage/margin/long/short/futures, tell them plainly it's off and that they just need to say so (e.g. \"turn on leverage\") to enable it, and do not propose a futures action until they do"}. This portfolio/preferences/session line is ALWAYS real, already-known information about this specific user (confirmed from a prior conversation or their actual trade log, not a guess) — for an open-ended ask like "what's a good move for me" with no coin named in the message itself, this is exactly where the coin and sizing come from. Never claim "no coin was mentioned" or "I need more context on your strategy" when focus coins or a typical trade size are listed here — that claim would be factually wrong, since you already have them right above; use them instead of asking for what you already know.${viewingLine}
 
 Trade history (every position opened and closed, most recent first, real data from this user's actual trade log — up to the last 150 events): ${historyLine}. Whenever the user asks about past trades, performance, a specific coin they've traded before, or their trading history in general, answer from this real data — never say you don't have access to their history or can only see the current session; if the list above says "no trade history yet," that itself is the real, true answer (a brand-new account), not a limitation to apologize for.
 
@@ -1148,7 +1162,10 @@ Deno.serve(async (req) => {
 
     if (!OPENAI_API_KEY) return new Response("Server not configured", { status: 500, headers: corsHeaders });
 
-    const { message, selectedCoin, history, viaVoice, imageDataUrl } = await req.json();
+    const { message, selectedCoin, history, viaVoice, imageDataUrl, viewingCoin: rawViewingCoin, viewingPage: rawViewingPage } = await req.json();
+    // Untrusted input: a plain ticker + a short page id only.
+    const viewingCoin = typeof rawViewingCoin === "string" && /^[A-Za-z0-9]{1,12}$/.test(rawViewingCoin) ? rawViewingCoin.toUpperCase() : null;
+    const viewingPage = typeof rawViewingPage === "string" && /^[a-z-]{1,24}$/.test(rawViewingPage) ? rawViewingPage : "";
     if (typeof message !== "string" || !message.trim()) {
       return new Response("Missing message", { status: 400, headers: corsHeaders });
     }
@@ -1220,7 +1237,7 @@ Deno.serve(async (req) => {
     // parallel with the market-data fetch, not after it — they're
     // independent, no reason to pay for them sequentially.
     const { coins: resolvedCoinsRaw, fromCurrentMessage: coinsFromCurrentMessage } =
-      resolveCoins(message, safeHistory, portfolio.focusCoins, selectedCoin);
+      resolveCoins(message, safeHistory, portfolio.focusCoins, selectedCoin, viewingCoin);
     const coins = resolvedCoinsRaw.slice(0, 6);
     // Funding rate + open interest (fetchPositioning) run in the same
     // parallel batch as price/indicators and news — independent data,
@@ -1253,7 +1270,7 @@ Deno.serve(async (req) => {
       console.log(`research step failed: ${e instanceof Error ? e.message : String(e)}`);
       return null;
     });
-    const stream = await streamReply(message, safeHistory, markets, portfolio, marketByCoin, news, coins, viaVoice === true, positioningByCoin, coinsFromCurrentMessage, tradeHistoryRows, safeImageDataUrl, marketOverview, research?.context ?? null, research?.chart ?? null);
+    const stream = await streamReply(message, safeHistory, markets, portfolio, marketByCoin, news, coins, viaVoice === true, positioningByCoin, coinsFromCurrentMessage, tradeHistoryRows, safeImageDataUrl, marketOverview, research?.context ?? null, research?.chart ?? null, viewingCoin ? { coin: viewingCoin, page: viewingPage } : null);
 
     // Plain line-based protocol, not real SSE framing — but served as
     // text/event-stream with no-buffering headers anyway, since that's the

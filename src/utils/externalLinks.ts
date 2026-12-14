@@ -30,8 +30,14 @@ export const openInApp = (url: string) => {
   const now = Date.now();
   if (abs === lastOpen.url && now - lastOpen.at < 1500) return;
   lastOpen = { url: abs, at: now };
-  Browser.open({ url: abs, presentationStyle: "popover" }).catch(() => {
-    window.setTimeout(() => { Browser.open({ url: abs, presentationStyle: "popover" }).catch(() => {}); }, 450);
+  // iPhone Duo unfolded: iOS treats the wide screen like an iPad and shows
+  // "popover" as a small floating card, where Safari's view stays blank —
+  // open it full screen there. The native app flags that case with
+  // html.is-wide-iphone (MainViewController.swift). Regular iPhones keep
+  // "popover", which iOS already shows as a full-height sheet.
+  const presentationStyle = document.documentElement.classList.contains("is-wide-iphone") ? "fullscreen" : "popover";
+  Browser.open({ url: abs, presentationStyle }).catch(() => {
+    window.setTimeout(() => { Browser.open({ url: abs, presentationStyle }).catch(() => {}); }, 450);
   });
 };
 

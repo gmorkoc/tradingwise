@@ -762,6 +762,12 @@ html[data-theme="light"] .db-sheet .db-live--red {
    happens to render at >=641px, e.g. a tablet) and the desktop "page"
    variant below, which only ever renders at this width or wider. Mobile
    phones keep the compact 88x58 thumb row declared above. */
+/* iPhone app on iPhone Duo unfolded: the sheet keeps the same width as the
+   centred floating nav it sits on (FloatingNavBar.css) instead of
+   stretching across the wide screen. Regular iPhones are ≤ 440pt. */
+@media (min-width: 480px) {
+  html.is-ios-iphone-app .db-sheet { width: min(440px, calc(100% - 32px)); right: 0; left: 0; }
+}
 @media (min-width: 641px) {
   .db-list-item { gap: 16px; padding: 14px 18px; }
 
