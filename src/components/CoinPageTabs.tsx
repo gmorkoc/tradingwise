@@ -7,7 +7,7 @@ import { useTranslation, Trans } from "react-i18next";
 import i18n from "../i18n";
 import { coinglass, fetchBn, COINS, type CandleDataPoint } from "../services/coinglass";
 import { calcEMA, calcRSIArray, calcBB, calcATR } from "../services/indicators";
-import { fetchBrief, type BriefItem } from "./DailyBrief";
+import { fetchBrief, fetchCoinNews, type BriefItem } from "./DailyBrief";
 import { BottomSheet } from "./BottomSheet";
 import { getExchangeMarkets, getCoinDetails, usePaprikaShown, type ExchangeMarket, type CoinDetails } from "../services/marketData";
 import "../styles/CoinPageTabs.css";
@@ -320,19 +320,36 @@ function Empty({ title, text }: { title: string; text: string }) {
 // ── News: latest crypto headlines mentioning this coin ─────────────────
 function NewsTab({ coin }: { coin: string }) {
   const [items, setItems] = useState<BriefItem[] | null>(null);
+  const [coinItems, setCoinItems] = useState<BriefItem[]>([]);
+  const name = coinName(coin);
   useEffect(() => {
     let alive = true;
     setItems(null);
-    fetchBrief().then((all) => { if (alive) setItems(all); }).catch(() => { if (alive) setItems([]); });
+    setCoinItems([]);
+    // General feeds and this coin's own Google News search, side by side.
+    Promise.all([
+      fetchBrief().catch(() => [] as BriefItem[]),
+      fetchCoinNews(coin, name).catch(() => [] as BriefItem[]),
+    ]).then(([all, own]) => { if (alive) { setItems(all); setCoinItems(own); } });
     return () => { alive = false; };
-  }, [coin]);
-  const name = coinName(coin);
+  }, [coin, name]);
   const { matched, others } = useMemo(() => {
     const list = (items ?? []).filter((i) => i.category === "crypto");
     const re = new RegExp(`\\b(${coin}|${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "i");
-    const m = list.filter((i) => re.test(i.title));
-    return { matched: m, others: list.filter((i) => !m.includes(i)).slice(0, 12) };
-  }, [items, coin, name]);
+    const fromFeeds = list.filter((i) => re.test(i.title));
+    // Coin-specific stories: feed matches (they carry photos) plus Google
+    // News results, de-duplicated by title, newest first.
+    const seen = new Set<string>();
+    const m = [...fromFeeds, ...coinItems]
+      .filter((i) => {
+        const k = i.title.trim().toLowerCase();
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      })
+      .sort((a, b) => b.pubDate - a.pubDate);
+    return { matched: m, others: list.filter((i) => !fromFeeds.includes(i)).slice(0, 12) };
+  }, [items, coinItems, coin, name]);
   // CoinMarketCap layout: Top (this coin's stories first) / Latest (newest
   // crypto stories); a big featured story with its photo on the left, a
   // headline list on the right.
@@ -344,7 +361,10 @@ function NewsTab({ coin }: { coin: string }) {
     ? [...matched, ...others]
     : [...crypto].sort((a, b) => b.pubDate - a.pubDate);
   if (!rows.length) return <Empty title={t("coinTabs.news.emptyTitle")} text={t("coinTabs.news.emptyText")} />;
-  const lead = rows.find((r) => r.thumbnail) ?? rows[0];
+  // On "Top", lead with a story about this coin even when it has no photo.
+  const lead = mode === "top" && matched.length
+    ? matched.find((r) => r.thumbnail) ?? matched[0]
+    : rows.find((r) => r.thumbnail) ?? rows[0];
   const list = rows.filter((r) => r !== lead).slice(0, 6);
   return (
     <div className="cpt-section cnw">

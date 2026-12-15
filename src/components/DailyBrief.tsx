@@ -6,6 +6,7 @@ import type { Ticker24h } from "../services/coinglass";
 import { formatLivePrice } from "./PriceChart";
 import { BottomSheet } from "./BottomSheet";
 import { GenericCover } from "./MarketStories";
+import { supabase } from "../services/supabase";
 import "../styles/DailyBrief.css";
 
 // Native: keep the reader inside the app via an in-app browser instead of
@@ -235,6 +236,29 @@ export async function fetchBrief(): Promise<BriefItem[]> {
     })
     .finally(() => { briefInFlight = null; });
   return briefInFlight;
+}
+
+// Coin-specific headlines (Google News, last 7 days) via our coin-news
+// server function, so smaller coins (Zcash, Kaspa…) get their own stories
+// instead of the general feeds, which rarely mention them. Cached per coin
+// for 10 min.
+const coinNewsCache = new Map<string, { at: number; items: BriefItem[] }>();
+const COIN_NEWS_TTL = 10 * 60_000;
+
+export async function fetchCoinNews(symbol: string, name: string): Promise<BriefItem[]> {
+  const key = symbol.toUpperCase();
+  const hit = coinNewsCache.get(key);
+  if (hit && Date.now() - hit.at < COIN_NEWS_TTL) return hit.items;
+  try {
+    const { data, error } = await supabase.functions.invoke("coin-news", { body: { name, symbol } });
+    if (error || !Array.isArray(data?.items)) return hit?.items ?? [];
+    const items: BriefItem[] = (data.items as { title: string; url: string; source: string; pubDate: number }[])
+      .map((it) => ({ ...it, category: "crypto" as Category, thumbnail: "" }));
+    coinNewsCache.set(key, { at: Date.now(), items });
+    return items;
+  } catch {
+    return hit?.items ?? [];
+  }
 }
 
 async function fetchBriefFresh(): Promise<BriefItem[]> {
