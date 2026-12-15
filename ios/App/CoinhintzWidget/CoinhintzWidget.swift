@@ -65,6 +65,10 @@ private func tr(_ key: String, _ lang: String) -> String {
                        "tr": "Doğrudan coin aramasına git."],
         "search": ["en": "Search", "es": "Buscar", "it": "Cerca", "tr": "Ara"],
         "searchCoins": ["en": "Search coins", "es": "Buscar monedas", "it": "Cerca monete", "tr": "Coin ara"],
+        "iconDesc": ["en": "Quick access to coinhintz",
+                     "es": "Acceso rápido a coinhintz",
+                     "it": "Accesso rapido a coinhintz",
+                     "tr": "coinhintz'e hızlı erişim"],
         // Agent ready widget ("Agent ready" is the product name: never translated).
         "agentDesc": ["en": "Ask Agent ready anything about the market.",
                       "es": "Pregunta a Agent ready lo que quieras del mercado.",
@@ -717,8 +721,12 @@ struct AgentView: View {
 /// lands on.)
 struct WidgetBG: View {
     @Environment(\.colorScheme) var scheme
+    @Environment(\.widgetFamily) var family
     var body: some View {
-        if scheme == .dark {
+        if isLockFamily(family) {
+            // Lock Screen: no backdrop; iOS draws these over the wallpaper.
+            Color.clear
+        } else if scheme == .dark {
             LinearGradient(colors: [Color(white: 0.03), Color(white: 0.0)],
                            startPoint: .top, endPoint: .bottom)
         } else {
@@ -739,15 +747,131 @@ private extension View {
     }
 }
 
+// MARK: - Lock Screen views
+//
+// iOS draws Lock Screen widgets in one tint over the wallpaper, so they use
+// shape and text (▲/▼ instead of red/green), no backdrop of their own.
+
+private func isLockFamily(_ f: WidgetFamily) -> Bool {
+    f == .accessoryCircular || f == .accessoryRectangular || f == .accessoryInline
+}
+
+/// Picks the Home Screen or Lock Screen layout for the current size.
+struct FamilySwitch<Home: View, Lock: View>: View {
+    @Environment(\.widgetFamily) var family
+    let home: Home
+    let lock: Lock
+    var body: some View {
+        if isLockFamily(family) { lock } else { home }
+    }
+}
+
+private func arrowChange(_ c: Double?) -> String {
+    guard let c else { return "" }
+    return (c >= 0 ? "▲" : "▼") + String(format: "%.1f%%", abs(c))
+}
+
+/// Asset Price on the Lock Screen: circle (symbol + move), rectangle
+/// (name, price, move) and the one-line row above the clock.
+struct AssetLockView: View {
+    @Environment(\.widgetFamily) var family
+    let entry: WatchEntry
+    var body: some View {
+        if let q = entry.quotes.first {
+            Group {
+                switch family {
+                case .accessoryCircular:
+                    ZStack {
+                        AccessoryWidgetBackground()
+                        VStack(spacing: 0) {
+                            Text(q.coin.symbol).font(.system(size: 12, weight: .semibold))
+                            Text(arrowChange(q.change)).font(.system(size: 11, weight: .medium))
+                        }
+                        .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 4)
+                    }
+                case .accessoryInline:
+                    Text("\(q.coin.symbol) \(priceText(q.price)) \(arrowChange(q.change))")
+                default:
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(q.coin.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                        Text(priceText(q.price)).font(.system(size: 20, weight: .semibold))
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                        Text(arrowChange(q.change)).font(.system(size: 13, weight: .medium))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .widgetURL(chartURL(q.coin))
+        }
+    }
+}
+
+/// Watchlist on the Lock Screen (rectangle): the first 3 coins, one per line.
+struct WatchLockView: View {
+    let entry: WatchEntry
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            ForEach(entry.quotes.prefix(3), id: \.self) { q in
+                HStack(spacing: 4) {
+                    Text(q.coin.symbol).font(.system(size: 13, weight: .semibold))
+                    Spacer(minLength: 2)
+                    Text(priceText(q.price)).font(.system(size: 13))
+                    Text(arrowChange(q.change)).font(.system(size: 11, weight: .medium))
+                }
+                .lineLimit(1).minimumScaleFactor(0.7)
+            }
+        }
+        .widgetURL(entry.quotes.first.map { chartURL($0.coin) })
+    }
+}
+
+/// Round Lock Screen icon that opens part of the app.
+struct IconLockView<Icon: View>: View {
+    let url: URL
+    let icon: Icon
+    var body: some View {
+        ZStack {
+            AccessoryWidgetBackground()
+            icon
+        }
+        .widgetURL(url)
+    }
+}
+
+private let appURL = URL(string: "io.coinhintz.app://open")!
+
+/// One-colour coinhintz "C" for the Lock Screen app icon (like Coinbase's
+/// solid white mark): the logo's C — open on the right — as one bold arc.
+struct LockLogo: View {
+    var body: some View {
+        // Fills the whole circle like Coinbase's / Spotify's marks: outer
+        // edge of the stroke touches the widget's edge (r + w/2 = W/2).
+        GeometryReader { g in
+            let w = min(g.size.width, g.size.height)
+            let stroke = w * 0.28
+            let c = CGPoint(x: g.size.width / 2, y: g.size.height / 2)
+            Path { p in
+                p.addArc(center: c, radius: (w - stroke) / 2 - w * 0.02, startAngle: .degrees(-40),
+                         endAngle: .degrees(40), clockwise: true)
+            }
+            .stroke(Color.white, style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+        }
+        .widgetAccentable()
+    }
+}
+
+// MARK: - Widgets
+
 struct WatchlistWidget: Widget {
     var body: some WidgetConfiguration {
         let lang = deviceLang()
         return AppIntentConfiguration(kind: "CoinhintzWatchlist", intent: WatchlistIntent.self, provider: WatchlistProvider()) { entry in
-            WatchlistView(entry: entry).widgetBackground()
+            FamilySwitch(home: WatchlistView(entry: entry), lock: WatchLockView(entry: entry))
+                .widgetBackground()
         }
         .configurationDisplayName(tr("watchlist", lang))
         .description(tr("watchlistDesc", lang))
-        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryRectangular])
     }
 }
 
@@ -755,11 +879,12 @@ struct AssetPriceWidget: Widget {
     var body: some WidgetConfiguration {
         let lang = deviceLang()
         return AppIntentConfiguration(kind: "CoinhintzAssetPrice", intent: AssetIntent.self, provider: AssetProvider()) { entry in
-            AssetPriceView(entry: entry).widgetBackground()
+            FamilySwitch(home: AssetPriceView(entry: entry), lock: AssetLockView(entry: entry))
+                .widgetBackground()
         }
         .configurationDisplayName(tr("asset", lang))
         .description(tr("assetDesc", lang))
-        .supportedFamilies([.systemSmall])
+        .supportedFamilies([.systemSmall, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
 
@@ -767,11 +892,14 @@ struct SearchWidget: Widget {
     var body: some WidgetConfiguration {
         let lang = deviceLang()
         return StaticConfiguration(kind: "CoinhintzSearch", provider: Provider()) { entry in
-            SearchView(entry: entry).widgetBackground()
+            FamilySwitch(home: SearchView(entry: entry),
+                         lock: IconLockView(url: searchURL, icon: Image(systemName: "magnifyingglass")
+                            .font(.system(size: 22, weight: .semibold))))
+                .widgetBackground()
         }
         .configurationDisplayName(tr("searchTitle", lang))
         .description(tr("searchDesc", lang))
-        .supportedFamilies([.systemSmall])
+        .supportedFamilies([.systemSmall, .accessoryCircular])
     }
 }
 
@@ -779,11 +907,31 @@ struct AgentWidget: Widget {
     var body: some WidgetConfiguration {
         let lang = deviceLang()
         return StaticConfiguration(kind: "CoinhintzAgent", provider: Provider()) { entry in
-            AgentView(entry: entry).widgetBackground()
+            FamilySwitch(home: AgentView(entry: entry),
+                         lock: IconLockView(url: agentURL(), icon: Image(systemName: "sparkles")
+                            .font(.system(size: 22, weight: .semibold))))
+                .widgetBackground()
         }
         .configurationDisplayName("Agent ready")
         .description(tr("agentDesc", lang))
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular])
+    }
+}
+
+/// Lock Screen only: the coinhintz logo as a round icon that opens the app.
+struct AppIconWidget: Widget {
+    var body: some WidgetConfiguration {
+        let lang = deviceLang()
+        return StaticConfiguration(kind: "CoinhintzIcon", provider: Provider()) { _ in
+            // No round backdrop: iOS shows it as a plain tile, like
+            // Coinbase's and X's Lock Screen icons.
+            LockLogo()
+                .widgetURL(appURL)
+                .widgetBackground()
+        }
+        .configurationDisplayName("coinhintz")
+        .description(tr("iconDesc", lang))
+        .supportedFamilies([.accessoryCircular])
     }
 }
 
@@ -794,5 +942,6 @@ struct CoinhintzWidgets: WidgetBundle {
         AssetPriceWidget()
         SearchWidget()
         AgentWidget()
+        AppIconWidget()
     }
 }
