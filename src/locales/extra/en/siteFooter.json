@@ -4,6 +4,45 @@
     "about": "About",
     "support": "Support",
     "terms": "Terms of Use",
-    "privacy": "Privacy Policy"
+    "privacy": "Privacy Policy",
+    "popularCharts": "Popular charts",
+    "coinChart": "{{name}} price chart",
+    "product": "Product",
+    "company": "Company",
+    "legal": "Legal",
+    "advanceChart": "Advance Chart",
+    "tagline": "Live crypto charts, liquidation data and AI trade ideas in one place.",
+    "rights": "All rights reserved",
+    "popularSearches": "Popular searches",
+    "learn": "Learn",
+    "guides": {
+      "liqHeatmap": "Liquidation heatmap explained",
+      "longShort": "Long/short ratio explained",
+      "funding": "Funding rates explained",
+      "openInterest": "What is open interest?",
+      "liquidations": "How crypto liquidations work",
+      "candles": "How to read candlestick charts",
+      "rsi": "RSI indicator guide",
+      "riskReward": "Position size & risk/reward"
+    },
+    "search": {
+      "cryptoPrices": "Cryptocurrency prices today",
+      "bestToBuy": "Best crypto to buy now",
+      "tradingCharts": "Crypto trading charts",
+      "btcLiqHeatmap": "Bitcoin liquidation heatmap",
+      "liqLevels": "Crypto liquidation levels",
+      "longShort": "Crypto long/short ratio",
+      "tradingSignals": "Crypto trading signals",
+      "aiChartAnalysis": "AI crypto chart analysis",
+      "btcModels": "Bitcoin price models",
+      "marketHeatmap": "Crypto market heatmap",
+      "whaleTracker": "Hyperliquid whale tracker",
+      "cryptoNews": "Crypto news today"
+    },
+    "ctaTitle": "Your edge starts here.",
+    "ctaBody": "Liquidation maps, live signals and an AI agent that reads the chart with you.",
+    "signUpFree": "Sign up free",
+    "alsoOnMobile": "Also on iPhone and Android",
+    "disclaimer": "coinhintz provides market data and analysis for information only. Nothing on this site is financial, investment or trading advice. Crypto assets are volatile and you can lose money; do your own research and consider your own circumstances before you trade."
   }
 }

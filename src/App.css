@@ -91,24 +91,22 @@ html .app-boot-screen.app-boot-screen--brand {
   animation: none;
 }
 .app-boot-screen--brand .boot-logo-wrap { animation: none; }
-/* Dot-field backdrop (BootField) sits under the logo and the wordmark. */
-.app-boot-screen .boot-field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; pointer-events: none; }
 .app-boot-screen .boot-logo-wrap { position: relative; z-index: 1; }
-/* The dots build the logo in 3D (BootField); as they land the real, sharp
-   logo fades in exactly over them and the dots fade out underneath — the
-   final frame is the original logo. (Opacity only: no scale, so it sits
-   precisely where the dots landed.) */
+/* Dot ball (BootField): a spinning ball of dots around the logo pulls in
+   and forms it; as the dots land (~1s) the real, sharp logo fades in
+   exactly over them. Opacity only, so it sits precisely where they landed.
+   On hand-off a copy (--leaving) fades out over the app. */
+.app-boot-screen .boot-field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; pointer-events: none; }
 html .app-boot-screen.app-boot-screen--brand .boot-logo-wrap { animation: boot-logo-reveal 0.25s ease 1.02s both; }
 html .app-boot-screen.app-boot-screen--brand.app-boot-screen--leaving .boot-logo-wrap { animation: none; opacity: 1; }
 @keyframes boot-logo-reveal { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { html .app-boot-screen.app-boot-screen--brand .boot-logo-wrap { animation: none; opacity: 1; } }
-html .app-boot-screen.app-boot-screen--brand .logo-disc,
-html .app-boot-screen.app-boot-screen--brand .logo-c-arc,
-html .app-boot-screen.app-boot-screen--brand .logo-rim { animation: none !important; stroke-dashoffset: 0 !important; opacity: 1 !important; transform: none !important; }
-/* Solid strokes (no dash): a one-dash "draw-in" dasharray leaves a hairline
-   seam at the rim's 3 o'clock start point on iOS. */
-html .app-boot-screen .logo-rim,
-html .app-boot-screen .logo-c-arc { stroke-dasharray: none !important; }
+html .app-boot-screen.app-boot-screen--brand .st-logo-icon { animation: none; }
+html .app-boot-screen.app-boot-screen--brand :is(.logo-disc, .logo-c-arc, .logo-rim) {
+  animation: none !important; stroke-dasharray: none !important; opacity: 1 !important; transform: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html .app-boot-screen.app-boot-screen--brand .boot-logo-wrap { animation: none; opacity: 1; }
+}
 .app-boot-screen .boot-brand-word { z-index: 1; }
 /* Logo circle 62pt on a 440×956pt iPhone, dead centre (Coinbase's is
    100pt). Our circle is 34/36 of the SVG box, so the box is 65.6pt
@@ -148,8 +146,6 @@ html .app-boot-screen.app-boot-screen--brand.app-boot-screen--leaving {
   pointer-events: none;
   animation: boot-brand-out 0.5s ease forwards;
 }
-/* The fading copy: the logo already came to rest upright — keep it still. */
-html .app-boot-screen.app-boot-screen--brand.app-boot-screen--leaving .st-logo-icon { animation: none; }
 .app-boot-screen--leaving .boot-brand-word { opacity: 1; animation: none; }
 @keyframes boot-brand-out { from { opacity: 1; } to { opacity: 0; } }
 
@@ -8926,7 +8922,177 @@ html.is-native-app [contenteditable="true"] * {
 }
 
 /* ── Site footer (website, bottom of the Markets page) ── */
-.site-footer {
+/* ── Desktop website: mega footer (Markets page bottom) ── */
+/* Minimal (Kalshi-style): a quiet grey band, small grey uppercase heads,
+   plain dense links — plus the blue "Your edge starts here." card. */
+.site-mega-footer {
+  --smf-muted: color-mix(in srgb, var(--color-text) 50%, transparent);
+  --smf-line: color-mix(in srgb, var(--color-text) 9%, transparent);
+  margin: 48px 0 0;
+  /* Grey band runs full width; the content sits in a centred column
+     (max 1560px, at least 24px in from each side). */
+  padding: 36px max(24px, calc((100% - 1560px) / 2)) 24px;
+  background: #f6f6f7;
+  font-size: 13.5px;
+  color: var(--color-text);
+}
+html:not([data-theme="light"]) .site-mega-footer { background: color-mix(in srgb, var(--color-text) 4%, var(--color-background)); }
+.smf-top {
+  display: grid;
+  grid-template-columns: 360px repeat(4, minmax(0, 1fr));
+  gap: 32px 40px;
+  align-items: start;
+}
+.smf-mid {
+  display: grid;
+  /* Short lists (Product, Company, Legal) narrower; the long-label lists
+     (Popular searches, Learn) wider so they don't wrap or touch. */
+  grid-template-columns: 360px repeat(3, minmax(0, 0.8fr)) repeat(2, minmax(0, 1.3fr));
+  gap: 32px 40px;
+  margin-top: 28px;
+  padding-top: 28px;
+  border-top: 1px solid var(--smf-line);
+}
+.smf-head {
+  margin: 0 0 16px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--color-text) 88%, transparent);
+}
+/* Quiet links: smaller, regular weight, softened colour; full colour on
+   hover (Kalshi-style density). */
+.smf-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.smf-col a {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--color-text) 86%, transparent) !important;
+  transition: color 0.15s ease;
+}
+.smf-col a:hover { color: var(--color-text) !important; text-decoration: none !important; }
+/* Icons: heading icon in the indigo accent, link icons dim → full on hover;
+   coin links get a small round coin badge. */
+.smf-head { display: flex; align-items: center; gap: 8px; }
+/* Extra room between the card (and the logo under it) and the link
+   columns; both rows get it so the columns stay aligned. */
+.smf-cta, .smf-brand { width: calc(100% - 40px); }
+.smf-head-ic { width: 16px; height: 16px; flex-shrink: 0; color: #6366f1; }
+.smf-col a { display: inline-flex; align-items: center; gap: 9px; }
+.smf-ic { width: 15px; height: 15px; flex-shrink: 0; opacity: 0.55; transition: opacity 0.15s ease; }
+.smf-col a:hover .smf-ic { opacity: 1; }
+.smf-coin {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+}
+.site-mega-footer a { color: var(--color-text); text-decoration: none; }
+.site-mega-footer a:hover { text-decoration: underline; }
+.site-mega-footer a:focus-visible { outline: 2px solid #4f46e5; outline-offset: 3px; border-radius: 4px; }
+.smf-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+/* Grey wordmark, like Kalshi's. */
+.smf-logo { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+.smf-logo, .smf-logo .st-logo-simply, .smf-logo .st-logo-ai { color: var(--smf-muted) !important; }
+.smf-brand p { display: none; }
+.site-mega-footer .smf-social { color: var(--smf-muted); }
+.site-mega-footer .smf-social:hover { color: var(--color-text); text-decoration: none; }
+/* "Your edge starts here." card */
+.smf-cta {
+  box-sizing: border-box;
+  padding: 26px 26px 22px;
+  border-radius: 18px;
+  /* Glass: two soft brand-colour orbs sit behind a frosted, translucent
+     pane with a bright top edge. Follows the theme (light / dark below). */
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.025));
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.10),
+    0 18px 40px -18px rgba(0, 0, 0, 0.55);
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.smf-cta::before,
+.smf-cta::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(42px);
+  pointer-events: none;
+}
+.smf-cta::before { width: 220px; height: 220px; right: -70px; top: -90px; background: #4f46e5; opacity: 0.55; }
+.smf-cta::after { width: 160px; height: 160px; left: -50px; bottom: -80px; background: #22c55e; opacity: 0.22; }
+html[data-theme="light"] .smf-cta {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.55));
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+    0 0 0 1px rgba(15, 23, 42, 0.06),
+    0 18px 40px -20px rgba(15, 23, 42, 0.25);
+}
+html[data-theme="light"] .smf-cta::before { opacity: 0.28; }
+html[data-theme="light"] .smf-cta::after { opacity: 0.16; }
+.smf-cta h2 { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.2; letter-spacing: -0.3px; color: var(--color-text); }
+.smf-cta p { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--color-text-muted); }
+.smf-cta-btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+.smf-cta-primary,
+.smf-cta-ghost,
+.smf-cta-primary:hover,
+.smf-cta-ghost:hover {
+  all: unset;
+  cursor: pointer;
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.smf-cta-primary { background: #4f46e5; color: #fff; }
+.smf-cta-primary:hover { background: #4338ca; }
+.smf-cta-ghost { color: var(--color-text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 22%, transparent); font-weight: 600; }
+.smf-cta-ghost:hover { background: color-mix(in srgb, var(--color-text) 6%, transparent); }
+.smf-cta-primary:focus-visible, .smf-cta-ghost:focus-visible { outline: 2px solid #4f46e5; outline-offset: 2px; }
+.smf-cta-note { margin-top: 6px; font-size: 12px; color: var(--color-text-muted); }
+/* Signed in (no Sign up button): Try Agent ready becomes the main button. */
+.smf-cta-btns > .smf-cta-ghost:only-child { background: #4f46e5; color: #fff; box-shadow: none; }
+.smf-cta-btns > .smf-cta-ghost:only-child:hover { background: #4338ca; }
+.smf-bottom {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--smf-line);
+  font-size: 12px;
+  color: var(--smf-muted);
+}
+.smf-bottom p { margin: 8px 0 0; max-width: 1100px; font-size: 11.5px; line-height: 1.65; color: color-mix(in srgb, var(--color-text) 40%, transparent); }
+@media (max-width: 1512px) {
+  .site-mega-footer { padding: 32px max(20px, calc((100% - 1400px) / 2)) 22px; }
+  .smf-top, .smf-mid { grid-template-columns: 340px repeat(4, minmax(0, 1fr)); gap: 28px 24px; }
+  .smf-mid { grid-template-columns: 340px repeat(3, minmax(0, 0.8fr)) repeat(2, minmax(0, 1.3fr)); }
+}
+/* A heading that is also a link (Learn → /learn) looks exactly like the
+   other headings, not like a list link. */
+.smf-col .smf-head-link {
+  display: inline;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit !important;
+}
+.smf-col .smf-head-link:hover { color: var(--color-text) !important; }.site-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

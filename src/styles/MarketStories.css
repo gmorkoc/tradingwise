@@ -22,8 +22,8 @@
 .mkst-track::-webkit-scrollbar { display: none; }
 .mkst-panel {
   /* 340px content → photos ~340×234, same as Coinbase's. */
-  /* Widened ~12% (was 436px). */
-  flex: 0 0 490px;
+  /* Widened ~12% (was 436px), then ~22% more (was 490px). */
+  flex: 0 0 600px;
   box-sizing: border-box;
   padding: 32px 48px 28px;
   transition: background 0.18s ease;
@@ -136,6 +136,30 @@ html:not([data-theme="light"]) .mkst-panel:hover { background: rgba(255, 255, 25
   background-size: 14px 14px;
   -webkit-mask-image: linear-gradient(200deg, #000, transparent 70%);
   mask-image: linear-gradient(200deg, #000, transparent 70%);
+}
+/* Topic icon: big, soft white line art in the upper right, over a blurred
+   glow in the topic colour. Sized in % so the small Daily Brief tiles
+   scale it down too. */
+.mkst-cover-glow {
+  position: absolute;
+  right: 4%;
+  top: 2%;
+  width: 46%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0.45;
+  filter: blur(40px);
+}
+.mkst-cover-icon {
+  position: absolute;
+  right: 7%;
+  top: 7%;
+  width: 34%;
+  max-width: 200px;
+  aspect-ratio: 1;
+  height: auto;
+  color: rgba(255, 255, 255, 0.42);
+  filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.3));
 }
 .mkst-cover-mark {
   position: relative;
@@ -438,7 +462,7 @@ html:not([data-theme="light"]) .mkst-panel:hover { background: rgba(255, 255, 25
 @keyframes mkst-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 @media (max-width: 1512px) {
-  .mkst-panel { flex-basis: 430px; padding: 26px 38px 22px; }
+  .mkst-panel { flex-basis: 530px; padding: 26px 38px 22px; }
   .mkst-panel--wide { flex-basis: 850px; }
   .mkst-panel--odds { flex-basis: 482px; }
   .mkst-pair { gap: 38px; }

@@ -27,6 +27,7 @@ class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(NotificationAuthPlugin())
         bridge?.registerPluginInstance(PasskeyPlugin())
+        bridge?.registerPluginInstance(WidgetBridgePlugin())
     }
 
     override func viewDidLoad() {

@@ -92,22 +92,61 @@ const ago = (ts: number, t: (key: string, opts?: Record<string, unknown>) => str
   `$${n.toLocaleString("en-US", { minimumFractionDigits: n >= 1 ? 2 : 4, maximumFractionDigits: n >= 1 ? 3 : 6 })}`;
 
 // ── Pieces ────────────────────────────────────────────────────────────────────
-// Covers for stories with no photo: a gradient picked from the story's
-// category + title (so neighbours differ), with the source's initials.
-const COVERS: Record<BriefItem["category"], [string, string][]> = {
-  crypto: [["#f59e0b", "#7c2d12"], ["#f97316", "#4c1d95"], ["#eab308", "#9a3412"], ["#fb923c", "#1e1b4b"]],
-  markets: [["#38bdf8", "#1e3a8a"], ["#22d3ee", "#134e4a"], ["#60a5fa", "#312e81"], ["#34d399", "#0f172a"]],
-  geopolitics: [["#a78bfa", "#1e1b4b"], ["#c084fc", "#3b0764"], ["#818cf8", "#0f172a"], ["#f472b6", "#312e81"]],
+// Covers for stories with no photo: the headline is matched to a subject
+// (first match wins, most specific first) and drawn as that subject's
+// icon on its own colours. Unmatched stories fall back to their category.
+type CoverTopic = { re: RegExp; colors: [string, string]; icon: React.ReactNode };
+const ic = (...d: string[]) => d.map((p, i) => <path key={i} d={p} />);
+const ICON = {
+  globe: <><circle cx="12" cy="12" r="10" />{ic("M2 12h20", "M12 2a15 15 0 0 1 0 20a15 15 0 0 1 0-20")}</>,
+  landmark: ic("M3 22h18", "M6 18v-7", "M10 18v-7", "M14 18v-7", "M18 18v-7", "M12 2l9 5H3z"),
+  percent: <>{ic("M19 5L5 19")}<circle cx="6.5" cy="6.5" r="2.5" /><circle cx="17.5" cy="17.5" r="2.5" /></>,
+  gold: ic("M3 20h8l-1.6-5H4.6z", "M13 20h8l-1.6-5h-4.8z", "M8 13h8l-1.6-5H9.6z"),
+  oil: ic("M12 2.7c3.5 4 6 7.3 6 10.3a6 6 0 0 1-12 0c0-3 2.5-6.3 6-10.3z"),
+  shield: ic("M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z", "M12 8v4", "M12 16h.01"),
+  bars: ic("M3 3v18h18", "M7 16v-4", "M12 16V8", "M17 16V5"),
+  up: ic("M22 7l-8.5 8.5-5-5L2 17", "M16 7h6v6"),
+  down: ic("M22 17l-8.5-8.5-5 5L2 7", "M16 17h6v-6"),
+  chip: <><rect x="6" y="6" width="12" height="12" rx="2" />{ic("M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4")}</>,
+  coin: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5.5" /></>,
+};
+const RING = <circle cx="12" cy="12" r="9" />;
+const glyph = (g: string) => <text x="12" y="17.5" textAnchor="middle" fontSize="16" fontWeight="700" fill="currentColor" stroke="none">{g}</text>;
+const COVER_TOPICS: CoverTopic[] = [
+  { re: /\b(hack|hacked|exploit|stolen|drain|breach|scam|phishing|attack)/i, colors: ["#f87171", "#450a0a"], icon: ICON.shield },
+  { re: /\b(fed|fomc|powell|rate (cut|hike)s?|interest rate|cpi|inflation|pce|jobs report|payrolls|treasury|yields?|ecb|boj)\b/i, colors: ["#34d399", "#064e3b"], icon: ICON.percent },
+  { re: /\bgold\b|\bsilver\b/i, colors: ["#fbbf24", "#78350f"], icon: ICON.gold },
+  { re: /\b(oil|crude|brent|wti|opec|gas prices?)\b/i, colors: ["#94a3b8", "#0f172a"], icon: ICON.oil },
+  { re: /\betfs?\b|\binflows?\b|\boutflows?\b|blackrock|grayscale/i, colors: ["#60a5fa", "#1e3a8a"], icon: ICON.bars },
+  { re: /\b(sec|cftc|regulat\w*|lawsuit|court|judge|bill|senate|congress|law|ban|policy|tax)\b/i, colors: ["#a78bfa", "#2e1065"], icon: ICON.landmark },
+  { re: /\b(g20|g7|summit|trump|xi|china|russia|ukraine|iran|israel|war|tariffs?|sanctions?|election|nato)\b/i, colors: ["#818cf8", "#1e1b4b"], icon: ICON.globe },
+  { re: /\b(ai|nvidia|openai|chips?|semiconductor)\b/i, colors: ["#22d3ee", "#083344"], icon: ICON.chip },
+  { re: /\b(bitcoin|btc)\b/i, colors: ["#f7931a", "#431407"], icon: <>{RING}{glyph("₿")}</> },
+  { re: /\b(ethereum|ether|eth)\b/i, colors: ["#8c9eff", "#1e1b4b"], icon: <>{RING}{glyph("Ξ")}</> },
+  { re: /\b(solana|sol)\b/i, colors: ["#14f195", "#3b0764"], icon: <>{RING}{glyph("S")}</> },
+  { re: /\b(xrp|ripple)\b/i, colors: ["#64748b", "#0f172a"], icon: <>{RING}{glyph("X")}</> },
+  { re: /\b(surge|soar|rall(y|ies)|jumps?|climbs?|record high|all-time high|gains?|rebound)/i, colors: ["#4ade80", "#052e16"], icon: ICON.up },
+  { re: /\b(crash|plunge|tumble|slump|drops?|falls?|sell-?off|liquidat\w*|losses?|sinks?)/i, colors: ["#fb7185", "#4c0519"], icon: ICON.down },
+  { re: /\b(stocks?|nasdaq|s&p|dow|equities|wall street)\b/i, colors: ["#38bdf8", "#0c4a6e"], icon: ICON.up },
+];
+const CATEGORY_COVER: Record<BriefItem["category"], Omit<CoverTopic, "re">> = {
+  crypto: { colors: ["#f59e0b", "#431407"], icon: ICON.coin },
+  markets: { colors: ["#38bdf8", "#0c4a6e"], icon: ICON.bars },
+  geopolitics: { colors: ["#818cf8", "#1e1b4b"], icon: ICON.globe },
 };
 const hash = (s: string) => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); };
 export function GenericCover({ item }: { item: BriefItem }) {
-  const set = COVERS[item.category] ?? COVERS.crypto;
-  const [a, b] = set[hash(item.title) % set.length];
-  const angle = 110 + (hash(item.url) % 70);
-  const initials = item.source.replace(/[^A-Za-z ]/g, "").split(/\s+/).filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
+  const topic = COVER_TOPICS.find((x) => x.re.test(item.title)) ?? CATEGORY_COVER[item.category] ?? CATEGORY_COVER.crypto;
+  const [a, b] = topic.colors;
+  // Small per-story variation so two covers on one topic still differ.
+  const angle = 120 + (hash(item.url) % 50);
+  const tilt = (hash(item.title) % 24) - 12;
   return (
-    <span className="mkst-cover" style={{ background: `radial-gradient(120% 90% at 85% 10%, ${a}cc, transparent 60%), linear-gradient(${angle}deg, ${b}, ${a})` }}>
-      <span className="mkst-cover-mark">{initials}</span>
+    <span className="mkst-cover" style={{ background: `radial-gradient(90% 80% at 78% 22%, ${a}d9, transparent 62%), linear-gradient(${angle}deg, ${b}, color-mix(in srgb, ${a} 55%, ${b}))` }}>
+      <span className="mkst-cover-glow" style={{ background: a }} />
+      <svg className="mkst-cover-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: `rotate(${tilt}deg)` }}>
+        {topic.icon}
+      </svg>
     </span>
   );
 }

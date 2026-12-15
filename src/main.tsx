@@ -7,6 +7,7 @@ import { StatusBar } from '@capacitor/status-bar'
 import { initKeyboardAvoidance } from './utils/keyboardAvoidance'
 import { installInAppLinks } from './utils/externalLinks'
 import { installFastTap } from './utils/fastTap'
+import { startWidgetSync } from './services/widgetSync'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import App from './App.tsx'
 import './index.css'
@@ -27,6 +28,9 @@ window.addEventListener('unhandledrejection', (e) => {
 
 // iPhone app: external links open in the in-app browser, not Safari.
 installInAppLinks();
+
+// iPhone app: keep the Home Screen widget's watchlist in step.
+startWidgetSync();
 
 if ('scrollRestoration' in history) {
   history.scrollRestoration = 'manual';

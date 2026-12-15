@@ -32,8 +32,7 @@ const SHOW_COIN_CHAT = false;
 import { fetchBinancePrices } from "./services/binancePrices";
 import { consumePendingCoinMention } from "./services/pushNotifications";
 import { initWebPushMessageRouting } from "./services/webPush";
-import { Drawer } from "./components/Drawer";
-import { SettingsPopover } from "./components/SettingsPopover";
+import { Drawer } from "./components/Drawer";import { SettingsPopover } from "./components/SettingsPopover";
 import { AccountMenu } from "./components/AccountMenu";
 import { LearnSection } from "./components/LearnSection";
 import { LeveragePopup } from "./components/LeveragePopup";
@@ -147,6 +146,7 @@ import { useWhaleToast } from "./hooks/useWhaleToast";
 import { usePictureInPictureWindow } from "./hooks/usePictureInPictureWindow";
 import { ZoneResult } from "./components/PriceChart.types";
 import { Tier, hasAccess, saveTermsAgreement, supabase } from "./services/supabase";
+import { setWidgetAgentAccess } from "./services/widgetSync";
 import { ContactForm } from "./components/ContactForm";
 import { ChartAnalyzeModal } from "./components/ChartAnalyzeModal";
 import { ResolutionBanner } from "./components/ResolutionBanner";
@@ -383,6 +383,14 @@ const PAYWALLED_PAGES: Partial<Record<SectionId, { tier: Tier; name: string }>> 
 // — and shows its upgrade promo, like Candle Insights.
 const ALWAYS_OPEN_PAGES = new Set<SectionId>(["heatmap", "onchain", "marketheatmap", "htf"]);
 
+// Mega footer "Popular charts": [symbol, URL slug, name] — the top of
+// public/sitemap.xml, so the footer links what the sitemap lists.
+const FOOTER_COINS: [string, string, string][] = [
+  ["BTC", "bitcoin", "Bitcoin"], ["ETH", "ethereum", "Ethereum"], ["BNB", "bnb", "BNB"],
+  ["XRP", "xrp", "XRP"], ["SOL", "solana", "Solana"], ["TRX", "tron", "TRON"],
+  ["DOGE", "dogecoin", "Dogecoin"], ["LINK", "chainlink", "Chainlink"], ["ADA", "cardano", "Cardano"],
+  ["XLM", "stellar", "Stellar"], ["LTC", "litecoin", "Litecoin"], ["AVAX", "avalanche", "Avalanche"],
+];
 const NAV_ITEMS: {
   id: SectionId;
   labelKey: string;
@@ -1070,6 +1078,8 @@ function AppDashboard({
   const openChartCoinRef = useRef(openChartCoin);
   openChartCoinRef.current = openChartCoin;
   const openStoryCoin = useCallback((s: string) => { openChartCoinRef.current(s, { recent: true, navigate: true }); }, []);
+  // Set once openMobileSearch is defined (further down); used by the widget link.
+  const openMobileSearchRef = useRef<() => void>(() => {});
   // iOS app: a shared coinhintz.io/chart/<coin> link (Universal Link — see
   // public/.well-known/apple-app-site-association) opens the app here; go
   // straight to that coin's chart.
@@ -1078,6 +1088,28 @@ function AppDashboard({
     const sub = CapacitorApp.addListener("appUrlOpen", ({ url }) => {
       let u: URL;
       try { u = new URL(url); } catch { return; }
+      // Home Screen widget's search bar: io.coinhintz.app://search. (Wait a
+      // beat on a cold start so the header the search opens from exists.)
+      if (u.protocol === "io.coinhintz.app:" && u.hostname === "search") {
+        window.setTimeout(() => openMobileSearchRef.current(), 350);
+        return;
+      }
+      // Agent ready widget: io.coinhintz.app://agent[?q=<question>]. Kept
+      // in sessionStorage until auth + plan have loaded (cold start), then
+      // handled by the "widget-agent-request" effect below.
+      if (u.protocol === "io.coinhintz.app:" && u.hostname === "agent") {
+        const q = (u.searchParams.get("q") ?? "").trim().slice(0, 500);
+        try { sessionStorage.setItem("coinhintz.widgetAgent", JSON.stringify({ q, t: Date.now() })); } catch { /* private mode */ }
+        window.dispatchEvent(new CustomEvent("widget-agent-request"));
+        return;
+      }
+      // Home Screen widget tap: io.coinhintz.app://chart/<coin id>.
+      if (u.protocol === "io.coinhintz.app:" && u.hostname === "chart") {
+        const id = decodeURIComponent(u.pathname.replace(/^\/+|\/+$/g, ""));
+        const sym = CATALOG.find((c) => c.id === id)?.symbol ?? (id ? id.toUpperCase() : "");
+        if (sym) openChartCoinRef.current(sym, { recent: true, navigate: true });
+        return;
+      }
       if (!/(^|\.)coinhintz\.io$/i.test(u.hostname)) return;
       const m = u.pathname.replace(/\/+$/, "").match(/^\/chart\/([^/]+)$/);
       const sym = m ? slugToCoin(m[1]) : null;
@@ -1488,6 +1520,39 @@ function AppDashboard({
   }, []);
 
   const { tier, user, profile, signOut, loading: authLoading } = useAuth();
+  // Agent ready Home Screen widget (iOS): tell it whether this user can
+  // chat (Elite), needs to upgrade, or sign in — once auth + plan loaded.
+  const authReady = !authLoading && (!user || profile?.id === user.id);
+  useEffect(() => {
+    if (!authReady) return;
+    setWidgetAgentAccess(!user ? "signin" : hasAccess(tier, "elite") ? "ok" : "upgrade");
+  }, [authReady, user, tier]);
+  // A tap on that widget (see the appUrlOpen handler): once auth + plan
+  // have loaded, open Agent ready — sending the tapped question, or just
+  // opening it (message box not focused) — or the sign-in / Elite gate.
+  useEffect(() => {
+    if (!authReady) return;
+    const run = () => {
+      let req: { q?: string; t?: number } | null = null;
+      try {
+        req = JSON.parse(sessionStorage.getItem("coinhintz.widgetAgent") ?? "null");
+        sessionStorage.removeItem("coinhintz.widgetAgent");
+      } catch { /* ignore */ }
+      if (!req || Date.now() - (req.t ?? 0) > 2 * 60_000) return;
+      if (!user || !hasAccess(tier, "elite")) { agentGate(); return; }
+      const q = req.q;
+      // A beat so the Agent ready panel has mounted on a cold start.
+      window.setTimeout(() => {
+        window.dispatchEvent(q
+          ? new CustomEvent("open-trading-agent-with-prompt", { detail: { prompt: q } })
+          : new CustomEvent("open-trading-agent"));
+      }, 400);
+    };
+    run();
+    window.addEventListener("widget-agent-request", run);
+    return () => window.removeEventListener("widget-agent-request", run);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady, user, tier]);
   const { used: aiUsed, limit: aiLimit } = useAIQuota();
   // Where to go after signing in (a locked page, or Agent ready) — kept in
   // sessionStorage because signing in shows the boot screen while the
@@ -1776,6 +1841,7 @@ function AppDashboard({
     }
     setGlobalSearch(true);
   };
+  openMobileSearchRef.current = openMobileSearch;
   const openGlobalSearch = () => {
     // Coinbase-style: the panel's search field sits where the round search
     // button is and grows right → left to a wide bar (to the header's right
@@ -2987,7 +3053,7 @@ function AppDashboard({
     window.addEventListener("scroll", onWin, { passive: true });
     return () => { el?.removeEventListener("scroll", onEl); window.removeEventListener("scroll", onWin); };
   }, []);
-  const restoreScroll = (y: number, win: boolean) => {
+  const restoreScroll = (y: number, win: boolean, maxMs = 2500) => {
     restoreYRef.current = y;
     const started = performance.now();
     let stop = false;
@@ -3003,7 +3069,7 @@ function AppDashboard({
         else if (el && el.scrollHeight > el.clientHeight + 1) el.scrollTop = y;
       }
       const cur = win ? window.scrollY : el?.scrollTop ?? 0;
-      if (stop || Math.abs(cur - y) < 2 || performance.now() - started > 2500) {
+      if (stop || Math.abs(cur - y) < 2 || performance.now() - started > maxMs) {
         restoreYRef.current = null;
         window.removeEventListener("touchstart", cancel);
         window.removeEventListener("wheel", cancel);
@@ -3013,6 +3079,39 @@ function AppDashboard({
     };
     requestAnimationFrame(tick);
   };
+
+  // Coming back from a static page (the /learn guides) is a full page load,
+  // so the app starts at the top. Remember where we were when the page is
+  // left, and put it back when we return — by browser Back or by the guide's
+  // breadcrumb/logo link — so the visitor lands where they clicked.
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) return;
+    const KEY = "coinhintz.returnScroll";
+    const save = () => {
+      const el = mainContentRef.current;
+      const elY = el?.scrollTop ?? 0;
+      try {
+        sessionStorage.setItem(KEY, JSON.stringify({
+          path: window.location.pathname, y: elY > 0 ? elY : window.scrollY, win: !(elY > 0), t: Date.now(),
+        }));
+      } catch { /* storage blocked */ }
+    };
+    window.addEventListener("pagehide", save);
+    try {
+      const raw = sessionStorage.getItem(KEY);
+      const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      let fromLearn = false;
+      try { const r = new URL(document.referrer); fromLearn = r.origin === location.origin && r.pathname.startsWith("/learn"); } catch { /* no referrer */ }
+      if (raw && (nav?.type === "back_forward" || fromLearn)) {
+        const s = JSON.parse(raw) as { path: string; y: number; win: boolean; t: number };
+        if (s.path === window.location.pathname && s.y > 0 && Date.now() - s.t < 30 * 60_000) {
+          // Markets fills in as data arrives — allow a few seconds to reach it.
+          restoreScroll(s.y, s.win, 6000);
+        }
+      }
+    } catch { /* bad entry */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Handle browser back/forward (path and #hash changes both fire popstate).
   useEffect(() => {
@@ -4959,18 +5058,148 @@ function AppDashboard({
                     {/* Site footer — desktop website only (not phones, not
                         the iOS app, whose bundle lacks those pages). Also
                         gives search engines a link from the homepage to /about. */}
+                    {/* Mega footer: every page as a real <a href> (crawlable),
+                        grouped like the menu, plus popular coin charts.
+                        Plain clicks stay in the app (no reload). */}
                     {!Capacitor.isNativePlatform() && isDesktopWidth && (() => {
                       const legal = ["es", "it", "tr"].includes(i18n.language) ? `.${i18n.language}` : "";
+                      const inApp = (e: React.MouseEvent, go: () => void) => {
+                        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+                        e.preventDefault();
+                        go();
+                      };
+                      const pages = NAV_ITEMS.filter((n) => !n.hidden && n.id !== "botadmin" && n.id !== "markets");
+                      // Line icons: the menu's own paths where a page has one.
+                      const fic = (d: string | string[], cls = "smf-ic") => (
+                        <svg className={cls} width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          {(Array.isArray(d) ? d : [d]).map((p, i) => <path key={i} d={p} />)}
+                        </svg>
+                      );
+                      const navD = (id: SectionId) => NAV_ITEMS.find((n) => n.id === id)?.d ?? "M4 12h16";
+                      const FD = {
+                        charts: ["M3 3v18h18", "M7 14l4-4 3 3 5-6"],
+                        product: ["M12 2l9 5-9 5-9-5z", "M3 12l9 5 9-5", "M3 17l9 5 9-5"],
+                        company: ["M3 21h18", "M5 21V7l7-4 7 4v14", "M9 21v-6h6v6"],
+                        legal: ["M12 3v18", "M5 7h14", "M5 7l-3 7a4 4 0 0 0 6 0z", "M19 7l-3 7a4 4 0 0 0 6 0z", "M8 21h8"],
+                        advance: ["M3 3h7v7H3z", "M14 3h7v7h-7z", "M3 14h7v7H3z", "M14 17h7", "M17.5 14v7"],
+                        about: ["M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z", "M12 16v-4", "M12 8h.01"],
+                        support: ["M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"],
+                        doc: ["M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z", "M14 2v6h6", "M8 13h8", "M8 17h5"],
+                        lock: ["M5 11h14v10H5z", "M8 11V7a4 4 0 0 1 8 0v4"],
+                      };
                       return (
-                        <footer className="site-footer">
-                          <span className="site-footer-brand">© coinhintz.io</span>
-                          <nav className="site-footer-links" aria-label={t("siteFooter.aria")}>
-                            <a href="/about">{t("siteFooter.about")}</a>
-                            <a href="/support.html">{t("siteFooter.support")}</a>
-                            <a href={`/terms${legal}.html`}>{t("siteFooter.terms")}</a>
-                            <a href={`/privacy${legal}.html`}>{t("siteFooter.privacy")}</a>
-                            <a href="https://x.com/coinhintz" target="_blank" rel="noopener noreferrer">@coinhintz</a>
-                          </nav>
+                        <footer className="site-mega-footer">
+                          <div className="smf-top">
+                            <div className="smf-cta">
+                              <h2>{t("siteFooter.ctaTitle")}</h2>
+                              <p>{t("siteFooter.ctaBody")}</p>
+                              <div className="smf-cta-btns">
+                                {!user && <button type="button" className="smf-cta-primary" onClick={() => onOpenAuth("signup")}>{t("siteFooter.signUpFree")}</button>}
+                                <button type="button" className="smf-cta-ghost" onClick={() => window.dispatchEvent(new CustomEvent("open-trading-agent"))}>{t("globalMarkets.tryAgent")}</button>
+                              </div>
+                              <span className="smf-cta-note">{t("siteFooter.alsoOnMobile")}</span>
+                            </div>
+                            <nav className="smf-col" aria-label={t("siteFooter.popularCharts")}>
+                              <h2 className="smf-head">{fic(FD.charts, "smf-head-ic")}{t("siteFooter.popularCharts")}</h2>
+                              <ul>
+                                {FOOTER_COINS.slice(0, 8).map(([sym, slug, name]) => (
+                                  <li key={slug}>
+                                    <a href={`/chart/${slug}`} onClick={(e) => inApp(e, () => openChartCoin(sym, { recent: true, navigate: true }))}>
+                                      <span className="smf-coin" style={{ background: (COIN_COLORS as Record<string, string>)[sym] ?? "#64748b" }} aria-hidden="true">{(COIN_GLYPHS as Record<string, string>)[sym] ?? sym[0]}</span>
+                                      {t("siteFooter.coinChart", { name })}
+                                    </a>
+                                  </li>
+                                ))}
+                              </ul>
+                            </nav>
+                            {NAV_CATEGORIES.map((cat) => {
+                              const items = pages.filter((n) => n.category === cat.id);
+                              if (!items.length) return null;
+                              return (
+                                <nav key={cat.id} className="smf-col" aria-label={t(cat.labelKey)}>
+                                  <h2 className="smf-head">{fic(cat.d, "smf-head-ic")}{t(cat.labelKey)}</h2>
+                                  <ul>
+                                    {items.map((n) => (
+                                      <li key={n.id}>
+                                        <a href={pathFor(n.id, coin)} onClick={(e) => inApp(e, () => { openSection(n.id); })}>{fic(n.d)}{t(n.labelKey)}</a>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </nav>
+                              );
+                            })}
+                          </div>
+                          <div className="smf-mid">
+                            <div className="smf-brand">
+                              <span className="smf-logo st-logo-wordmark"><span className="st-logo-simply">coinhint</span><span className="st-logo-ai">z</span></span>
+                              <p>{t("siteFooter.tagline")}</p>
+                              <a className="smf-social" href="https://x.com/coinhintz" target="_blank" rel="noopener noreferrer" aria-label="X (@coinhintz)">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8zM17.8 20.1h1.7L6.3 3.8H4.5z" /></svg>
+                              </a>
+                            </div>
+                            <nav className="smf-col" aria-label={t("siteFooter.product")}>
+                              <h2 className="smf-head">{fic(FD.product, "smf-head-ic")}{t("siteFooter.product")}</h2>
+                              <ul>
+                                <li><a href="/" onClick={(e) => inApp(e, () => { openSection("markets"); })}>{fic(navD("markets"))}{t("nav.markets")}</a></li>
+                                <li><a href="/news" onClick={(e) => inApp(e, () => { openSection("news"); })}>{fic(navD("news"))}{t("nav.news")}</a></li>
+                                <li><a href="/advance-chart" onClick={(e) => inApp(e, () => { openSection("advance-chart"); })}>{fic(FD.advance)}{t("siteFooter.advanceChart")}</a></li>
+                                <li><a href="/candleinsights" onClick={(e) => inApp(e, () => { openSection("candleai"); })}>{fic(navD("candleai"))}{t("nav.candleai")}</a></li>
+                              </ul>
+                            </nav>
+                            <nav className="smf-col" aria-label={t("siteFooter.company")}>
+                              <h2 className="smf-head">{fic(FD.company, "smf-head-ic")}{t("siteFooter.company")}</h2>
+                              <ul>
+                                <li><a href="/about">{fic(FD.about)}{t("siteFooter.about")}</a></li>
+                                <li><a href="/support.html">{fic(FD.support)}{t("siteFooter.support")}</a></li>
+                              </ul>
+                            </nav>
+                            <nav className="smf-col" aria-label={t("siteFooter.legal")}>
+                              <h2 className="smf-head">{fic(FD.legal, "smf-head-ic")}{t("siteFooter.legal")}</h2>
+                              <ul>
+                                <li><a href={`/terms${legal}.html`}>{fic(FD.doc)}{t("siteFooter.terms")}</a></li>
+                                <li><a href={`/privacy${legal}.html`}>{fic(FD.lock)}{t("siteFooter.privacy")}</a></li>
+                              </ul>
+                            </nav>
+                            {/* Popular searches: keyword-rich anchor text, each
+                                pointing at the page that actually answers it. */}
+                            <nav className="smf-col" aria-label={t("siteFooter.popularSearches")}>
+                              <h2 className="smf-head">{fic(["M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z", "M21 21l-4.3-4.3"], "smf-head-ic")}{t("siteFooter.popularSearches")}</h2>
+                              <ul>
+                                {/* High-volume terms first (cryptocurrency prices,
+                                    best crypto to buy, crypto trading), then the
+                                    niche ones we rank for. Only terms a page here
+                                    really answers — no wallets/exchanges/mining. */}
+                                {(([
+                                  ["markets", "cryptoPrices"], ["signals", "bestToBuy"], ["advance-chart", "tradingCharts"],
+                                  ["heatmap", "btcLiqHeatmap"], ["liqpools", "liqLevels"], ["positions", "longShort"],
+                                  ["candleai", "aiChartAnalysis"], ["marketheatmap", "marketHeatmap"], ["whales", "whaleTracker"],
+                                  ["news", "cryptoNews"],
+                                ]) as [SectionId, string][]).map(([id, key]) => (
+                                  <li key={key}>
+                                    <a href={pathFor(id, coin)} onClick={(e) => inApp(e, () => { openSection(id); })}>{fic(id === "advance-chart" ? FD.advance : navD(id))}{t(`siteFooter.search.${key}`)}</a>
+                                  </li>
+                                ))}
+                              </ul>
+                            </nav>
+                            {/* Learn guides: static pages from scripts/build-learn.mjs,
+                                so plain links (full page load, not the SPA). */}
+                            <nav className="smf-col" aria-label={t("siteFooter.learn")}>
+                              <h2 className="smf-head">{fic(["M2 6l10-4 10 4-10 4z", "M6 8v6c0 2 3 4 6 4s6-2 6-4V8"], "smf-head-ic")}<a href="/learn" className="smf-head-link">{t("siteFooter.learn")}</a></h2>
+                              <ul>
+                                {[
+                                  ["liquidation-heatmap", "liqHeatmap"], ["long-short-ratio", "longShort"], ["funding-rate", "funding"],
+                                  ["open-interest", "openInterest"], ["crypto-liquidations", "liquidations"],
+                                  ["how-to-read-candlestick-charts", "candles"], ["rsi-indicator", "rsi"], ["position-size-risk-reward", "riskReward"],
+                                ].map(([slug, key]) => (
+                                  <li key={slug}><a href={`/learn/${slug}`}>{fic(FD.doc)}{t(`siteFooter.guides.${key}`)}</a></li>
+                                ))}
+                              </ul>
+                            </nav>
+                          </div>
+                          <div className="smf-bottom">
+                            <span>© {new Date().getFullYear()} coinhintz · {t("siteFooter.rights")}</span>
+                            <p>{t("siteFooter.disclaimer")}</p>
+                          </div>
                         </footer>
                       );
                     })()}
@@ -6230,7 +6459,9 @@ function AppGate() {
   // over the app and faded out, so the app cross-fades in under the logo.
   const wasBootingRef = useRef(booting);
   const bootHtmlRef = useRef<string | null>(null);
-  useEffect(() => {
+  // Layout effect: the copy must be in place before the first app frame
+  // paints, or the app flashes for a frame between the two.
+  useLayoutEffect(() => {
     if (booting) { wasBootingRef.current = true; return; }
     if (!wasBootingRef.current) return;
     wasBootingRef.current = false;
@@ -6261,7 +6492,7 @@ function AppGate() {
         role="status"
         aria-label="coinhintz"
       >
-        {/* "Harnessing chaos": dots swirl in and settle into a grid floor. */}
+        {/* A spinning ball of dots pulls in and forms the logo. */}
         <BootField />
         <span className="boot-logo-wrap">
           <span className="boot-glow" />

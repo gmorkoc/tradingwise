@@ -368,6 +368,7 @@ export function GlobalMarkets({ onSelectCoin, onOpenAuth, onAnalyzeCoin, onTrade
   const [trending, setTrending] = useState<{ id: string; symbol: string; name: string; thumb: string; chg: number | null }[]>([]);
   const [trendPage, setTrendPage] = useState(0);
   const [news, setNews] = useState<BriefItem[]>([]);
+  const [pillsPaused, setPillsPaused] = useState(false);
   const [aiAlertPillHidden, setAiAlertPillHidden] = useState(() => {
     try { return localStorage.getItem("gmhAiAlertPillHidden") === "1"; } catch { return false; }
   });
@@ -918,12 +919,30 @@ export function GlobalMarkets({ onSelectCoin, onOpenAuth, onAnalyzeCoin, onTrade
 
             <MarketCardPicker open={pickerOpen} onClose={() => setPickerOpen(false)} cards={heroCards} onChange={saveHeroCards} onReset={resetHeroCards} />
 
-            {/* Quick pills */}
-            <div className="gmh-pills">
-              <button type="button" className="gmh-pill gmh-pill--customize" onClick={() => setPickerOpen(true)}>
+            {/* Quick pills — desktop: a label + pause button, then an
+                auto-scrolling ticker (pills rendered twice for a seamless
+                loop; the copy is inert). Phones: a plain swipe row. */}
+            <div className={`gmh-pillbar${pillsPaused ? " gmh-pillbar--paused" : ""}`}>
+              {/* Customize stays put at the start; only the pills after it scroll. */}
+              <button type="button" className="gmh-pill gmh-pill--customize gmh-pillbar-customize" onClick={() => setPickerOpen(true)}>
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></svg>
                 {t("marketCards.customize")}
               </button>
+              <span className="gmh-pillbar-label">{t("globalMarkets.quickActions")}</span>
+              <button
+                type="button"
+                className="gmh-pillbar-pause"
+                aria-label={pillsPaused ? t("globalMarkets.play") : t("globalMarkets.pause")}
+                onClick={() => setPillsPaused((v) => !v)}
+              >
+                {pillsPaused
+                  ? <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z" /></svg>
+                  : <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg>}
+              </button>
+            <div className="gmh-pills">
+            <div className="gmh-pills-track">
+            {[0, 1].map((copy) => (
+            <div key={copy} className={`gmh-pills-set${copy ? " gmh-pills-dup" : ""}`} {...(copy ? { inert: "", "aria-hidden": true } : {})}>
               {news[0] && (
                 <button type="button" className="gmh-pill gmh-pill--topic" onClick={() => openLink(news[0].url)}>
                   <span className="gmh-pill-tag">{t("globalMarkets.topic")}</span><span className="gmh-pill-text">{news[0].title}</span>
@@ -958,6 +977,10 @@ export function GlobalMarkets({ onSelectCoin, onOpenAuth, onAnalyzeCoin, onTrade
               <button type="button" className="gmh-pill gmh-pill--ask" onClick={() => askAI(t("globalMarkets.askKeyLevels"))}>
                 <span aria-hidden="true">◎</span>{t("globalMarkets.keyLevels")}
               </button>
+            </div>
+            ))}
+            </div>
+            </div>
             </div>
           </div>
         );

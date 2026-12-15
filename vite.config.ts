@@ -2,6 +2,9 @@ import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { nodePolyfills } from 'vite-plugin-node-polyfills'
 import type { Plugin } from 'vite'
+import path from 'node:path'
+import fs from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import { getFinanceNews, type FinanceSection } from './lib/financeNews'
 
 // Dev: the same /finance-news route the live site's middleware.ts serves.
@@ -19,10 +22,32 @@ const financeNewsDev = (): Plugin => ({
   },
 });
 
+// Dev: the Learn guides are static pages written at build time
+// (scripts/build-learn.mjs), so the dev server has no /learn pages. Render
+// them on each request into node_modules/.learn-dev and serve the file, so
+// edits to content/learn/articles.mjs show on a plain reload.
+const learnDev = (): Plugin => ({
+  name: 'learn-dev',
+  configureServer(server) {
+    const outDir = path.resolve('node_modules/.learn-dev');
+    server.middlewares.use('/learn', (req, res, next) => {
+      const slug = (req.url || '/').split(/[?#]/)[0].replace(/^\/+|\/+$/g, '').replace(/\.html$/, '');
+      if (slug && !/^[a-z0-9-]+$/.test(slug)) return next();
+      try {
+        execFileSync(process.execPath, ['scripts/build-learn.mjs', outDir], { stdio: 'ignore' });
+        const file = path.join(outDir, slug ? `learn/${slug}.html` : 'learn.html');
+        if (!fs.existsSync(file)) return next();
+        res.setHeader('content-type', 'text/html; charset=utf-8');
+        res.end(fs.readFileSync(file));
+      } catch { next(); }
+    });
+  },
+});
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
   return {
-    plugins: [react(), nodePolyfills(), financeNewsDev()],
+    plugins: [react(), nodePolyfills(), financeNewsDev(), learnDev()],
     resolve: {
       alias: {
         '@api/coinglass-api': new URL('.api/apis/coinglass-api/index.ts', import.meta.url).pathname,

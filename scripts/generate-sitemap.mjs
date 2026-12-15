@@ -47,6 +47,10 @@ const PATH_ALIAS = { candleai: "candleinsights", heatmap: "liquidationheatmap", 
 pages.forEach((p) => add(`/${PATH_ALIAS[p] ?? p}`, "0.6", "daily"));
 // Static pages (public/*.html served at a clean path — see vercel.json).
 add("/about", "0.7", "monthly");
+// Learn guides (written to dist/ by scripts/build-learn.mjs).
+const { ARTICLES } = await import(new URL("../content/learn/articles.mjs", import.meta.url).href);
+add("/learn", "0.8", "weekly");
+ARTICLES.forEach((a) => add(`/learn/${a.slug}`, "0.8", "monthly"));
 
 writeFileSync(
   join(root, "public/sitemap.xml"),

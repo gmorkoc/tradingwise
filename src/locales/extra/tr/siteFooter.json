@@ -4,6 +4,45 @@
     "about": "Hakkımızda",
     "support": "Destek",
     "terms": "Kullanım Koşulları",
-    "privacy": "Gizlilik Politikası"
+    "privacy": "Gizlilik Politikası",
+    "popularCharts": "Popüler grafikler",
+    "coinChart": "{{name}} fiyat grafiği",
+    "product": "Ürün",
+    "company": "Şirket",
+    "legal": "Yasal",
+    "advanceChart": "Gelişmiş Grafik",
+    "tagline": "Canlı kripto grafikleri, likidasyon verileri ve yapay zekâ destekli işlem fikirleri tek bir yerde.",
+    "rights": "Tüm hakları saklıdır",
+    "popularSearches": "Popüler aramalar",
+    "learn": "Öğren",
+    "guides": {
+      "liqHeatmap": "Likidasyon ısı haritası rehberi",
+      "longShort": "Long/short oranı nedir?",
+      "funding": "Fonlama oranları rehberi",
+      "openInterest": "Açık pozisyon nedir?",
+      "liquidations": "Kripto likidasyonları nasıl işler?",
+      "candles": "Mum grafikleri nasıl okunur?",
+      "rsi": "RSI göstergesi rehberi",
+      "riskReward": "Pozisyon büyüklüğü ve risk/ödül"
+    },
+    "search": {
+      "cryptoPrices": "Bugünkü kripto para fiyatları",
+      "bestToBuy": "Şimdi alınacak en iyi kripto paralar",
+      "tradingCharts": "Kripto trading grafikleri",
+      "btcLiqHeatmap": "Bitcoin likidasyon ısı haritası",
+      "liqLevels": "Kripto likidasyon seviyeleri",
+      "longShort": "Kripto long/short oranı",
+      "tradingSignals": "Kripto al-sat sinyalleri",
+      "aiChartAnalysis": "Yapay zekâ ile kripto grafik analizi",
+      "btcModels": "Bitcoin fiyat modelleri",
+      "marketHeatmap": "Kripto piyasa ısı haritası",
+      "whaleTracker": "Hyperliquid balina takibi",
+      "cryptoNews": "Bugünkü kripto haberleri"
+    },
+    "ctaTitle": "Avantajın burada başlıyor.",
+    "ctaBody": "Likidasyon haritaları, canlı sinyaller ve grafiği seninle birlikte okuyan bir yapay zekâ ajanı.",
+    "signUpFree": "Ücretsiz kaydol",
+    "alsoOnMobile": "iPhone ve Android'de de var",
+    "disclaimer": "coinhintz piyasa verilerini ve analizlerini yalnızca bilgilendirme amacıyla sunar. Bu sitedeki hiçbir içerik finansal, yatırım veya işlem tavsiyesi değildir. Kripto varlıklar oynaktır ve para kaybedebilirsiniz; işlem yapmadan önce kendi araştırmanızı yapın ve durumunuzu değerlendirin."
   }
 }

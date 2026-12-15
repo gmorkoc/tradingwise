@@ -4,6 +4,45 @@
     "about": "Chi siamo",
     "support": "Assistenza",
     "terms": "Termini di utilizzo",
-    "privacy": "Informativa sulla privacy"
+    "privacy": "Informativa sulla privacy",
+    "popularCharts": "Grafici popolari",
+    "coinChart": "Grafico del prezzo di {{name}}",
+    "product": "Prodotto",
+    "company": "Azienda",
+    "legal": "Note legali",
+    "advanceChart": "Grafico avanzato",
+    "tagline": "Grafici cripto in tempo reale, dati sulle liquidazioni e idee di trading con l'IA in un unico posto.",
+    "rights": "Tutti i diritti riservati",
+    "popularSearches": "Ricerche popolari",
+    "learn": "Impara",
+    "guides": {
+      "liqHeatmap": "Heatmap delle liquidazioni",
+      "longShort": "Rapporto long/short spiegato",
+      "funding": "Funding rate spiegati",
+      "openInterest": "Cos'è l'open interest?",
+      "liquidations": "Come funzionano le liquidazioni",
+      "candles": "Come leggere le candele",
+      "rsi": "Guida all'indicatore RSI",
+      "riskReward": "Dimensione posizione e rischio/rendimento"
+    },
+    "search": {
+      "cryptoPrices": "Prezzi delle criptovalute oggi",
+      "bestToBuy": "Migliori cripto da comprare ora",
+      "tradingCharts": "Grafici di trading cripto",
+      "btcLiqHeatmap": "Heatmap delle liquidazioni di Bitcoin",
+      "liqLevels": "Livelli di liquidazione cripto",
+      "longShort": "Rapporto long/short cripto",
+      "tradingSignals": "Segnali di trading cripto",
+      "aiChartAnalysis": "Analisi dei grafici cripto con IA",
+      "btcModels": "Modelli di prezzo di Bitcoin",
+      "marketHeatmap": "Heatmap del mercato cripto",
+      "whaleTracker": "Tracker delle balene di Hyperliquid",
+      "cryptoNews": "Notizie cripto di oggi"
+    },
+    "ctaTitle": "Il tuo vantaggio inizia qui.",
+    "ctaBody": "Mappe delle liquidazioni, segnali in tempo reale e un agente IA che legge il grafico con te.",
+    "signUpFree": "Registrati gratis",
+    "alsoOnMobile": "Anche su iPhone e Android",
+    "disclaimer": "coinhintz fornisce dati e analisi di mercato solo a scopo informativo. Nulla su questo sito costituisce consulenza finanziaria, di investimento o di trading. Le cripto-attività sono volatili e puoi perdere denaro; informati da solo e valuta la tua situazione prima di fare trading."
   }
 }

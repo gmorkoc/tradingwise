@@ -4,6 +4,45 @@
     "about": "Acerca de",
     "support": "Soporte",
     "terms": "Términos de uso",
-    "privacy": "Política de privacidad"
+    "privacy": "Política de privacidad",
+    "popularCharts": "Gráficos populares",
+    "coinChart": "Gráfico de precio de {{name}}",
+    "product": "Producto",
+    "company": "Empresa",
+    "legal": "Legal",
+    "advanceChart": "Gráfico avanzado",
+    "tagline": "Gráficos cripto en vivo, datos de liquidaciones e ideas de trading con IA en un solo lugar.",
+    "rights": "Todos los derechos reservados",
+    "popularSearches": "Búsquedas populares",
+    "learn": "Aprende",
+    "guides": {
+      "liqHeatmap": "Mapa de calor de liquidaciones",
+      "longShort": "Ratio long/short explicado",
+      "funding": "Tasas de financiación explicadas",
+      "openInterest": "¿Qué es el interés abierto?",
+      "liquidations": "Cómo funcionan las liquidaciones",
+      "candles": "Cómo leer velas japonesas",
+      "rsi": "Guía del indicador RSI",
+      "riskReward": "Tamaño de posición y riesgo/beneficio"
+    },
+    "search": {
+      "cryptoPrices": "Precios de criptomonedas hoy",
+      "bestToBuy": "Mejores criptos para comprar ahora",
+      "tradingCharts": "Gráficos de trading cripto",
+      "btcLiqHeatmap": "Mapa de calor de liquidaciones de Bitcoin",
+      "liqLevels": "Niveles de liquidación cripto",
+      "longShort": "Ratio long/short cripto",
+      "tradingSignals": "Señales de trading cripto",
+      "aiChartAnalysis": "Análisis de gráficos cripto con IA",
+      "btcModels": "Modelos de precio de Bitcoin",
+      "marketHeatmap": "Mapa de calor del mercado cripto",
+      "whaleTracker": "Rastreador de ballenas de Hyperliquid",
+      "cryptoNews": "Noticias cripto de hoy"
+    },
+    "ctaTitle": "Tu ventaja empieza aquí.",
+    "ctaBody": "Mapas de liquidaciones, señales en vivo y un agente de IA que lee el gráfico contigo.",
+    "signUpFree": "Regístrate gratis",
+    "alsoOnMobile": "También en iPhone y Android",
+    "disclaimer": "coinhintz ofrece datos y análisis de mercado solo con fines informativos. Nada en este sitio es asesoramiento financiero, de inversión ni de trading. Los criptoactivos son volátiles y puedes perder dinero; investiga por tu cuenta y ten en cuenta tu situación antes de operar."
   }
 }

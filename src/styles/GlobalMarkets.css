@@ -1675,6 +1675,72 @@ html:not([data-theme="light"]) .gmh-pill--ask { color: #bfdbfe; }
 /* Hero block: first thing in the Markets (left) column. */
 .gm-wrap > .gmh-block { order: -10; }
 .gmh-block .gmh-pills { margin-bottom: 0; }
+
+/* Pill bar: phones keep the plain swipe row (one set, no label). */
+.gmh-pillbar-label, .gmh-pillbar-pause, .gmh-pills-dup { display: none; }
+.gmh-pills-track, .gmh-pills-set { display: flex; gap: 10px; }
+/* Customize sits fixed at the start of the row; the rest scroll past it. */
+.gmh-pillbar { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.gmh-pillbar .gmh-pills { flex: 1; min-width: 0; }
+.gmh-pillbar-customize { flex-shrink: 0; }
+/* Desktop: label + pause button, then the pills scroll by on their own
+   (like the Weekly Forecasts strip); hover or the button pauses it. */
+@media (min-width: 901px) {
+  .gmh-pillbar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    padding: 6px 0;
+    border-block: 1px solid color-mix(in srgb, var(--color-text) 7%, transparent);
+  }
+  .gmh-pillbar-label {
+    display: block;
+    flex-shrink: 0;
+    padding-left: 4px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--color-text);
+    white-space: nowrap;
+  }
+  .gmh-pillbar-pause,
+  .gmh-pillbar-pause:hover {
+    all: unset;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    color: var(--color-text-muted);
+    box-shadow: inset 0 0 0 1px var(--color-border);
+  }
+  .gmh-pillbar-pause:hover { color: var(--color-text); }
+  .gmh-pillbar-pause:focus-visible { outline: 2px solid #3861fb; outline-offset: 2px; }
+  .gmh-pillbar .gmh-pills {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    padding: 2px 0;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 64px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 64px), transparent);
+  }
+  .gmh-pillbar .gmh-pills-dup { display: flex; }
+  /* Each set carries a trailing gap so −50% lands exactly on the copy. */
+  .gmh-pillbar .gmh-pills-track { gap: 0; width: max-content; animation: gmh-pills-scroll 60s linear infinite; }
+  .gmh-pillbar .gmh-pills-set { padding-right: 10px; }
+  .gmh-pillbar:hover .gmh-pills-track,
+  .gmh-pillbar--paused .gmh-pills-track { animation-play-state: paused; }
+}
+@keyframes gmh-pills-scroll { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .gmh-pillbar .gmh-pills-track { animation: none !important; }
+  .gmh-pillbar .gmh-pills { overflow-x: auto; }
+  .gmh-pillbar .gmh-pills-dup { display: none !important; }
+}
 /* Fit pass: Market Status tiles + Community posts inside the 226px card. */
 .gmh-ms, .gmh-ms-col { gap: 6px; }
 .gmh-ms .gmh-tile { padding: 6px 10px; gap: 2px; }
@@ -1790,6 +1856,8 @@ html:not([data-theme="light"]) .gmh-pill--ask { color: #bfdbfe; }
   }
   .gmh-dots span.on { width: 18px; background: var(--color-text); }
   .gmh-block .gmh-pills { margin: 0 -16px; padding: 0 36px 0 16px; }
+  /* Customize sits at the page edge, so the swipe row only bleeds right. */
+  .gmh-block .gmh-pillbar .gmh-pills { margin: 0 -16px 0 0; padding: 0 36px 0 0; }
   .gmh-pill { height: 32px; }
 }
 
