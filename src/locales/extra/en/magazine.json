@@ -1,0 +1,12 @@
+{
+  "magazine": {
+    "title": "Magazine",
+    "menu": "Magazine",
+    "dek": "Daily original analysis of the stories moving Bitcoin and the crypto market.",
+    "loading": "Loading articles…",
+    "empty": "The first articles are on their way.",
+    "error": "Couldn't load the Magazine. Check your connection and try again.",
+    "analysis": "Analysis",
+    "englishOnly": "Articles are published in English. Not financial advice."
+  }
+}

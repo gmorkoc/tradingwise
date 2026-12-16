@@ -43,6 +43,7 @@ import { BuySignals } from "./components/BuySignals";
 import { useBuySignalRealtime } from "./hooks/useBuySignalRealtime";
 import { ProfilePage } from "./components/ProfilePage";
 import { TutorialPage } from "./components/TutorialPage";
+import { MagazineSheet } from "./components/MagazineSheet";
 // OrderBook (full bid/ask ladder) — commented out, not deleted, along with
 // its call site below; replaced there by OrderFlowPanel.
 // import { OrderBook } from "./components/OrderBook";
@@ -5186,6 +5187,7 @@ function AppDashboard({
                             <nav className="smf-col" aria-label={t("siteFooter.learn")}>
                               <h2 className="smf-head">{fic(["M2 6l10-4 10 4-10 4z", "M6 8v6c0 2 3 4 6 4s6-2 6-4V8"], "smf-head-ic")}<a href="/learn" className="smf-head-link">{t("siteFooter.learn")}</a></h2>
                               <ul>
+                                <li><a href="/magazine">{fic(FD.doc)}{t("siteFooter.magazine")}</a></li>
                                 {[
                                   ["liquidation-heatmap", "liqHeatmap"], ["long-short-ratio", "longShort"], ["funding-rate", "funding"],
                                   ["open-interest", "openInterest"], ["crypto-liquidations", "liquidations"],
@@ -6552,6 +6554,7 @@ function AppGate() {
         theme={theme}
         setTheme={setTheme}
       />
+      <MagazineSheet />
       {showAuth && <AuthModal initialView={authView ?? undefined} onClose={() => {
         setShowAuth(false); setAuthView(null);
         // Closed without signing in → don't pop the plan picker later, and

@@ -5,7 +5,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { BottomSheet } from "./BottomSheet";
+import { useAuth } from "../contexts/AuthContext";
 import "../styles/ConsensusStrip.css";
+
+// Opens the sign-up screen (App.tsx listens for "open-auth").
+const openSignUp = () => window.dispatchEvent(new CustomEvent("open-auth", { detail: { view: "signup" } }));
 
 export type ConsensusTone = "bull" | "bear" | "neutral";
 
@@ -49,6 +53,7 @@ const LockIcon = ({ size = 11 }: { size?: number }) => (
 export function ConsensusStrip({ coinName, timeframe, items, variant, tapToOpen = false, hideLine = false, onSummary }: Props) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const { t } = useTranslation();
+  const { user } = useAuth();
   // Sheet: which row is expanded in place (ProVision opens first).
   const [expanded, setExpanded] = useState<string | null>(null);
   const openSheet = () => {
@@ -67,18 +72,36 @@ export function ConsensusStrip({ coinName, timeframe, items, variant, tapToOpen 
   const countLine = read.length
     ? lead === "neutral" ? t("consensusStrip.noClearSide", { n: read.length }) : t(`consensusStrip.agreeCount.${lead}`, { n: agree, total: read.length })
     : t("consensusStrip.noReads");
+  // Signed out: the consensus is a buy/sell read — trading advice — so it
+  // needs a (free) account. Nothing below the sign-in prompt renders.
+  const signedOut = !user;
   const onSummaryRef = useRef(onSummary);
   onSummaryRef.current = onSummary;
-  useEffect(() => { onSummaryRef.current?.({ lead, headline, countLine }); }, [lead, headline, countLine]);
+  useEffect(() => {
+    if (signedOut) onSummaryRef.current?.({ lead: "neutral", headline: t("consensusStrip.signIn"), countLine: t("consensusStrip.signInSub") });
+    else onSummaryRef.current?.({ lead, headline, countLine });
+  }, [lead, headline, countLine, signedOut, t]);
   // Opened from elsewhere (the first slide under the chart on phones).
   const openSheetRef = useRef(openSheet);
-  openSheetRef.current = openSheet;
+  openSheetRef.current = signedOut ? openSignUp : openSheet;
   useEffect(() => {
     if (!tapToOpen) return;
     const onOpen = () => openSheetRef.current();
     window.addEventListener("open-consensus-sheet", onOpen);
     return () => window.removeEventListener("open-consensus-sheet", onOpen);
   }, [tapToOpen]);
+
+  if (signedOut) {
+    if (hideLine) return null;
+    return (
+      <button type="button" className={`cns-signin cns-signin--${variant}`} onClick={openSignUp}>
+        <span className="cns-line-title">{t("consensusStrip.title")}</span>
+        <span className="cns-line-coin">{coinName} · {timeframe}</span>
+        <span className="cns-signin-cta"><LockIcon size={12} />{t("consensusStrip.signIn")}</span>
+        <span className="cns-signin-sub">{t("consensusStrip.signInSub")}</span>
+      </button>
+    );
+  }
 
   // Full breakdown: the ring + one row per tool. Shown on its own
   // (variant "card") or inside the phone bottom sheet. `afterTap` runs

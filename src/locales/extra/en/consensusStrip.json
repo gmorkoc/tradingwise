@@ -1,6 +1,8 @@
 {
   "consensusStrip": {
     "title": "Consensus",
+    "signIn": "Sign in to see the consensus",
+    "signInSub": "Free account · every tool's buy/sell read in one place",
     "aria": "coinhintz consensus",
     "mixedPicture": "Mixed picture",
     "leaning": { "bull": "Leaning bullish", "bear": "Leaning bearish" },

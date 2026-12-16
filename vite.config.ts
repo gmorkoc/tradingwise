@@ -6,6 +6,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { getFinanceNews, type FinanceSection } from './lib/financeNews'
+import { handleMagazine } from './lib/magazine'
 
 // Dev: the same /finance-news route the live site's middleware.ts serves.
 const financeNewsDev = (): Plugin => ({
@@ -44,10 +45,31 @@ const learnDev = (): Plugin => ({
   },
 });
 
+// Dev: the Magazine pages the live site's middleware.ts renders from
+// Supabase (lib/magazine.ts), so /magazine works on localhost too.
+const magazineDev = (): Plugin => ({
+  name: 'magazine-dev',
+  configureServer(server) {
+    const serve = async (req: { originalUrl?: string; url?: string }, res: import('node:http').ServerResponse, next: () => void) => {
+      const pathname = (req.originalUrl || req.url || '/').split(/[?#]/)[0];
+      const out = await handleMagazine(pathname);
+      if (!out) return next();
+      res.statusCode = out.status;
+      out.headers.forEach((v, k) => { if (k !== 'cache-control') res.setHeader(k, v); });
+      res.setHeader('cache-control', 'no-store');
+      res.end(await out.text());
+    };
+    server.middlewares.use('/magazine-sitemap.xml', serve);
+    server.middlewares.use('/magazine', serve);
+  },
+});
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
+  // lib/magazine.ts reads the anon key from process.env (as on Vercel).
+  process.env.VITE_SUPABASE_ANON_KEY ??= env.VITE_SUPABASE_ANON_KEY
   return {
-    plugins: [react(), nodePolyfills(), financeNewsDev(), learnDev()],
+    plugins: [react(), nodePolyfills(), financeNewsDev(), learnDev(), magazineDev()],
     resolve: {
       alias: {
         '@api/coinglass-api': new URL('.api/apis/coinglass-api/index.ts', import.meta.url).pathname,

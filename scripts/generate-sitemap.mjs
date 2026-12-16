@@ -56,5 +56,8 @@ writeFileSync(
   join(root, "public/sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`,
 );
-writeFileSync(join(root, "public/robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+// Magazine articles change daily, so they get their own live sitemap
+// (served by middleware.ts from Supabase, lib/magazine.ts).
+add("/magazine", "0.8", "daily");
+writeFileSync(join(root, "public/robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\nSitemap: ${SITE}/magazine-sitemap.xml\n`);
 console.log(`sitemap: ${urls.length} URLs (${coins.length} coins, ${pages.length} pages)`);

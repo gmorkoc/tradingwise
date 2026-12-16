@@ -83,6 +83,29 @@ button.cns-extra { cursor: pointer; }
 button.cns-extra:hover { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
 
 /* ── Desktop line (matches the Signal Check strip) ─────────────────── */
+/* Signed out: one sign-in row in place of the consensus. */
+.cns-signin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  margin: 6px 0;
+  padding: 10px 0;
+  border: none;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 9%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--color-text) 9%, transparent);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cns-signin--card,
+.cns-signin--panel { padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--color-text) 9%, transparent); border-radius: 14px; }
+.cns-signin-cta { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--color-primary, #3b82f6); }
+.cns-signin-sub { font-size: 12px; color: var(--color-text-muted); }
+.cns-signin:hover .cns-signin-cta { text-decoration: underline; }
 .cns-line {
   display: flex;
   flex-wrap: nowrap;

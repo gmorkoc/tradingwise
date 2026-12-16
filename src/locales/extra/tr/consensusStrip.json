@@ -1,6 +1,8 @@
 {
   "consensusStrip": {
     "title": "Konsensüs",
+    "signIn": "Konsensüsü görmek için giriş yap",
+    "signInSub": "Ücretsiz hesap · her aracın al/sat görüşü tek yerde",
     "aria": "coinhintz konsensüsü",
     "mixedPicture": "Karışık görünüm",
     "leaning": { "bull": "Yükseliş eğilimli", "bear": "Düşüş eğilimli" },

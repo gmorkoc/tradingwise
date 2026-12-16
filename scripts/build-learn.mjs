@@ -93,14 +93,14 @@ function page({ path, title, description, body, ld, ogType = "article" }) {
 <body>
 <header class="top"><div class="top-in">
 <a class="brand" href="/">${LOGO}<span>coinhint<b>z</b></span></a>
-<nav aria-label="Main"><a href="/learn">Learn</a><a href="/">Markets</a><a href="/chart/bitcoin">Charts</a></nav>
+<nav aria-label="Main"><a href="/magazine">Magazine</a><a href="/learn">Learn</a><a href="/">Markets</a><a href="/chart/bitcoin">Charts</a></nav>
 </div></header>
 <main class="wrap">
 ${body}
 </main>
 <footer class="foot"><div class="foot-in">
 <span>© ${UPDATED.slice(0, 4)} coinhintz</span>
-<a href="/learn">Learn</a><a href="/">Crypto markets</a><a href="/liquidationheatmap">Liquidation heatmap</a><a href="/long-short-ratio">Long/short ratio</a><a href="/about">About</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a>
+<a href="/magazine">Magazine</a><a href="/learn">Learn</a><a href="/">Crypto markets</a><a href="/liquidationheatmap">Liquidation heatmap</a><a href="/long-short-ratio">Long/short ratio</a><a href="/about">About</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a>
 </div></footer>
 </body>
 </html>

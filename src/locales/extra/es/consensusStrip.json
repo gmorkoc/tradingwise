@@ -1,6 +1,8 @@
 {
   "consensusStrip": {
     "title": "Consenso",
+    "signIn": "Inicia sesión para ver el consenso",
+    "signInSub": "Cuenta gratuita · la lectura de compra/venta de cada herramienta en un lugar",
     "aria": "Consenso de coinhintz",
     "mixedPicture": "Panorama mixto",
     "leaning": { "bull": "Tendencia alcista", "bear": "Tendencia bajista" },

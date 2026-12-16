@@ -67,6 +67,7 @@ const ICONS: Record<string, string[]> = {
   leverage: ["M13 2L3 14h9l-1 8 10-12h-9l1-8z"],
   patterns: ["M4 19.5A2.5 2.5 0 016.5 17H20", "M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"],
   tutorials: ["M22 10L12 5 2 10l10 5 10-5z", "M6 12v5c3 3 9 3 12 0v-5"],
+  magazine: ["M4 4h13a1 1 0 011 1v14a1 1 0 001 1H6a2 2 0 01-2-2z", "M18 8h2a1 1 0 011 1v9a2 2 0 01-2 2", "M8 8h6", "M8 12h6", "M8 16h4"],
   guide: ["M9 18h6", "M10 22h4", "M12 2a7 7 0 00-4 12.74V17h8v-2.26A7 7 0 0012 2z"],
   contact: ["M4 4h16a2 2 0 012 2v12a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2z", "M22 6l-10 7L2 6"],
   signout: ["M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4", "M16 17l5-5-5-5", "M21 12H9"],
@@ -298,6 +299,11 @@ export const Drawer: React.FC<DrawerProps> = ({
 
                 <div className="drawer-row drawer-row--clickable" onClick={() => { onClose(); onOpenTutorials(); }}>
                   <span className="drawer-row-lead"><Ico name="tutorials" /><span className="drawer-row-label">{t("drawer2.tradingTutorials", "Trading Tutorials")}</span></span>
+                  <Chevron />
+                </div>
+
+                <div className="drawer-row drawer-row--clickable" onClick={() => { onClose(); window.dispatchEvent(new Event("open-magazine")); }}>
+                  <span className="drawer-row-lead"><Ico name="magazine" /><span className="drawer-row-label">{t("magazine.menu")}</span></span>
                   <Chevron />
                 </div>
               </div>

@@ -1,0 +1,12 @@
+{
+  "magazine": {
+    "title": "Revista",
+    "menu": "Revista",
+    "dek": "Análisis original diario de las noticias que mueven Bitcoin y el mercado cripto.",
+    "loading": "Cargando artículos…",
+    "empty": "Los primeros artículos están en camino.",
+    "error": "No se pudo cargar la Revista. Revisa tu conexión e inténtalo de nuevo.",
+    "analysis": "Análisis",
+    "englishOnly": "Los artículos se publican en inglés. No es asesoramiento financiero."
+  }
+}
