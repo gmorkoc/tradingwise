@@ -59,6 +59,8 @@
     },
     "desk": {
       "kicker": "Señal técnica",
+      "signIn": "Inicia sesión para ver la señal de Compra/Venta",
+      "signInSub": "Cuenta gratuita · puntuación, veredictos por temporalidad e historial de 40 velas",
       "votesBuy": "compra",
       "votesNeutral": "neutral",
       "votesSell": "venta",
@@ -106,13 +108,15 @@
       "indicator": "Indicador",
       "value": "Valor",
       "action": "Acción",
-      "bbWidth": "Ancho de Bollinger"
+      "bbWidth": "Ancho de Bollinger",
+      "signInAction": "Inicia sesión para ver Compra/Venta"
     },
     "levels": {
       "price": "Precio",
       "pivot": "Pivote",
       "longStop": "Stop long · 1.5 ATR",
-      "shortStop": "Stop short · 1.5 ATR"
+      "shortStop": "Stop short · 1.5 ATR",
+      "stopsGate": "Regístrate gratis para ver los niveles de stop"
     },
     "frames": {
       "15min": "15 min",
@@ -128,7 +132,9 @@
       "acrossTf": "En todas las temporalidades",
       "allIndicators": "Todos los indicadores",
       "keyLevels": "Niveles clave · pivotes clásicos",
-      "disclaimer": "Lecturas de indicadores, no es asesoramiento financiero."
+      "disclaimer": "Lecturas de indicadores, no es asesoramiento financiero.",
+      "askAgent": "Pregunta a Agent ready sobre este setup",
+      "askPrompt": "Explica los indicadores técnicos de {{name}} en el gráfico de {{frame}} y dame un plan de trading."
     },
     "seasonals": {
       "emptyTitle": "Sin datos estacionales",

@@ -59,6 +59,8 @@
     },
     "desk": {
       "kicker": "Teknik sinyal",
+      "signIn": "Al/Sat sinyalini görmek için giriş yap",
+      "signInSub": "Ücretsiz hesap · skor, zaman dilimlerine göre kararlar ve 40 mumluk geçmiş",
       "votesBuy": "al",
       "votesNeutral": "nötr",
       "votesSell": "sat",
@@ -106,13 +108,15 @@
       "indicator": "Gösterge",
       "value": "Değer",
       "action": "İşlem",
-      "bbWidth": "Bollinger genişliği"
+      "bbWidth": "Bollinger genişliği",
+      "signInAction": "Al/Sat için giriş yap"
     },
     "levels": {
       "price": "Fiyat",
       "pivot": "Pivot",
       "longStop": "Long stop · 1.5 ATR",
-      "shortStop": "Short stop · 1.5 ATR"
+      "shortStop": "Short stop · 1.5 ATR",
+      "stopsGate": "Stop seviyelerini görmek için ücretsiz kaydol"
     },
     "frames": {
       "15min": "15 dk",
@@ -128,7 +132,9 @@
       "acrossTf": "Tüm zaman dilimlerinde",
       "allIndicators": "Tüm göstergeler",
       "keyLevels": "Kilit seviyeler · klasik pivotlar",
-      "disclaimer": "Gösterge okumalarıdır, finansal tavsiye değildir."
+      "disclaimer": "Gösterge okumalarıdır, finansal tavsiye değildir.",
+      "askAgent": "Bu kurulumu Agent ready'ye sor",
+      "askPrompt": "{{frame}} grafiğinde {{name}} teknik göstergelerini açıkla ve bana bir işlem planı ver."
     },
     "seasonals": {
       "emptyTitle": "Mevsimsel veri yok",

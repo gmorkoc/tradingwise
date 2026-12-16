@@ -9,6 +9,7 @@ import { coinglass, fetchBn, COINS, type CandleDataPoint } from "../services/coi
 import { calcEMA, calcRSIArray, calcBB, calcATR } from "../services/indicators";
 import { fetchBrief, fetchCoinNews, type BriefItem } from "./DailyBrief";
 import { BottomSheet } from "./BottomSheet";
+import { useAuth } from "../contexts/AuthContext";
 import { getExchangeMarkets, getCoinDetails, usePaprikaShown, type ExchangeMarket, type CoinDetails } from "../services/marketData";
 import "../styles/CoinPageTabs.css";
 
@@ -578,7 +579,7 @@ export function technicalsLean(c: CandleDataPoint[]): { score: number; tone: "bu
 const sigLabel = (s: Signal) => i18n.t(`coinTabs.verdict.${s}`);
 
 // ── Signal desk: score + its history, group read-outs, indicator heatmap ──
-function SignalDesk({ data, history }: { data: TechData; history: number[] }) {
+function SignalDesk({ data, history, locked }: { data: TechData; history: number[]; locked: boolean }) {
   const all = verdictOf([...data.oscillators, ...data.mas]);
   const osc = verdictOf(data.oscillators), ma = verdictOf(data.mas);
   const tone = toneOfScore(all.score);
@@ -601,6 +602,16 @@ function SignalDesk({ data, history }: { data: TechData; history: number[] }) {
   ];
   return (
     <div className="sgd">
+      {locked ? (
+        // Signed out: the score, Buy/Sell verdicts and their history are
+        // trading advice — none of it renders, only a sign-in prompt.
+        <button type="button" className="sgd-top sgd-locked" onClick={openSignUp}>
+          <span className="sgd-kicker">{t("coinTabs.desk.kicker")}</span>
+          <span className="sgd-locked-fake" aria-hidden="true"><b>00</b><i>Neutral</i></span>
+          <span className="sgd-locked-cta"><LockIcon />{t("coinTabs.desk.signIn")}</span>
+          <span className="sgd-locked-sub">{t("coinTabs.desk.signInSub")}</span>
+        </button>
+      ) : (
       <div className="sgd-top">
         <div className="sgd-score">
           <span className="sgd-kicker">{t("coinTabs.desk.kicker")}</span>
@@ -638,9 +649,11 @@ function SignalDesk({ data, history }: { data: TechData; history: number[] }) {
           </svg>
         </div>
       </div>
+      )}
       <div className="sgd-heat" aria-label={t("coinTabs.desk.everyIndicator")}>
         {tiles.map((t) => (
-          <div key={t.k} className={`sgd-tile sgd-tile--${t.s}`} title={`${t.k}: ${t.v} — ${sigLabel(t.s)}`}>
+          // Signed out: raw readings only, no buy/sell colouring.
+          <div key={t.k} className={`sgd-tile${locked ? "" : ` sgd-tile--${t.s}`}`} title={locked ? `${t.k}: ${t.v}` : `${t.k}: ${t.v} — ${sigLabel(t.s)}`}>
             <span className="sgd-tile-k">{t.k}</span>
             <span className="sgd-tile-v">{t.v}</span>
           </div>
@@ -703,13 +716,21 @@ function MacdBars({ hist }: { hist: number[] }) {
     </svg>
   );
 }
-function OscCard({ row, caption, children }: { row: TechRow | undefined; caption: string; children: React.ReactNode }) {
+// Opens the sign-up screen (App.tsx listens for "open-auth").
+const openSignUp = () => window.dispatchEvent(new CustomEvent("open-auth", { detail: { view: "signup" } }));
+const LockIcon = () => (
+  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+);
+
+function OscCard({ row, caption, locked, children }: { row: TechRow | undefined; caption: string; locked?: boolean; children: React.ReactNode }) {
   if (!row) return null;
   return (
     <div className="tch-card">
       <div className="tch-card-head">
         <span className="tch-card-name">{row.name}</span>
-        <span className={`tch-chip tch-chip--${row.signal}`}>{sigLabel(row.signal)}</span>
+        {locked
+          ? <button type="button" className="tch-chip tch-act-locked" onClick={openSignUp} aria-label={i18n.t("coinTabs.table.signInAction")}><LockIcon /></button>
+          : <span className={`tch-chip tch-chip--${row.signal}`}>{sigLabel(row.signal)}</span>}
       </div>
       <strong className="tch-card-value">{row.value}</strong>
       <div className="tch-card-viz">{children}</div>
@@ -717,7 +738,7 @@ function OscCard({ row, caption, children }: { row: TechRow | undefined; caption
     </div>
   );
 }
-function Oscillators({ data }: { data: TechData }) {
+function Oscillators({ data, locked }: { data: TechData; locked: boolean }) {
   const [rsiRow, stochRow, macdRow, momRow] = data.oscillators;
   const r = data.rsi.v;
   const { k, hi, lo } = data.stoch;
@@ -730,11 +751,11 @@ function Oscillators({ data }: { data: TechData }) {
   const closes = data.mom.closes;
   return (
     <div className="tch-cards">
-      <OscCard row={rsiRow} caption={r === null ? t("coinTabs.osc.rsiNA") : r < 30 ? t("coinTabs.osc.rsiOversold") : r > 70 ? t("coinTabs.osc.rsiOverbought") : t("coinTabs.osc.rsiMid")}>
+      <OscCard locked={locked} row={rsiRow} caption={r === null ? t("coinTabs.osc.rsiNA") : r < 30 ? t("coinTabs.osc.rsiOversold") : r > 70 ? t("coinTabs.osc.rsiOverbought") : t("coinTabs.osc.rsiMid")}>
         <Spark values={data.rsi.series} min={0} max={100} cls="tch-c-violet"
           zones={[{ from: 0, to: 30, cls: "tch-zone-buy" }, { from: 70, to: 100, cls: "tch-zone-sell" }]} lines={[30, 70]} dots={[data.rsi.series.length - 1]} />
       </OscCard>
-      <OscCard row={stochRow} caption={t("coinTabs.osc.stoch", { k: k.toFixed(0) })}>
+      <OscCard locked={locked} row={stochRow} caption={t("coinTabs.osc.stoch", { k: k.toFixed(0) })}>
         <div className="tch-range">
           <div className="tch-range-track">
             <span className="tch-range-zone tch-range-zone--low" />
@@ -747,10 +768,10 @@ function Oscillators({ data }: { data: TechData }) {
           </div>
         </div>
       </OscCard>
-      <OscCard row={macdRow} caption={macdCap}>
+      <OscCard locked={locked} row={macdRow} caption={macdCap}>
         <MacdBars hist={h} />
       </OscCard>
-      <OscCard row={momRow} caption={t(data.mom.pct >= 0 ? "coinTabs.osc.momUp" : "coinTabs.osc.momDown", { v: Math.abs(data.mom.pct).toFixed(2) })}>
+      <OscCard locked={locked} row={momRow} caption={t(data.mom.pct >= 0 ? "coinTabs.osc.momUp" : "coinTabs.osc.momDown", { v: Math.abs(data.mom.pct).toFixed(2) })}>
         <Spark values={closes} cls={data.mom.pct >= 0 ? "tch-c-up" : "tch-c-down"} dots={closes.length > 10 ? [closes.length - 11, closes.length - 1] : [closes.length - 1]} />
       </OscCard>
     </div>
@@ -790,13 +811,14 @@ type TechFrame = "15min" | "1h" | "4h" | "1day" | "1week";
 const MTF: { id: TechFrame; label: string }[] = [
   { id: "15min", label: "15m" }, { id: "1h", label: "1H" }, { id: "4h", label: "4H" }, { id: "1day", label: "1D" }, { id: "1week", label: "1W" },
 ];
-function Pill({ rows }: { rows: TechRow[] }) {
+function Pill({ rows, locked }: { rows: TechRow[]; locked?: boolean }) {
+  if (locked) return <span className="tch-pill tch-pill--locked" aria-hidden="true"><LockIcon /></span>;
   const v = verdictOf(rows);
   return <span className={`tch-pill tch-pill--${toneOfScore(v.score)}${Math.abs(v.score) > 0.5 ? " tch-pill--strong" : ""}`}>{v.label}</span>;
 }
 // Every timeframe at a glance: oscillators, moving averages, overall, plus
 // RSI and where price sits vs the 20 / 50 EMA. Click a row to open it.
-function MtfMatrix({ coin, frame, onPick }: { coin: string; frame: TechFrame; onPick: (f: TechFrame) => void }) {
+function MtfMatrix({ coin, frame, onPick, locked }: { coin: string; frame: TechFrame; onPick: (f: TechFrame) => void; locked: boolean }) {
   const [rows, setRows] = useState<Partial<Record<TechFrame, TechData | null>>>({});
   useEffect(() => {
     let alive = true;
@@ -829,9 +851,9 @@ function MtfMatrix({ coin, frame, onPick }: { coin: string; frame: TechFrame; on
               <span className="tch-mtf-load">{t("coinTabs.notEnoughData")}</span>
             ) : (
               <>
-                <Pill rows={d.oscillators} />
-                <Pill rows={d.mas} />
-                <Pill rows={[...d.oscillators, ...d.mas]} />
+                <Pill rows={d.oscillators} locked={locked} />
+                <Pill rows={d.mas} locked={locked} />
+                <Pill rows={[...d.oscillators, ...d.mas]} locked={locked} />
                 <span className="tch-mtf-num">{d.rsi.v === null ? "—" : d.rsi.v.toFixed(1)}</span>
                 <span className="tch-mtf-num">{emaPos(d, 20)}</span>
                 <span className="tch-mtf-num">{emaPos(d, 50)}</span>
@@ -844,12 +866,19 @@ function MtfMatrix({ coin, frame, onPick }: { coin: string; frame: TechFrame; on
   );
 }
 // Dense TradingView-style table: every indicator, its value, its action.
-function TechTable({ data }: { data: TechData }) {
+function TechTable({ data, locked }: { data: TechData; locked: boolean }) {
   const all = [...data.oscillators, ...data.extras];
   const { t } = useTranslation();
   return (
     <div className="tch-table">
-      <div className="tch-table-row tch-table-row--head"><span>{t("coinTabs.table.indicator")}</span><span>{t("coinTabs.table.value")}</span><span>{t("coinTabs.table.action")}</span></div>
+      <div className="tch-table-row tch-table-row--head">
+        <span>{t("coinTabs.table.indicator")}</span><span>{t("coinTabs.table.value")}</span>
+        {locked ? (
+          <button type="button" className="tch-act-gate" onClick={openSignUp}>
+            <LockIcon />{t("coinTabs.table.signInAction")}
+          </button>
+        ) : <span>{t("coinTabs.table.action")}</span>}
+      </div>
       {all.map((r) => (
         <div key={r.name} className="tch-table-row">
           <span className="tch-table-name">{r.name === "Bollinger width" ? t("coinTabs.table.bbWidth") : r.name}</span>
@@ -857,7 +886,10 @@ function TechTable({ data }: { data: TechData }) {
           {/* Volatility readings have no direction — no action. */}
           {r.name.startsWith("ATR") || r.name === "Bollinger width"
             ? <span className="tch-table-act tch-mtf-na">—</span>
-            : <span className={`tch-table-act cpt-tone--${r.signal}`}>{sigLabel(r.signal)}</span>}
+            : locked
+              // Signed out: Buy/Sell is advice — placeholder only, never the real call.
+              ? <button type="button" className="tch-table-act tch-act-locked" onClick={openSignUp} aria-label={t("coinTabs.table.signInAction")}><LockIcon /></button>
+              : <span className={`tch-table-act cpt-tone--${r.signal}`}>{sigLabel(r.signal)}</span>}
         </div>
       ))}
     </div>
@@ -865,7 +897,7 @@ function TechTable({ data }: { data: TechData }) {
 }
 // Pivot ladder (R3 … S3) with the current price slotted in, plus ATR-based
 // stop distances for a long and a short.
-function KeyLevels({ data }: { data: TechData }) {
+function KeyLevels({ data, locked }: { data: TechData; locked: boolean }) {
   const px = data.px;
   const lv = [...data.pivots, { name: "Price", v: px }].sort((a, b) => b.v - a.v);
   const atr = data.atr;
@@ -887,10 +919,27 @@ function KeyLevels({ data }: { data: TechData }) {
         })}
       </div>
       {atr ? (
-        <div className="tch-stops">
-          <div><span>{t("coinTabs.levels.longStop")}</span><strong className="cpt-tone--sell">{fmtUsd(px - 1.5 * atr)}</strong></div>
-          <div><span>{t("coinTabs.levels.shortStop")}</span><strong className="cpt-tone--buy">{fmtUsd(px + 1.5 * atr)}</strong></div>
-        </div>
+        locked ? (
+          // Signed out: stop levels are trade advice, so they need a free
+          // account. Placeholder values only — the real ones never render.
+          <button
+            type="button"
+            className="tch-stops tch-stops--locked"
+            onClick={openSignUp}
+          >
+            <div aria-hidden="true"><span>{t("coinTabs.levels.longStop")}</span><strong className="tch-stops-blur">$000.00</strong></div>
+            <div aria-hidden="true"><span>{t("coinTabs.levels.shortStop")}</span><strong className="tch-stops-blur">$000.00</strong></div>
+            <span className="tch-stops-gate">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+              {t("coinTabs.levels.stopsGate")}
+            </span>
+          </button>
+        ) : (
+          <div className="tch-stops">
+            <div><span>{t("coinTabs.levels.longStop")}</span><strong className="cpt-tone--sell">{fmtUsd(px - 1.5 * atr)}</strong></div>
+            <div><span>{t("coinTabs.levels.shortStop")}</span><strong className="cpt-tone--buy">{fmtUsd(px + 1.5 * atr)}</strong></div>
+          </div>
+        )
       ) : null}
     </div>
   );
@@ -905,6 +954,7 @@ function TechnicalsTab({ coin }: { coin: string }) {
   const [history, setHistory] = useState<number[]>([]);
   const [err, setErr] = useState(false);
   const { t } = useTranslation();
+  const { user } = useAuth();
   useEffect(() => {
     let alive = true;
     setData(null); setErr(false); setHistory([]);
@@ -936,22 +986,33 @@ function TechnicalsTab({ coin }: { coin: string }) {
       </div>
       {err ? <Empty title={t("coinTabs.notEnoughData")} text={t("coinTabs.tech.notEnoughText")} /> : !data ? <Loading label={t("coinTabs.tech.reading")} /> : (
         <>
-          <SignalDesk data={data} history={history} />
+          <SignalDesk data={data} history={history} locked={!user} />
           <span className="cpt-table-title">{t("coinTabs.tech.acrossTf")}</span>
-          <MtfMatrix coin={coin} frame={frame} onPick={setFrame} />
+          <MtfMatrix coin={coin} frame={frame} onPick={setFrame} locked={!user} />
           <span className="cpt-table-title">{t("coinTabs.oscillators")}</span>
-          <Oscillators data={data} />
+          <Oscillators data={data} locked={!user} />
           <div className="tch-pro-grid">
             <div>
               <span className="cpt-table-title">{t("coinTabs.tech.allIndicators")}</span>
-              <TechTable data={data} />
+              <TechTable data={data} locked={!user} />
             </div>
             <div>
               <span className="cpt-table-title">{t("coinTabs.tech.keyLevels")}</span>
-              <KeyLevels data={data} />
+              <KeyLevels data={data} locked={!user} />
             </div>
           </div>
           <MaLadder px={data.px} rows={data.mas} />
+          <button
+            type="button"
+            className="tch-ask"
+            onClick={() => window.dispatchEvent(new CustomEvent("open-trading-agent-with-prompt", {
+              detail: { prompt: t("coinTabs.tech.askPrompt", { name: coinName(coin), frame: t(`coinTabs.frames.${frame}`) }) },
+            }))}
+          >
+            <span className="tch-ask-orb" aria-hidden="true" />
+            {t("coinTabs.tech.askAgent")}
+            <span aria-hidden="true">›</span>
+          </button>
           <p className="cpt-note">{t("coinTabs.tech.disclaimer")}</p>
         </>
       )}

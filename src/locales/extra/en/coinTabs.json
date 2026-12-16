@@ -59,6 +59,8 @@
     },
     "desk": {
       "kicker": "Technical signal",
+      "signIn": "Sign in to see the Buy/Sell signal",
+      "signInSub": "Free account · score, verdicts across timeframes and 40-bar history",
       "votesBuy": "buy",
       "votesNeutral": "neutral",
       "votesSell": "sell",
@@ -106,13 +108,15 @@
       "indicator": "Indicator",
       "value": "Value",
       "action": "Action",
-      "bbWidth": "Bollinger width"
+      "bbWidth": "Bollinger width",
+      "signInAction": "Sign in to see Buy/Sell"
     },
     "levels": {
       "price": "Price",
       "pivot": "Pivot",
       "longStop": "Long stop · 1.5 ATR",
-      "shortStop": "Short stop · 1.5 ATR"
+      "shortStop": "Short stop · 1.5 ATR",
+      "stopsGate": "Sign up free to see stop levels"
     },
     "frames": {
       "15min": "15 min",
@@ -128,7 +132,9 @@
       "acrossTf": "Across timeframes",
       "allIndicators": "All indicators",
       "keyLevels": "Key levels · classic pivots",
-      "disclaimer": "Indicator readings, not financial advice."
+      "disclaimer": "Indicator readings, not financial advice.",
+      "askAgent": "Ask Agent ready about this setup",
+      "askPrompt": "Explain the {{name}} technicals on the {{frame}} chart and give me a trade plan."
     },
     "seasonals": {
       "emptyTitle": "No seasonal data",

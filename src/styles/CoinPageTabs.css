@@ -511,6 +511,28 @@ html:not([data-theme="light"]) .cnw-meta { color: #6188ff; }
   font-variant-numeric: tabular-nums;
 }
 .sgd-top { display: grid; grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.4fr); }
+/* Signed out: sign-in prompt in place of the score and history. */
+.sgd-top.sgd-locked {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 18px 20px 20px;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.sgd-locked-fake { display: flex; align-items: center; gap: 12px; filter: blur(9px); user-select: none; opacity: 0.6; }
+.sgd-locked-fake b { font-size: 48px; font-weight: 800; line-height: 1; }
+.sgd-locked-fake i { font-style: normal; padding: 5px 10px; border-radius: 6px; background: var(--color-text-muted); color: transparent; }
+.sgd-locked-cta { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--color-primary, #3b82f6); }
+.sgd-locked-sub { font-size: 12px; color: var(--color-text-muted); }
+.sgd-locked:hover .sgd-locked-cta { text-decoration: underline; }
 .sgd-score { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-right: 1px solid var(--sgd-line); }
 .sgd-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-muted); }
 .sgd-score-row { display: flex; align-items: center; gap: 12px; }
@@ -574,6 +596,12 @@ html:not([data-theme="light"]) .sgd-tile--sell .sgd-tile-v { color: #f87171; }
 .tch-pro-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; }
 .tch-pro-grid > div { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 /* Verdict pill (Strong sell … Strong buy). */
+.tch-pill--locked {
+  display: inline-flex;
+  align-items: center;
+  color: var(--color-text-muted);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
 .tch-pill {
   justify-self: start;
   padding: 3px 9px;
@@ -660,6 +688,26 @@ html:not([data-theme="light"]) .sgd-tile--sell .sgd-tile-v { color: #f87171; }
 .tch-table-val { color: var(--color-text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tch-table-act { text-align: right; font-weight: 700; font-size: 12.5px; }
 .tch-table-row--head span:last-child { text-align: right; }
+/* Signed out: Buy/Sell hidden behind a sign-in prompt. */
+.tch-act-gate,
+.tch-act-locked {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--color-primary, #3b82f6);
+  cursor: pointer;
+}
+.tch-act-gate { justify-self: end; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.tch-act-gate:hover { text-decoration: underline; }
+.tch-act-locked { justify-self: end; opacity: 0.75; }
+.tch-act-locked:hover { opacity: 1; }
+.tch-chip.tch-act-locked { padding: 3px 7px; border-radius: 999px; background: color-mix(in srgb, var(--color-primary, #3b82f6) 10%, transparent); opacity: 1; }
 /* Key levels (pivots) + ATR stops. */
 .tch-levels {
   display: flex;
@@ -696,6 +744,58 @@ html:not([data-theme="light"]) .tch-level--px .tch-level-v { color: #7b9bff; }
 .tch-stops > div + div { border-left: 1px solid color-mix(in srgb, var(--color-text) 6%, transparent); }
 .tch-stops span { font-size: 11.5px; color: var(--color-text-muted); }
 .tch-stops strong { font-size: 14px; }
+/* Signed out: blurred placeholders with a sign-up prompt on top. */
+.tch-stops--locked {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  border-top: 1px solid color-mix(in srgb, var(--color-text) 9%, transparent);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.tch-stops-blur { filter: blur(6px); color: var(--color-text-muted); user-select: none; }
+.tch-stops-gate {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12.5px !important;
+  font-weight: 600;
+  color: var(--color-primary, #3b82f6) !important;
+}
+.tch-stops--locked:hover .tch-stops-gate { text-decoration: underline; }
+
+/* "Ask Agent ready about this setup" link under the technicals. */
+.tch-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 2px;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--color-primary, #3b82f6) 30%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-primary, #3b82f6) 8%, transparent);
+  color: var(--color-primary, #3b82f6);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tch-ask:hover { background: color-mix(in srgb, var(--color-primary, #3b82f6) 14%, transparent); }
+.tch-ask-orb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 18%, #f3f8ff 0%, #cfe4ff 18%, #6fa3e8 45%, #2a52a0 72%, #0a1430 100%);
+  box-shadow: 0 0 6px rgba(80, 140, 255, 0.55);
+}
 /* Phones: stack; the matrix drops the EMA columns to fit. */
 @media (max-width: 760px) {
   .tch-pro-grid { grid-template-columns: minmax(0, 1fr); }

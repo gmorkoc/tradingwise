@@ -6359,6 +6359,19 @@ function AppGate() {
     if (user) setShowAuth(false);
   }, [user]);
 
+  // Any component can open the sign-in window: dispatch "open-auth" with
+  // detail { view: "signup" | "login" } (e.g. the coin page's stop-level gate).
+  useEffect(() => {
+    const onOpenAuth = (e: Event) => {
+      if (userRef.current) return;
+      const view = (e as CustomEvent<{ view?: "login" | "signup" }>).detail?.view ?? null;
+      setAuthView(view);
+      setShowAuth(true);
+    };
+    window.addEventListener("open-auth", onOpenAuth);
+    return () => window.removeEventListener("open-auth", onOpenAuth);
+  }, []);
+
   // Tapping an upgrade-reminder-push notification (pushNotifications.ts)
   // dispatches this instead of calling setShowUpgrade directly — that
   // service module sits well below App.tsx and has no access to this state.
