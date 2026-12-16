@@ -188,8 +188,8 @@ function NewsBlock({ item, own, tickers }: { item: BriefItem; own?: boolean; tic
 type MagPost = { slug: string; title: string; description: string; published_at: string; coins?: string[] | null };
 const MAG_SITE = "https://www.coinhintz.io";
 const openMagPost = (slug: string) => {
-  if (Capacitor.isNativePlatform()) openInApp(`${MAG_SITE}/magazine/${slug}`);
-  else window.location.href = `/magazine/${slug}`;
+  if (Capacitor.isNativePlatform()) openInApp(`${MAG_SITE}/blog/${slug}`);
+  else window.location.href = `/blog/${slug}`;
 };
 const isoWeek = (d: Date) => {
   const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
@@ -207,7 +207,7 @@ function MagazineBlock({ post }: { post: MagPost }) {
         <span className="mkst-mag-cover" aria-hidden="true">
           <span className="mkst-mag-coin">{coin}</span>
           <span className="mkst-mag-top">
-            <b>coinhintz magazine</b>
+            <b>coinhintz blog</b>
             <i>{isoWeek(when)}/{when.getFullYear()}</i>
           </span>
           <span className="mkst-mag-mast">Bitcoin Daily</span>

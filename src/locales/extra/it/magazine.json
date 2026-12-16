@@ -1,11 +1,11 @@
 {
   "magazine": {
-    "title": "Magazine",
-    "menu": "Magazine",
+    "title": "Blog",
+    "menu": "Blog",
     "dek": "Analisi originali ogni giorno sulle notizie che muovono Bitcoin e il mercato crypto.",
     "loading": "Caricamento articoli…",
     "empty": "I primi articoli stanno arrivando.",
-    "error": "Impossibile caricare il Magazine. Controlla la connessione e riprova.",
+    "error": "Impossibile caricare il Blog. Controlla la connessione e riprova.",
     "analysis": "Analisi",
     "englishOnly": "Gli articoli sono pubblicati in inglese. Non è una consulenza finanziaria."
   }

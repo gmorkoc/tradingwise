@@ -1,11 +1,11 @@
 {
   "magazine": {
-    "title": "Dergi",
-    "menu": "Dergi",
+    "title": "Blog",
+    "menu": "Blog",
     "dek": "Bitcoin'i ve kripto piyasasını hareket ettiren haberlere dair günlük özgün analizler.",
     "loading": "Makaleler yükleniyor…",
     "empty": "İlk makaleler yolda.",
-    "error": "Dergi yüklenemedi. Bağlantını kontrol edip tekrar dene.",
+    "error": "Blog yüklenemedi. Bağlantını kontrol edip tekrar dene.",
     "analysis": "Analiz",
     "englishOnly": "Makaleler İngilizce yayımlanır. Finansal tavsiye değildir."
   }

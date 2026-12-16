@@ -1,7 +1,7 @@
 import { getFinanceNews, type FinanceSection } from './lib/financeNews';
 import { handleMagazine } from './lib/magazine';
 
-export const config = { matcher: ['/magazine', '/magazine/:path*', '/magazine-sitemap.xml', '/cg-api/:path*', '/cg-sdk/:path*', '/coinalyze-api/:path*', '/bn-api/:path*', '/gecko-api/:path*', '/ff-cal', '/etf-api/:path*', '/okx-api/:path*', '/finance-news', '/yf-api/:path*', '/deribit-api/:path*', '/fred-api/:path*'] };
+export const config = { matcher: ['/blog', '/blog/:path*', '/blog-sitemap.xml', '/magazine', '/magazine/:path*', '/magazine-sitemap.xml', '/cg-api/:path*', '/cg-sdk/:path*', '/coinalyze-api/:path*', '/bn-api/:path*', '/gecko-api/:path*', '/ff-cal', '/etf-api/:path*', '/okx-api/:path*', '/finance-news', '/yf-api/:path*', '/deribit-api/:path*', '/fred-api/:path*'] };
 
 // Plain read-only market-data passthroughs (upstreams send no CORS header,
 // so the app and the web both need them proxied). Path is allow-listed per
@@ -49,8 +49,9 @@ export default async function middleware(req: Request): Promise<Response> {
 
   const url = new URL(req.url);
 
-  // coinhintz Magazine: server-rendered pages from Supabase (lib/magazine.ts).
-  if (url.pathname === '/magazine-sitemap.xml' || url.pathname === '/magazine' || url.pathname.startsWith('/magazine/')) {
+  // coinhintz Blog: server-rendered pages from Supabase (lib/magazine.ts);
+  // the old /magazine URLs redirect there.
+  if (/^\/(blog|magazine)(\/|-sitemap\.xml$|$)/.test(url.pathname)) {
     const res = await handleMagazine(url.pathname);
     if (res) return res;
   }

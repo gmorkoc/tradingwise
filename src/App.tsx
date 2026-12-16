@@ -5228,7 +5228,7 @@ function AppDashboard({
                             <nav className="smf-col" aria-label={t("siteFooter.learn")}>
                               <h2 className="smf-head">{fic(["M2 6l10-4 10 4-10 4z", "M6 8v6c0 2 3 4 6 4s6-2 6-4V8"], "smf-head-ic")}<a href="/learn" className="smf-head-link">{t("siteFooter.learn")}</a></h2>
                               <ul>
-                                <li><a href="/magazine">{fic(FD.doc)}{t("siteFooter.magazine")}</a></li>
+                                <li><a href="/blog">{fic(FD.doc)}{t("siteFooter.magazine")}</a></li>
                                 {[
                                   ["liquidation-heatmap", "liqHeatmap"], ["long-short-ratio", "longShort"], ["funding-rate", "funding"],
                                   ["open-interest", "openInterest"], ["crypto-liquidations", "liquidations"],

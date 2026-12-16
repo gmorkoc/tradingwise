@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://www.coinhintz.io/sitemap.xml
-Sitemap: https://www.coinhintz.io/magazine-sitemap.xml
+Sitemap: https://www.coinhintz.io/blog-sitemap.xml

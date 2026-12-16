@@ -45,9 +45,9 @@ export function MagazineSheet() {
   }, [open]);
 
   const openPost = (slug: string) => {
-    const url = `${SITE}/magazine/${slug}`;
+    const url = `${SITE}/blog/${slug}`;
     if (Capacitor.isNativePlatform()) openInApp(url);
-    else window.location.href = `/magazine/${slug}`;
+    else window.location.href = `/blog/${slug}`;
   };
   const date = (iso: string) => new Date(iso).toLocaleDateString(i18n.language, { month: "short", day: "numeric" });
 

@@ -59,6 +59,8 @@ const magazineDev = (): Plugin => ({
       res.setHeader('cache-control', 'no-store');
       res.end(await out.text());
     };
+    server.middlewares.use('/blog-sitemap.xml', serve);
+    server.middlewares.use('/blog', serve);
     server.middlewares.use('/magazine-sitemap.xml', serve);
     server.middlewares.use('/magazine', serve);
   },
