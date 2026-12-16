@@ -280,6 +280,8 @@ interface PriceChartProps {
   overlayStats?: (candles: CandleDataPoint[]) => React.ReactNode;
   /** Desktop: extra control at the end of the toolbar (coin page "+ Add chart"). */
   headerExtra?: React.ReactNode;
+  /** Advance Chart toolbar: extra control after the Grid button (chart layout). */
+  toolbarExtra?: React.ReactNode;
   /** Coin page, large desktops: extra coin charts shown beside the chart. */
   sideCharts?: React.ReactNode;
   /** Pro / Elite: a second row of extra charts under the chart row. */
@@ -741,6 +743,22 @@ function calcEMALine(
     result.push({ time: candles[i].time, value: +out[i].toFixed(2) });
   }
   return result;
+}
+
+// Current-price tag on the Y axis. The candle series is painted transparent
+// (rounded candles are drawn by an overlay), so its last-value label would
+// inherit "transparent" and show as bare text. Give it an explicit solid
+// green/red colour (label background + dotted price line) from the live bar.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function paintLivePriceTag(series: any, bar: { open: number; close: number } | undefined) {
+  if (!series || !bar) return;
+  series.applyOptions({
+    lastValueVisible: true,
+    priceLineVisible: true,
+    priceLineWidth: 1,
+    priceLineStyle: 2,
+    priceLineColor: bar.close >= bar.open ? "#16a34a" : "#e11d48",
+  });
 }
 
 // Heikin Ashi — each bar's open/close smoothed against the running HA
@@ -1349,6 +1367,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   headerStats,
   overlayStats,
   headerExtra,
+  toolbarExtra,
   sideCharts,
   sideChartsRow2,
   sideChartsPerRow = 3,
@@ -3704,6 +3723,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     } else if (chartStyleRef.current === "candle") {
       candleRef.current.update({ ...candle, time: candle.time as UTCTimestamp });
     }
+    paintLivePriceTag(candleRef.current, candle);
     volumeRef.current?.update({
       time: candle.time as UTCTimestamp,
       value: candle.volume,
@@ -3749,6 +3769,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           } else if (chartStyleRef.current === "candle") {
             candleRef.current?.update(candle);
           }
+          paintLivePriceTag(candleRef.current, candle);
           updateCurrentPrice(candle.close);
           if (candle.volume !== undefined) {
             volumeRef.current?.update({
@@ -3848,6 +3869,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     } else {
       candleRef.current.setData(source);
     }
+    paintLivePriceTag(candleRef.current, source[source.length - 1]);
   }, []);
 
   useEffect(() => {
@@ -4505,7 +4527,10 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     window.dispatchEvent(new CustomEvent("open-trading-agent-with-image", {
       detail: {
         imageDataUrl: captured.dataUrl,
-        prompt: t("priceChart.askAgentPrompt", { coin }),
+        // Full read: the screenshot plus the coin and interval, asking for
+        // everything Agent ready can bring (live derivatives data, levels,
+        // scenarios, a plan).
+        prompt: t("priceChart.askAgentDeepPrompt", { coin, interval: t(`chartBar.ivName.${interval}`, TV_INTERVAL_NAME[interval]) }),
       },
     }));
   };
@@ -4520,7 +4545,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     const onRequest = () => handleAskAgentReady();
     window.addEventListener("request-chart-screenshot", onRequest);
     return () => window.removeEventListener("request-chart-screenshot", onRequest);
-  }, [pageMode, isDesktopWidth, coin]);
+  }, [pageMode, isDesktopWidth, coin, interval]);
 
   // The checkbox list — shared between desktop's positioned dropdown and
   // mobile's bottom sheet (indicatorsControl below).
@@ -7213,6 +7238,13 @@ export const PriceChart: React.FC<PriceChartProps> = ({
               {gridStyleControls}
               {indicatorsControl}
               {gridToggleButton}
+              {toolbarExtra}
+              {pageMode && isDesktopWidth && (
+                <button type="button" className="chart-ask-agent-btn" onClick={handleAskAgentReady} title={t("appShell.askAgent")} aria-label={t("appShell.askAgent")}>
+                  <span className="ta-trigger-orb chart-ask-agent-orb" aria-hidden="true" />
+                  <span className="chart-ask-agent-text">{t("appShell.askAgent")}</span>
+                </button>
+              )}
               <button
                 type="button"
                 className="chart-tv-save-btn"

@@ -6,6 +6,11 @@
     "loginWarn": "Accedi per aggiungere grafici affiancati",
     "login": "Accedi",
     "upgradeWarn": "Passa a Pro per vedere fino a {{n}} grafici insieme",
-    "upgrade": "Passa a Pro"
+    "upgrade": "Passa a Pro",
+    "layout": "Layout grafici",
+    "multichart": "Multigrafico",
+    "layoutN_one": "{{count}} grafico",
+    "layoutN_other": "{{count}} grafici",
+    "fullChart": "Grafico completo"
   }
 }

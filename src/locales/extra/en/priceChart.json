@@ -441,7 +441,7 @@
       "1month": "Last 24 months",
       "all": "Full history"
     },
-    "askAgentPrompt":"Can you analyze this {{coin}} chart?",
+    "askAgentPrompt":"Can you analyze this {{coin}} chart?",    "askAgentDeepPrompt": "Read this {{coin}} {{interval}} chart and explain what's happening right now. Cover the trend and market structure, key support and resistance, what the candles, volume and indicators are saying, and what live liquidations, funding and open interest add. Then give me the bull and bear scenarios and a clear trade plan with entry, stop and targets.",
     "ind": {
       "fib": "Fibonacci Levels",
       "sr": "Support / Resistance",

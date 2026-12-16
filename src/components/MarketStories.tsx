@@ -13,6 +13,7 @@ import { fetchBrief, extractChips, renderChip, type BriefItem } from "./DailyBri
 import type { Ticker24h } from "../services/coinglass";
 import { getMarkets, requestSparklines, useSparklines, withSparklines } from "../services/marketData";
 import { HotNow } from "./HotNow";
+import { supabase } from "../services/supabase";
 import "../styles/MarketStories.css";
 
 // News sources that feed "Hot now" (fast, wire-style headlines). Every
@@ -182,6 +183,49 @@ function NewsBlock({ item, own, tickers }: { item: BriefItem; own?: boolean; tic
   );
 }
 
+// coinhintz Magazine: the latest article, on a cover in the Magazine's own
+// editorial look (masthead, issue number, news-ticker bar).
+type MagPost = { slug: string; title: string; description: string; published_at: string; coins?: string[] | null };
+const MAG_SITE = "https://www.coinhintz.io";
+const openMagPost = (slug: string) => {
+  if (Capacitor.isNativePlatform()) openInApp(`${MAG_SITE}/magazine/${slug}`);
+  else window.location.href = `/magazine/${slug}`;
+};
+const isoWeek = (d: Date) => {
+  const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  x.setUTCDate(x.getUTCDate() + 4 - (x.getUTCDay() || 7));
+  return Math.ceil(((x.getTime() - Date.UTC(x.getUTCFullYear(), 0, 1)) / 86400000 + 1) / 7);
+};
+
+function MagazineBlock({ post }: { post: MagPost }) {
+  const { t } = useTranslation();
+  const coin = (post.coins?.[0] ?? "BTC").toUpperCase();
+  const when = new Date(post.published_at);
+  return (
+    <div className="mkst-news mkst-mag">
+      <span className="mkst-news-img">
+        <span className="mkst-mag-cover" aria-hidden="true">
+          <span className="mkst-mag-coin">{coin}</span>
+          <span className="mkst-mag-top">
+            <b>coinhintz magazine</b>
+            <i>{isoWeek(when)}/{when.getFullYear()}</i>
+          </span>
+          <span className="mkst-mag-mast">Bitcoin Daily</span>
+        </span>
+      </span>
+      <div className="mkst-news-meta">
+        <i className="mkst-cat mkst-cat--mag" />
+        {t("magazine.title")}<span>·</span>{ago(when.getTime(), t)}
+      </div>
+      <p className="mkst-news-text">{post.title}</p>
+      <span className="mkst-more">
+        {t("marketStories.readArticle")}
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+      </span>
+    </div>
+  );
+}
+
 function OddsBlock({ ev }: { ev: OddsEvent }) {
   const { t } = useTranslation();
   // Lines on a 0–100% scale, stretched to the box; end dots placed in % so
@@ -287,6 +331,18 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
   const [newsDone, setNewsDone] = useState(false);
   const [odds, setOdds] = useState<OddsEvent[]>([]);
   const [coins, setCoins] = useState<CgCoin[]>([]);
+  // Latest Magazine article (one card near the front of the carousel).
+  const [magPost, setMagPost] = useState<MagPost | null>(null);
+  useEffect(() => {
+    let alive = true;
+    supabase
+      .from("magazine_posts")
+      .select("slug,title,description,published_at,coins")
+      .order("published_at", { ascending: false })
+      .limit(1)
+      .then(({ data }) => { if (alive && data?.[0]) setMagPost(data[0] as MagPost); });
+    return () => { alive = false; };
+  }, []);
   const sparkVersion = useSparklines();
   const trackRef = useRef<HTMLDivElement>(null);
   // Phones (≤960px): swipe, one card at a time, odds and story split.
@@ -381,6 +437,8 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
     const oddsStories = odds.map((ev) => ({ ev, story: take(ev.match) }));
     const lead = take();
     if (lead) pushNews(lead);
+    // Magazine: the latest article, second card on every screen size.
+    if (magPost) list.push({ key: `m:${magPost.slug}`, el: <MagazineBlock post={magPost} />, open: () => openMagPost(magPost.slug) });
     const pushOdds = (i: number) => {
       const o = oddsStories[i];
       if (!o) return;
@@ -437,7 +495,7 @@ export function MarketStories({ onSelectCoin, coinTickers }: { onSelectCoin: (sy
     });
     for (const n of covers.slice(ci)) pushNews(n);
     return list;
-  }, [storyNews, odds, coins, onSelectCoin, isPhone, coinTickers, sparkVersion, phoneSeed]);
+  }, [storyNews, odds, coins, onSelectCoin, isPhone, coinTickers, sparkVersion, phoneSeed, magPost]);
 
   // Endless loop: the panels are rendered three times and the track sits on
   // the middle copy; once scrolling settles in an outer copy it jumps back

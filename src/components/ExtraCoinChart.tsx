@@ -31,7 +31,9 @@ const LS_IV = "extraChartInterval";
 const fmt = (n: number) =>
   n.toLocaleString("en-US", { minimumFractionDigits: n >= 1 ? 2 : 4, maximumFractionDigits: n >= 1 ? 2 : 6 });
 
-export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin, onClose, onOpenUpgrade, onOpenAdvance, dnd }: {
+export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin, onClose, onOpenUpgrade, onOpenAdvance, dnd, showAskAgent }: {
+  /** Advance Chart grid: an "Ask Agent ready" button that sends this chart. */
+  showAskAgent?: boolean;
   /** Which extra chart this is (0 or 1) — its indicators are saved per slot. */
   slot: number;
   coin: string;
@@ -293,6 +295,28 @@ export function ExtraCoinChart({ slot, coin, theme, icon, iconColor, onPickCoin,
             </div>
           </>,
           document.body,
+        )}
+        {showAskAgent && (
+          <button
+            type="button"
+            className="xcc-ask"
+            title={t("appShell.askAgent")}
+            aria-label={t("appShell.askAgent")}
+            onClick={() => {
+              // This chart's own picture + its coin and interval → Agent ready.
+              const canvas = chartRef.current?.takeScreenshot();
+              if (!canvas) return;
+              window.dispatchEvent(new CustomEvent("open-trading-agent-with-image", {
+                detail: {
+                  imageDataUrl: canvas.toDataURL("image/png"),
+                  prompt: t("priceChart.askAgentDeepPrompt", { coin, interval: t(`chartBar.ivName.${iv}`, TV_INTERVAL_NAME[iv]) }),
+                },
+              }));
+            }}
+          >
+            <span className="ta-trigger-orb chart-ask-agent-orb" aria-hidden="true" />
+            <span className="chart-ask-agent-text">{t("appShell.askAgent")}</span>
+          </button>
         )}
         <button type="button" className="xcc-close" onClick={onClose} aria-label={t("extraChart.close")} title={t("extraChart.close")}>
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12" /></svg>

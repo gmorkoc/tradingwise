@@ -193,3 +193,76 @@ html:not([data-theme="light"]) .chart-add-warn { background: #1a1a1d; }
 
 /* "+ Add chart" in the main chart's toolbar: styled by the toolbar's own
    segmented classes (.cmct-seg / .cmct-btn--on), like line | TradingView. */
+
+/* ── Advance Chart: 1 / 2 / 4 chart layout (desktop website) ───────────── */
+.adv-layout {
+  display: inline-flex; align-items: center; gap: 2px;
+  padding: 2px; border: 1px solid var(--color-border); border-radius: 8px;
+}
+.adv-layout-label {
+  order: 1; /* after the 1 / 2 / 4 icons */
+  padding: 0 8px 0 6px;
+  font-size: 13px; font-weight: 700; color: var(--color-text); white-space: nowrap;
+}
+.adv-layout-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 26px; padding: 0;
+  border: 0; border-radius: 6px; background: transparent;
+  color: var(--color-text-secondary); cursor: pointer;
+}
+.adv-layout-btn:hover { color: var(--color-text); background: var(--color-surface-alt); }
+.adv-layout-btn--on { color: var(--color-primary); background: var(--color-primary-soft); }
+
+/* Same place as the single Advance Chart: fills .main-content under the
+   site header. */
+.main-content:has(> .adv-multi) { position: relative; }
+.adv-multi {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; flex-direction: column;
+  background: var(--color-card-bg);
+}
+.adv-multi-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 16px; border-bottom: 1px solid var(--color-border);
+}
+/* "Ask Agent ready" — Advance Chart toolbar and each grid chart's header. */
+/* The live Agent ready orb (same .ta-trigger-orb as the floating button:
+   breathing glow + rotating light), just smaller. */
+/* Just the orb, floating in the very bottom-right corner of each chart. */
+.chart-ask-agent-btn, .xcc-ask {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer;
+}
+/* Single chart: stays in the toolbar's right group, orb + "Read this chart". */
+.chart-ask-agent-btn {
+  gap: 8px; height: 36px; padding: 0 12px 0 8px;
+  /* Same outline as the toolbar's other buttons (Grid, Price Alerts). */
+  border: 1px solid var(--color-border); border-radius: 8px;
+  color: var(--color-text); font: inherit; font-size: 13px; font-weight: 700; white-space: nowrap;
+}
+.chart-ask-agent-btn:hover { background: var(--color-primary-soft); }
+.chart-ask-agent-btn .ta-trigger-orb.chart-ask-agent-orb { width: 24px; height: 24px; }
+/* Grid charts: in each chart's header, right before its ×. */
+.xcc-ask {
+  gap: 6px; height: 28px; padding: 0 10px 0 6px; margin-left: auto;
+  border: 1px solid var(--color-border); border-radius: 8px;
+  color: var(--color-text); font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.xcc-ask:hover { background: var(--color-primary-soft); }
+.xcc-ask .ta-trigger-orb.chart-ask-agent-orb { width: 18px; height: 18px; }
+/* Narrow grid cells: just the orb. */
+@container (max-width: 600px) {
+  .xcc-ask { padding: 0 5px; }
+  .xcc-ask .chart-ask-agent-text { display: none; }
+}
+.chart-ask-agent-btn:hover .chart-ask-agent-orb, .xcc-ask:hover .chart-ask-agent-orb { filter: brightness(1.2); }
+.xcc-ask + .xcc-close { margin-left: 4px; }
+.adv-multi-back { border: 0; padding-left: 4px; }
+.adv-multi-back:hover { color: var(--color-primary); }
+.adv-multi-grid {
+  flex: 1 1 auto; min-height: 0;
+  display: grid; gap: 6px; padding: 6px;
+}
+.adv-multi--2 .adv-multi-grid { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr; }
+.adv-multi--4 .adv-multi-grid { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+.adv-multi-grid > .xcc { min-width: 0; min-height: 0; height: auto; }

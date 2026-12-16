@@ -441,7 +441,7 @@
       "1month": "Últimos 24 meses",
       "all": "Historial completo"
     },
-    "askAgentPrompt": "¿Puedes analizar este gráfico de {{coin}}?",
+    "askAgentPrompt": "¿Puedes analizar este gráfico de {{coin}}?",    "askAgentDeepPrompt": "Lee este gráfico de {{coin}} en {{interval}} y explica qué está pasando ahora mismo. Cubre la tendencia y la estructura del mercado, los soportes y resistencias clave, lo que dicen las velas, el volumen y los indicadores, y lo que aportan las liquidaciones, el funding y el interés abierto en vivo. Después dame los escenarios alcista y bajista y un plan de trading claro con entrada, stop y objetivos.",
     "ind": {
       "fib": "Niveles de Fibonacci",
       "sr": "Soporte / Resistencia",

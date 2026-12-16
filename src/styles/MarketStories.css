@@ -327,6 +327,46 @@ html:not([data-theme="light"]) .mkst-panel:hover { background: rgba(255, 255, 25
 .mkst-cat { width: 7px; height: 7px; border-radius: 50%; background: #f59e0b; }
 .mkst-cat--markets { background: #3b82f6; }
 .mkst-cat--geopolitics { background: #a855f7; }
+.mkst-cat--mag { background: #818cf8; }
+
+/* ── Magazine card: the latest article on an editorial cover ──────────── */
+.mkst-mag-cover {
+  position: absolute; inset: 0; overflow: hidden;
+  display: flex; flex-direction: column;
+  padding: 22px 26px;
+  background:
+    radial-gradient(120% 90% at 85% 10%, rgba(99, 102, 241, 0.55), transparent 60%),
+    linear-gradient(160deg, #1b1e3a 0%, #0d0f1f 100%);
+  color: #fff;
+}
+/* Halftone dots fading across the cover. */
+.mkst-mag-cover::before {
+  content: ""; position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1.2px, transparent 1.4px);
+  background-size: 12px 12px;
+  -webkit-mask-image: linear-gradient(210deg, #000 10%, transparent 65%);
+  mask-image: linear-gradient(210deg, #000 10%, transparent 65%);
+}
+/* The article's coin, huge and faint behind everything. */
+.mkst-mag-coin {
+  position: absolute; right: -2%; bottom: 18%;
+  font-size: 170px; font-weight: 900; line-height: 1; letter-spacing: -0.06em;
+  color: rgba(255, 255, 255, 0.07);
+}
+.mkst-mag-top {
+  position: relative; display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.28);
+  font-size: 11px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+}
+.mkst-mag-top i { font-style: normal; color: #a5b4fc; letter-spacing: 0.04em; }
+.mkst-mag-mast {
+  position: relative; margin-top: 10px;
+  font-size: 44px; font-weight: 900; line-height: 0.95; letter-spacing: -0.04em; text-transform: uppercase;
+}
+@media (max-width: 1512px) {
+  .mkst-mag-mast { font-size: 38px; }
+  .mkst-mag-coin { font-size: 140px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .mkst-panel, .mkst-draw, .mkst-area, .mkst-enddot, .mkst-live i { animation: none; opacity: 1; stroke-dashoffset: 0; }
 }

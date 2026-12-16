@@ -960,6 +960,21 @@ function AppDashboard({
   useEffect(() => {
     try { localStorage.setItem("extraChartCoins", JSON.stringify(extraChartCoins)); } catch { /* ignore */ }
   }, [extraChartCoins]);
+  // Advance Chart (desktop website): 1, 2 or 4 charts. The main chart keeps
+  // all its tools; the others are light ExtraCoinCharts (own coin/interval).
+  const [advLayout, setAdvLayout] = useState<1 | 2 | 4>(() => {
+    try { const v = Number(localStorage.getItem("advChartLayout")); return v === 2 || v === 4 ? v : 1; } catch { return 1; }
+  });
+  const [advCoins, setAdvCoins] = useState<string[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("advChartCoins") ?? "null");
+      if (Array.isArray(v) && v.length === 3 && v.every((s) => typeof s === "string")) return v;
+    } catch { /* ignore */ }
+    return ["ETH", "SOL", "BNB"];
+  });
+  useEffect(() => {
+    try { localStorage.setItem("advChartLayout", String(advLayout)); localStorage.setItem("advChartCoins", JSON.stringify(advCoins)); } catch { /* ignore */ }
+  }, [advLayout, advCoins]);
   // Coin picker opened from an extra chart: where the picked coin goes
   // (instead of switching the page's coin).
   const pickerTargetRef = useRef<((symbol: string) => void) | null>(null);
@@ -1590,6 +1605,32 @@ function AppDashboard({
   // Extra coin charts: one row beside the main chart (maxExtraCharts =
   // 1 at 1600px+, 2 at 1900px+); Pro / Elite also get a second row of the
   // same width — up to 4 charts (1600px+) or 6 (1900px+) in all.
+  // Advance Chart layout (desktop website only; signed in for 2 / 4).
+  const advLayoutOk = isDesktopWidth && !Capacitor.isNativePlatform();
+  const advMulti = advLayoutOk && !!user && advLayout > 1;
+  const advLayoutPicker = advLayoutOk ? (
+    <span className="adv-layout" role="radiogroup" aria-label={t("extraChart.layout")}>
+      <span className="adv-layout-label" aria-hidden="true">{t("extraChart.multichart")}</span>
+      {([1, 2, 4] as const).map((n) => (
+        <button
+          key={n}
+          type="button"
+          role="radio"
+          aria-checked={(advMulti ? advLayout : 1) === n}
+          className={`adv-layout-btn${(advMulti ? advLayout : 1) === n ? " adv-layout-btn--on" : ""}`}
+          title={t("extraChart.layoutN", { count: n })}
+          aria-label={t("extraChart.layoutN", { count: n })}
+          onClick={() => { if (n > 1 && !user) { onOpenAuth("login"); return; } setAdvLayout(n); }}
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="2" />
+            {n >= 2 && <path d="M12 4v16" />}
+            {n === 4 && <path d="M3 12h18" />}
+          </svg>
+        </button>
+      ))}
+    </span>
+  ) : undefined;
   const chartsPerRow = maxExtraCharts + 1;
   const extraChartsCap = maxExtraCharts === 0 ? 0
     : tier === "pro" || tier === "elite" ? chartsPerRow * 2 - 1 : maxExtraCharts;
@@ -5595,8 +5636,61 @@ function AppDashboard({
               </>
               );
             })()}
-            {activeSection === "advance-chart" && (
+            {activeSection === "advance-chart" && advMulti && (() => {
+              // 2 or 4 charts: the page's coin first, then the saved extras.
+              // Each is a light chart with its own coin + interval;
+              // double-click one to open it alone with the full toolbar.
+              const coins = [coin as string, ...advCoins.slice(0, advLayout - 1)];
+              return (
+                <div className={`adv-multi adv-multi--${advLayout}`}>
+                  <div className="adv-multi-bar">
+                    <button type="button" className="chart-tv-save-btn adv-multi-back" onClick={() => setAdvLayout(1)}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+                      {t("extraChart.fullChart")}
+                    </button>
+                    {advLayoutPicker}
+                  </div>
+                  <div className="adv-multi-grid">
+                    {coins.map((sym, idx) => (
+                      <ExtraCoinChart
+                        key={`adv${idx}:${sym}`}
+                        slot={20 + idx}
+                        showAskAgent
+                        coin={sym}
+                        theme={theme}
+                        icon={COIN_ICONS[sym]}
+                        iconColor={coinAvatarColor(sym)}
+                        onPickCoin={(anchor) => {
+                          openCoinPicker(anchor);
+                          if (idx > 0) pickerTargetRef.current = (s) => setAdvCoins((arr) => arr.map((x, i) => (i === idx - 1 ? s : x)));
+                        }}
+                        onClose={() => {
+                          // Closing a chart steps the layout down (4 → 2 → 1),
+                          // keeping the charts that are left in order.
+                          if (idx > 0) setAdvCoins((arr) => [...arr.filter((_, i) => i !== idx - 1), arr[idx - 1]]);
+                          else if (advLayout === 2) { setCoin(advCoins[0] as CoinSymbol); clearCandleCache(); }
+                          else { setCoin(advCoins[0] as CoinSymbol); clearCandleCache(); setAdvCoins((arr) => [...arr.slice(1), coin]); }
+                          setAdvLayout(advLayout === 4 ? 2 : 1);
+                        }}
+                        onOpenUpgrade={() => onOpenUpgrade()}
+                        onOpenAdvance={() => {
+                          if (idx > 0) {
+                            const prev = coin;
+                            setCoin(sym as CoinSymbol);
+                            clearCandleCache();
+                            setAdvCoins((arr) => arr.map((x, i) => (i === idx - 1 ? prev : x)));
+                          }
+                          setAdvLayout(1);
+                        }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+            {activeSection === "advance-chart" && !advMulti && (
               <PriceChart
+                toolbarExtra={advLayoutPicker}
                 refreshTrigger={refreshTrigger}
                 theme={theme}
                 coin={coin}

@@ -6,6 +6,11 @@
     "loginWarn": "Log in to add charts side by side",
     "login": "Log in",
     "upgradeWarn": "Upgrade to Pro for up to {{n}} charts at once",
-    "upgrade": "Upgrade"
+    "upgrade": "Upgrade",
+    "layout": "Chart layout",
+    "multichart": "Multichart",
+    "layoutN_one": "{{count}} chart",
+    "layoutN_other": "{{count}} charts",
+    "fullChart": "Full chart"
   }
 }

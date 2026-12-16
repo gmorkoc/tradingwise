@@ -441,7 +441,7 @@
       "1month": "Son 24 ay",
       "all": "Tüm geçmiş"
     },
-    "askAgentPrompt": "Bu {{coin}} grafiğini analiz edebilir misin?",
+    "askAgentPrompt": "Bu {{coin}} grafiğini analiz edebilir misin?",    "askAgentDeepPrompt": "Bu {{coin}} {{interval}} grafiğini oku ve şu anda neler olduğunu açıkla. Trendi ve piyasa yapısını, önemli destek ve dirençleri, mumların, hacmin ve indikatörlerin ne söylediğini ve canlı likidasyonların, fonlama oranının ve açık pozisyonların neye işaret ettiğini anlat. Sonra yükseliş ve düşüş senaryolarını ve giriş, stop ve hedefleri olan net bir işlem planı ver.",
     "ind": {
       "fib": "Fibonacci seviyeleri",
       "sr": "Destek / Direnç",

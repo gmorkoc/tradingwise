@@ -6,6 +6,11 @@
     "loginWarn": "Grafikleri yan yana eklemek için giriş yap",
     "login": "Giriş yap",
     "upgradeWarn": "Aynı anda {{n}} grafiğe kadar görmek için Pro'ya yükselt",
-    "upgrade": "Yükselt"
+    "upgrade": "Yükselt",
+    "layout": "Grafik düzeni",
+    "multichart": "Çoklu grafik",
+    "layoutN_one": "{{count}} grafik",
+    "layoutN_other": "{{count}} grafik",
+    "fullChart": "Tam grafik"
   }
 }
