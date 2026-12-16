@@ -227,7 +227,11 @@ ${list}`;
     coins: (a.coins ?? []).map((c) => String(c).toUpperCase()).slice(0, 6),
     // Price box only on same-day articles — today's prices would be wrong
     // on a backfilled article dated days earlier.
-    facts: facts && days === 1 ? facts.split("\n").map((l) => ({ k: l.split(":")[0], v: l.split(": ")[1]?.split(",")[0] ?? "" })) : [],
+    // "BTC: $104,212, 24h 1.2%, …" → { k: "BTC", v: "$104,212" }. Cut at
+    // ", 24h", not the first comma (that's the thousands separator).
+    facts: facts && days === 1
+      ? facts.split("\n").map((l) => ({ k: l.split(":")[0], v: (l.split(": ")[1] ?? "").split(", 24h")[0] })).filter((f) => /^\$[\d,.]+$/.test(f.v))
+      : [],
     published_at: publishedAt.toISOString(),
   };
   const { error } = await supabaseAdmin.from("magazine_posts").insert(row);

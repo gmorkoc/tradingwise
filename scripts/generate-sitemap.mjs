@@ -47,17 +47,22 @@ const PATH_ALIAS = { candleai: "candleinsights", heatmap: "liquidationheatmap", 
 pages.forEach((p) => add(`/${PATH_ALIAS[p] ?? p}`, "0.6", "daily"));
 // Static pages (public/*.html served at a clean path — see vercel.json).
 add("/about", "0.7", "monthly");
+add("/advance-chart", "0.6", "daily");
+add("/support", "0.4", "monthly");
+// Legal pages (public/terms*.html, privacy*.html; Vercel cleanUrls drops
+// ".html", so these are their canonical addresses).
+["", ".es", ".it", ".tr"].forEach((l) => { add(`/terms${l}`, "0.3", "yearly"); add(`/privacy${l}`, "0.3", "yearly"); });
 // Learn guides (written to dist/ by scripts/build-learn.mjs).
 const { ARTICLES } = await import(new URL("../content/learn/articles.mjs", import.meta.url).href);
 add("/learn", "0.8", "weekly");
 ARTICLES.forEach((a) => add(`/learn/${a.slug}`, "0.8", "monthly"));
+// The Blog hub; its articles change daily, so they get their own live
+// sitemap (served by middleware.ts from Supabase, lib/magazine.ts).
+add("/blog", "0.8", "daily");
 
 writeFileSync(
   join(root, "public/sitemap.xml"),
   `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`,
 );
-// Blog articles change daily, so they get their own live sitemap
-// (served by middleware.ts from Supabase, lib/magazine.ts).
-add("/blog", "0.8", "daily");
 writeFileSync(join(root, "public/robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\nSitemap: ${SITE}/blog-sitemap.xml\n`);
 console.log(`sitemap: ${urls.length} URLs (${coins.length} coins, ${pages.length} pages)`);

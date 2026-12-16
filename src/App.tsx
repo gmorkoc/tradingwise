@@ -5192,7 +5192,7 @@ function AppDashboard({
                               <h2 className="smf-head">{fic(FD.company, "smf-head-ic")}{t("siteFooter.company")}</h2>
                               <ul>
                                 <li><a href="/about">{fic(FD.about)}{t("siteFooter.about")}</a></li>
-                                <li><a href="/support.html">{fic(FD.support)}{t("siteFooter.support")}</a></li>
+                                <li><a href="/support">{fic(FD.support)}{t("siteFooter.support")}</a></li>
                               </ul>
                             </nav>
                             <nav className="smf-col" aria-label={t("siteFooter.legal")}>

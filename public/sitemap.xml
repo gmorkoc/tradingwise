@@ -269,6 +269,16 @@
   <url><loc>https://www.coinhintz.io/riskcalc</loc></url>
   <url><loc>https://www.coinhintz.io/marketheatmap</loc></url>
   <url><loc>https://www.coinhintz.io/about</loc></url>
+  <url><loc>https://www.coinhintz.io/advance-chart</loc></url>
+  <url><loc>https://www.coinhintz.io/support</loc></url>
+  <url><loc>https://www.coinhintz.io/terms</loc></url>
+  <url><loc>https://www.coinhintz.io/privacy</loc></url>
+  <url><loc>https://www.coinhintz.io/terms.es</loc></url>
+  <url><loc>https://www.coinhintz.io/privacy.es</loc></url>
+  <url><loc>https://www.coinhintz.io/terms.it</loc></url>
+  <url><loc>https://www.coinhintz.io/privacy.it</loc></url>
+  <url><loc>https://www.coinhintz.io/terms.tr</loc></url>
+  <url><loc>https://www.coinhintz.io/privacy.tr</loc></url>
   <url><loc>https://www.coinhintz.io/learn</loc></url>
   <url><loc>https://www.coinhintz.io/learn/liquidation-heatmap</loc></url>
   <url><loc>https://www.coinhintz.io/learn/long-short-ratio</loc></url>
@@ -278,4 +288,5 @@
   <url><loc>https://www.coinhintz.io/learn/how-to-read-candlestick-charts</loc></url>
   <url><loc>https://www.coinhintz.io/learn/rsi-indicator</loc></url>
   <url><loc>https://www.coinhintz.io/learn/position-size-risk-reward</loc></url>
+  <url><loc>https://www.coinhintz.io/blog</loc></url>
 </urlset>

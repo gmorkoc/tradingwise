@@ -100,7 +100,7 @@ ${body}
 </main>
 <footer class="foot"><div class="foot-in">
 <span>© ${UPDATED.slice(0, 4)} coinhintz</span>
-<a href="/blog">Blog</a><a href="/learn">Learn</a><a href="/">Crypto markets</a><a href="/liquidationheatmap">Liquidation heatmap</a><a href="/long-short-ratio">Long/short ratio</a><a href="/about">About</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a>
+<a href="/blog">Blog</a><a href="/learn">Learn</a><a href="/">Crypto markets</a><a href="/liquidationheatmap">Liquidation heatmap</a><a href="/long-short-ratio">Long/short ratio</a><a href="/about">About</a><a href="/support">Support</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a>
 </div></footer>
 </body>
 </html>
