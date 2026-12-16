@@ -29,7 +29,7 @@
     "futuresFallback": "Vadeli işlem pozisyonlanması.",
     "whatsMoving": "Fiyatı ne hareket ettiriyor",
     "nfa": "Finansal tavsiye değildir",
-    "poweredBy": "coinhintz sinyalleriyle desteklenir",
+    "poweredBy": "Coinhintz sinyalleriyle desteklenir",
     "askPrompt": "Bana şu anda {{name}} ({{coin}}) için tam bir analiz ver: trend, kilit seviyeler, türev pozisyonlanması ve nelerin izlenmesi gerektiği.",
     "fullAnalysis": "Tam Analiz"
   }

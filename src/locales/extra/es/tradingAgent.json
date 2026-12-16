@@ -114,7 +114,7 @@
     },
     "consent": {
       "strong": "Solo paper trading — dinero simulado, operaciones simuladas.",
-      "body": "Este agente no es un asesor financiero ni de inversiones registrado, y nada de lo que dice es asesoramiento financiero. coinhintz no se hace responsable de ninguna pérdida, simulada o no, derivada del uso de esta función. Solo te pediremos que aceptes esto una vez — no volverás a ver este aviso después de hoy.",
+      "body": "Este agente no es un asesor financiero ni de inversiones registrado, y nada de lo que dice es asesoramiento financiero. Coinhintz no se hace responsable de ninguna pérdida, simulada o no, derivada del uso de esta función. Solo te pediremos que aceptes esto una vez — no volverás a ver este aviso después de hoy.",
       "oneSec": "Un segundo…",
       "agree": "¡Lo he entendido y acepto!"
     },

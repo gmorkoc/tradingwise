@@ -202,7 +202,7 @@
         "beginner": {
           "illustrations": ["Leggere i livelli di liquidità", "Sweep di liquidità → inversione"],
           "steps": [
-            "Apri la heatmap delle liquidazioni in coinhintz. Più luminoso = più liquidità (stop-loss e ordini di liquidazione) a quel prezzo.",
+            "Apri la heatmap delle liquidazioni in Coinhintz. Più luminoso = più liquidità (stop-loss e ordini di liquidazione) a quel prezzo.",
             "Le zone rosse/arancioni sono di liquidità 'estrema': i market maker conoscono questi livelli e spingeranno il prezzo lì per raccogliere ordini.",
             "Grande cluster SOPRA il prezzo attuale = magnete rialzista. Probabilmente il prezzo verrà attirato verso l'alto per eliminare quegli stop.",
             "Grande cluster SOTTO il prezzo attuale = magnete ribassista. Il prezzo potrebbe scendere a spazzare quegli stop prima di invertire.",

@@ -62,7 +62,7 @@
       "signIn": "Sign In"
     },
     "topNav": {
-      "logoAria": "coinhintz — Home",
+      "logoAria": "Coinhintz — Home",
       "home": "Home",
       "menu": "Menu",
       "mainMenu": "Main menu",
@@ -117,10 +117,10 @@
       "cashOption": "Cash (USD)"
     },
     "meta": {
-      "chartTitle": "{{name}} ({{coin}}) Price Chart, Live Signals & Analysis | coinhintz",
-      "defaultTitle": "coinhintz | Crypto Trading Intelligence",
-      "chartDesc": "Live {{name}} ({{coin}}) price chart with ProVision signals, technical analysis, order book and market consensus on coinhintz.",
-      "defaultDesc": "Real-time crypto charts, AI signals, liquidation heatmaps and more. Trade smarter with coinhintz."
+      "chartTitle": "{{name}} ({{coin}}) Price Chart, Live Signals & Analysis | Coinhintz",
+      "defaultTitle": "Coinhintz | Crypto Trading Intelligence",
+      "chartDesc": "Live {{name}} ({{coin}}) price chart with ProVision signals, technical analysis, order book and market consensus on Coinhintz.",
+      "defaultDesc": "Real-time crypto charts, AI signals, liquidation heatmaps and more. Trade smarter with Coinhintz."
     }
   }
 }

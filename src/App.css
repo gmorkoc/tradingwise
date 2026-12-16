@@ -9310,7 +9310,7 @@ html .top-nav-mega-col { flex: 0 0 820px; max-width: 820px; }
   gap: 6px;
   font-size: 13px;
   font-weight: 800;
-  /* No uppercase: the brand is always written "coinhintz". */
+  /* No uppercase: the brand is always written "Coinhintz". */
   color: #7c3aed;
 }
 html:not([data-theme="light"]) .top-nav-mega-pro-kicker { color: #a78bfa; }

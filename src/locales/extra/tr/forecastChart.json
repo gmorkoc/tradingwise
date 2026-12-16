@@ -11,6 +11,6 @@
     "now": "Şimdi",
     "level": { "target": "HEDEF", "invalidation": "GEÇERSİZLİK", "magnetUp": "MIKNATIS", "magnetDown": "MIKNATIS" },
     "legend": { "path": "Tahmini yol", "band50": "%50 bant", "band80": "%80 bant" },
-    "note": "coinhintz modellerinden (ProVision, trend, likidite havuzları, emir defteri, balinalar, fonlama, makro) olasılıksal tahmin. Yatırım tavsiyesi değildir."
+    "note": "Coinhintz modellerinden (ProVision, trend, likidite havuzları, emir defteri, balinalar, fonlama, makro) olasılıksal tahmin. Yatırım tavsiyesi değildir."
   }
 }

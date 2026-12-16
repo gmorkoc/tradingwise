@@ -54,7 +54,7 @@
     },
     "tile": { "unavailable": "Kullanılamıyor", "loading": "Yükleniyor…", "chg1m": "1A", "chg1q": "1Ç", "open": "{{name}} grafiğini aç" },
     "sheet": { "latest": "Son", "chg1m": "1A değişim", "chg1q": "1Ç değişim", "chg1y": "1Y değişim", "high": "Aralık zirvesi", "low": "Aralık dibi", "asOf": "son veri {{date}}" },
-    "src": { "fred": "Kaynak: FRED · {{id}}", "gold": "Kaynak: Yahoo Finance · GC=F", "btc": "Kaynak: Binance · BTCUSDT", "derived": "FRED verilerinden coinhintz hesaplaması" },
+    "src": { "fred": "Kaynak: FRED · {{id}}", "gold": "Kaynak: Yahoo Finance · GC=F", "btc": "Kaynak: Binance · BTCUSDT", "derived": "FRED verilerinden Coinhintz hesaplaması" },
     "unit": { "bp": "bp", "pp": "yp" },
     "foot": "Veriler: FRED (St. Louis Federal Rezerv Bankası), Yahoo Finance ve Binance. 6 saat önbelleğe alınır. Aylık ve çeyreklik seriler birkaç hafta gecikmeyle yayımlanır. Yatırım tavsiyesi değildir.",
     "s": {

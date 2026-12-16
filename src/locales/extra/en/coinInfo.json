@@ -1,7 +1,7 @@
 {
   "coinInfo": {
     "yearsAgo": "({{n}}y ago)",
-    "shareTitle": "{{name}} ({{coin}}) on coinhintz",
+    "shareTitle": "{{name}} ({{coin}}) on Coinhintz",
     "overviewAria": "{{name}} overview",
     "statsTitle": "{{name}} Statistics",
     "switchCoinAria": "{{name}} — switch coin",

@@ -220,7 +220,7 @@
       "events": "Olaylar",
       "agent": "Ajan",
       "askWhy": "Nedenini sor ›",
-      "agentPrompt": "coinhintz araçları şu anda {{tf}} grafiğinde {{coin}} hakkında ne diyor ve neden?"
+      "agentPrompt": "Coinhintz araçları şu anda {{tf}} grafiğinde {{coin}} hakkında ne diyor ve neden?"
     },
     "ago": {
       "m": "{{n}} dk önce",
@@ -228,7 +228,7 @@
       "d": "{{n}} g önce"
     },
     "whatsNext": "{{name}} için sırada ne var?",
-    "seeEveryTool": "Tüm coinhintz araçlarının ne dediğine bakın",
+    "seeEveryTool": "Tüm Coinhintz araçlarının ne dediğine bakın",
     "tapToSee": "Görmek için dokunun ›",
     "savePng": "Grafiği PNG olarak kaydet",
     "c": {

@@ -1,4 +1,4 @@
-// "coinhintz consensus" — every analysis tool's read on the current coin and
+// "Coinhintz consensus" — every analysis tool's read on the current coin and
 // timeframe in one place. Desktop: a sell→buy meter with one dot per tool.
 // Phones: a card with a "3/4" ring and one row per tool. Locked tools show
 // next to the ones the user has (each opens its own upsell / tool on tap).

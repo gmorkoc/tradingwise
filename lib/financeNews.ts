@@ -29,7 +29,7 @@ const FEEDS: Record<FinanceSection, string[]> = {
   crypto: [YAHOO("BTC-USD,ETH-USD,SOL-USD,XRP-USD,COIN,MSTR")],
 };
 
-const UA = "Mozilla/5.0 (compatible; coinhintz)";
+const UA = "Mozilla/5.0 (compatible; Coinhintz)";
 const imgCache = new Map<string, { at: number; img: string | null }>();
 const sectionCache = new Map<string, { at: number; items: FinanceStory[] }>();
 const SECTION_TTL = 5 * 60_000;

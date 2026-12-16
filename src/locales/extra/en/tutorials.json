@@ -202,7 +202,7 @@
         "beginner": {
           "illustrations": ["Reading Liquidity Levels", "Liquidity Sweep → Reversal"],
           "steps": [
-            "Open the Liquidation Heatmap in coinhintz. Brighter = more liquidity (stop-losses and liquidation orders) sitting at that price.",
+            "Open the Liquidation Heatmap in Coinhintz. Brighter = more liquidity (stop-losses and liquidation orders) sitting at that price.",
             "Red/orange zones are 'Extreme' liquidity — market makers know these levels and will push price there to collect orders.",
             "Large cluster ABOVE current price = bullish magnet. Price will likely be pulled upward to clear those stops.",
             "Large cluster BELOW current price = bearish magnet. Price may be pushed down to sweep those stops before reversing.",

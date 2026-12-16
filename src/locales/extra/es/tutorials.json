@@ -202,7 +202,7 @@
         "beginner": {
           "illustrations": ["Leer los niveles de liquidez", "Barrido de liquidez → reversión"],
           "steps": [
-            "Abre el mapa de calor de liquidaciones en coinhintz. Más brillo = más liquidez (stop-loss y órdenes de liquidación) acumulada en ese precio.",
+            "Abre el mapa de calor de liquidaciones en Coinhintz. Más brillo = más liquidez (stop-loss y órdenes de liquidación) acumulada en ese precio.",
             "Las zonas rojas/naranjas son liquidez 'extrema': los market makers conocen estos niveles y llevarán el precio allí para recoger órdenes.",
             "Gran clúster POR ENCIMA del precio actual = imán alcista. Probablemente el precio subirá para limpiar esos stops.",
             "Gran clúster POR DEBAJO del precio actual = imán bajista. El precio puede bajar para barrer esos stops antes de revertir.",

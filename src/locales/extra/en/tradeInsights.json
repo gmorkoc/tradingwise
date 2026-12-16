@@ -29,7 +29,7 @@
     "futuresFallback": "Futures positioning.",
     "whatsMoving": "What's moving it",
     "nfa": "Not financial advice",
-    "poweredBy": "Powered by coinhintz signals",
+    "poweredBy": "Powered by Coinhintz signals",
     "askPrompt": "Give me a full analysis of {{name}} ({{coin}}) right now: trend, key levels, derivatives positioning and what to watch.",
     "fullAnalysis": "Full Analysis"
   }

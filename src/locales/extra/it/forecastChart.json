@@ -11,6 +11,6 @@
     "now": "Ora",
     "level": { "target": "OBIETTIVO", "invalidation": "INVALIDAZIONE", "magnetUp": "MAGNETE", "magnetDown": "MAGNETE" },
     "legend": { "path": "Percorso previsto", "band50": "Banda 50%", "band80": "Banda 80%" },
-    "note": "Previsione probabilistica dai modelli di coinhintz (ProVision, trend, pool di liquidità, order book, balene, funding, macro). Non è un consiglio finanziario."
+    "note": "Previsione probabilistica dai modelli di Coinhintz (ProVision, trend, pool di liquidità, order book, balene, funding, macro). Non è un consiglio finanziario."
   }
 }

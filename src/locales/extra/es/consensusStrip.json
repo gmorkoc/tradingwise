@@ -3,13 +3,13 @@
     "title": "Consenso",
     "signIn": "Inicia sesión para ver el consenso",
     "signInSub": "Cuenta gratuita · la lectura de compra/venta de cada herramienta en un lugar",
-    "aria": "Consenso de coinhintz",
+    "aria": "Consenso de Coinhintz",
     "mixedPicture": "Panorama mixto",
     "leaning": { "bull": "Tendencia alcista", "bear": "Tendencia bajista" },
     "noClearSide": "{{n}} herramientas, sin un lado claro",
     "agreeCount": { "bull": "{{n}} de {{total}} herramientas alcistas", "bear": "{{n}} de {{total}} herramientas bajistas" },
     "noReads": "Aún sin lecturas",
-    "kicker": "Consenso de coinhintz · {{tf}}",
+    "kicker": "Consenso de Coinhintz · {{tf}}",
     "coinMixed": "{{coin}}: panorama mixto",
     "coinLeans": { "bull": "{{coin}} se inclina al alza", "bear": "{{coin}} se inclina a la baja" },
     "cardNote": "Cada herramienta lee el mercado a su manera. Toca cualquier fila para ver por qué. No es asesoramiento financiero.",
@@ -39,8 +39,8 @@
     "nNeutral": "{{n}} neutrales",
     "nBullish": "{{n}} alcistas",
     "theTools": "Las herramientas",
-    "sheetNote": "Cómo leerlo: cada punto es la lectura de una herramienta de coinhintz, de venta (izquierda) a compra (derecha). Cuantas más herramientas en un lado, mayor el acuerdo. No es asesoramiento financiero.",
-    "lineTitle": "Cada punto es una herramienta de coinhintz. No es asesoramiento financiero.",
+    "sheetNote": "Cómo leerlo: cada punto es la lectura de una herramienta de Coinhintz, de venta (izquierda) a compra (derecha). Cuantas más herramientas en un lado, mayor el acuerdo. No es asesoramiento financiero.",
+    "lineTitle": "Cada punto es una herramienta de Coinhintz. No es asesoramiento financiero.",
     "whatsNext": "¿Qué sigue para {{coin}}?"
   }
 }

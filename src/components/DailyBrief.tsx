@@ -627,12 +627,12 @@ export const DailyBrief: React.FC<Props> = ({ coinTickers, variant = "sheet", on
   };
   const latestRows = latestItems.map((item) => renderRow(item));
 
-  // Lead card: "coinhintz markets blog • LIVE", headline + photo, chips,
+  // Lead card: "Coinhintz markets blog • LIVE", headline + photo, chips,
   // then a two-step timeline. With a matching video, the photo opens it.
   const featuredCard = featured && (
     <div className={`dby-lead${newUrls.has(featured.url) ? " db-item--new" : ""}`}>
       <div className="dby-blog">
-        <span className="dby-blog-name"><span className="dby-blog-brand">coinhintz</span> {t("dailyBrief2.blog", "markets blog")}</span>
+        <span className="dby-blog-name"><span className="dby-blog-brand">Coinhintz</span> {t("dailyBrief2.blog", "markets blog")}</span>
         <span className="dby-live"><i />{t("dailyBrief2.live", "LIVE")}</span>
       </div>
       <div className="dby-lead-main">

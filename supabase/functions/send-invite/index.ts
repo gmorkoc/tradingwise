@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
     .select("full_name, username")
     .eq("id", user.id)
     .maybeSingle();
-  const inviterName = cleanName(prof?.full_name || prof?.username || "") || "A coinhintz user";
+  const inviterName = cleanName(prof?.full_name || prof?.username || "") || "A Coinhintz user";
 
   // Log the invite so the signup trigger (reward_referral_on_signup,
   // migration 20261026120000) can pay the inviter +$10,000 paper cash.
@@ -92,12 +92,12 @@ Deno.serve(async (req) => {
   const html = `
     <div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:480px;margin:0 auto;">
       <p>Hey,</p>
-      <p><strong>${escapeHtml(inviterName)}</strong> thinks you'd like <strong>coinhintz</strong> —
+      <p><strong>${escapeHtml(inviterName)}</strong> thinks you'd like <strong>Coinhintz</strong> —
       real-time crypto charts, paper trading, and an AI trading agent.</p>
       <p>Sign up with this email address to get started with <strong>$100,000</strong> in free paper trading cash.</p>
       <p style="margin:24px 0;">
         <a href="${appUrl}" style="background:#2563eb;color:#fff;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:700;">
-          Open coinhintz
+          Open Coinhintz
         </a>
       </p>
       <p style="color:#888;font-size:0.85em;">${appUrl}</p>
@@ -111,9 +111,9 @@ Deno.serve(async (req) => {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: "coinhintz <support@coinhintz.com>",
+      from: "Coinhintz <support@coinhintz.com>",
       to: email,
-      subject: `${inviterName} invited you to coinhintz`,
+      subject: `${inviterName} invited you to Coinhintz`,
       html,
     }),
   });

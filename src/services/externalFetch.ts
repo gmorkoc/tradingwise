@@ -19,7 +19,7 @@ export async function fetchProxiedText(path: string, timeoutMs = 30_000): Promis
     const url = up ? up[1] + path.slice(up[0].length) : `https://www.coinhintz.io${path}`;
     const r = await CapacitorHttp.get({
       url,
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; coinhintz)", Accept: "application/json, text/csv, */*" },
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; Coinhintz)", Accept: "application/json, text/csv, */*" },
       responseType: "text",
       connectTimeout: timeoutMs,
       readTimeout: timeoutMs,

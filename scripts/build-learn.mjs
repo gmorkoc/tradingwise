@@ -76,7 +76,7 @@ function page({ path, title, description, body, ld, ogType = "article" }) {
 <link rel="canonical" href="${url}" />
 <link rel="icon" href="/icon.svg" type="image/svg+xml" />
 <meta property="og:type" content="${ogType}" />
-<meta property="og:site_name" content="coinhintz" />
+<meta property="og:site_name" content="Coinhintz" />
 <meta property="og:url" content="${url}" />
 <meta property="og:title" content="${esc(title)}" />
 <meta property="og:description" content="${esc(description)}" />
@@ -92,14 +92,14 @@ function page({ path, title, description, body, ld, ogType = "article" }) {
 </head>
 <body>
 <header class="top"><div class="top-in">
-<a class="brand" href="/">${LOGO}<span>coinhint<b>z</b></span></a>
+<a class="brand" href="/">${LOGO}<span>Coinhint<b>z</b></span></a>
 <nav aria-label="Main"><a href="/blog">Blog</a><a href="/learn">Learn</a><a href="/">Markets</a><a href="/chart/bitcoin">Charts</a></nav>
 </div></header>
 <main class="wrap">
 ${body}
 </main>
 <footer class="foot"><div class="foot-in">
-<span>© ${UPDATED.slice(0, 4)} coinhintz</span>
+<span>© ${UPDATED.slice(0, 4)} Coinhintz</span>
 <a href="/blog">Blog</a><a href="/learn">Learn</a><a href="/">Crypto markets</a><a href="/liquidationheatmap">Liquidation heatmap</a><a href="/long-short-ratio">Long/short ratio</a><a href="/about">About</a><a href="/support">Support</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a>
 </div></footer>
 </body>
@@ -107,7 +107,7 @@ ${body}
 `;
 }
 
-const ORG = { "@type": "Organization", name: "coinhintz", url: `${SITE}/`, logo: `${SITE}/icon-512.png` };
+const ORG = { "@type": "Organization", name: "Coinhintz", url: `${SITE}/`, logo: `${SITE}/icon-512.png` };
 const DISCLAIMER = `<p class="note">This guide is for education only and is not financial advice. Crypto trading, especially with leverage, carries a high risk of loss.</p>`;
 
 mkdirSync(join(out, "learn"), { recursive: true });
@@ -124,7 +124,7 @@ for (const a of ARTICLES) {
   ].join("\n")).join("\n");
   const others = ARTICLES.filter((o) => o.slug !== a.slug).slice(0, 4);
   const body = `
-<p class="crumbs"><a href="/">coinhintz</a> › <a href="/learn">Learn</a></p>
+<p class="crumbs"><a href="/">Coinhintz</a> › <a href="/learn">Learn</a></p>
 <article>
 <h1>${esc(a.title)}</h1>
 <p class="meta">Updated ${UPDATED} · ${minutes} min read</p>
@@ -146,25 +146,25 @@ ${DISCLAIMER}
         datePublished: UPDATED, dateModified: UPDATED, image: `${SITE}/og-image.png`, author: ORG, publisher: ORG, inLanguage: "en" },
       { "@type": "FAQPage", mainEntity: a.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a.replace(/\*\*/g, "") } })) },
       { "@type": "BreadcrumbList", itemListElement: [
-        { "@type": "ListItem", position: 1, name: "coinhintz", item: `${SITE}/` },
+        { "@type": "ListItem", position: 1, name: "Coinhintz", item: `${SITE}/` },
         { "@type": "ListItem", position: 2, name: "Learn", item: `${SITE}/learn` },
         { "@type": "ListItem", position: 3, name: a.title, item: `${SITE}${path}` },
       ] },
     ],
   };
-  writeFileSync(join(out, "learn", `${a.slug}.html`), page({ path, title: `${a.metaTitle} | coinhintz`, description: a.description, body, ld }));
+  writeFileSync(join(out, "learn", `${a.slug}.html`), page({ path, title: `${a.metaTitle} | Coinhintz`, description: a.description, body, ld }));
 }
 
 // Hub
 const hubBody = `
-<p class="crumbs"><a href="/">coinhintz</a> › Learn</p>
+<p class="crumbs"><a href="/">Coinhintz</a> › Learn</p>
 <h1>Learn crypto trading</h1>
-<p class="intro">Plain-English guides to the data and tools crypto traders use every day: liquidations, funding, open interest, positioning, charts and risk. Each guide links to the live data on coinhintz.</p>
+<p class="intro">Plain-English guides to the data and tools crypto traders use every day: liquidations, funding, open interest, positioning, charts and risk. Each guide links to the live data on Coinhintz.</p>
 <ul class="cards">${ARTICLES.map((a) => `<li><a class="card" href="/learn/${a.slug}"><h2>${esc(a.title)}</h2><p>${esc(a.description)}</p></a></li>`).join("")}</ul>
 ${DISCLAIMER}`;
 writeFileSync(join(out, "learn.html"), page({
   path: "/learn",
-  title: "Learn Crypto Trading: Free Guides | coinhintz",
+  title: "Learn Crypto Trading: Free Guides | Coinhintz",
   description: "Free crypto trading guides: liquidation heatmaps, long/short ratio, funding rates, open interest, candlestick charts, RSI and position sizing.",
   body: hubBody,
   ogType: "website",

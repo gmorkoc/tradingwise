@@ -227,7 +227,7 @@
     "warningCritical": "⛔ {{lev}}× es extremadamente alto riesgo. Un movimiento del {{pct}}% liquida tu posición."
   },
   "drawer": {
-    "logo": "📊 coinhintz",
+    "logo": "📊 Coinhintz",
     "settings": "⚙️ Configuración",
     "profile": "Perfil",
     "tools": "🛠 Herramientas",
@@ -302,12 +302,12 @@
     "copyright": "© {{year}} coinhintz.io. Todos los derechos reservados."
   },
   "auth": {
-    "logoText": "coinhintz",
+    "logoText": "Coinhintz",
     "continueWithGoogle": "Continuar con Google",
     "continueWithApple": "Continuar con Apple",
     "divider": "o",
     "welcome": {
-      "title": "Bienvenido a coinhintz",
+      "title": "Bienvenido a Coinhintz",
       "sub": "Información de mercado impulsada por IA, alertas de precio y análisis — todo en un solo lugar.",
       "createAccount": "Crear cuenta",
       "haveAccount": "¿Ya tienes una cuenta? Iniciar sesión"
@@ -382,19 +382,19 @@
     "disclaimer": {
       "heading": "Aviso de Riesgo y Términos de Uso",
       "riskSectionTitle": "Riesgo de Mercado y de la Plataforma",
-      "risk1": "coinhintz proporciona datos de mercado, herramientas analíticas y señales generadas por IA <strong>únicamente con fines informativos y educativos</strong>. Nada en esta plataforma constituye asesoramiento financiero, de inversión, legal o fiscal de ningún tipo.",
+      "risk1": "Coinhintzproporciona datos de mercado, herramientas analíticas y señales generadas por IA <strong>únicamente con fines informativos y educativos</strong>. Nada en esta plataforma constituye asesoramiento financiero, de inversión, legal o fiscal de ningún tipo.",
       "risk2": "<strong>El trading de criptomonedas conlleva un riesgo sustancial de pérdida.</strong> Los mercados de activos digitales son altamente volátiles y en gran medida no regulados. Puedes perder parte o la totalidad de tu capital invertido. Nunca inviertas dinero que no puedas permitirte perder.",
       "risk3": "Todas las predicciones de IA, señales, análisis de tasas de financiación y perspectivas de mercado se generan algorítmicamente y <strong>no se garantiza que sean precisas, completas o oportunas</strong>. El rendimiento pasado no garantiza resultados futuros.",
-      "risk4": "Los datos de mercado pueden estar retrasados, incompletos o ser inexactos. coinhintz no hace ninguna representación con respecto a la precisión de los datos y no es responsable de errores u omisiones.",
-      "risk5": "<strong>Eres el único responsable de cualquier decisión financiera que tomes.</strong> coinhintz no asume ninguna responsabilidad por pérdidas o daños derivados del uso de esta plataforma.",
+      "risk4": "Los datos de mercado pueden estar retrasados, incompletos o ser inexactos. Coinhintzno hace ninguna representación con respecto a la precisión de los datos y no es responsable de errores u omisiones.",
+      "risk5": "<strong>Eres el único responsable de cualquier decisión financiera que tomes.</strong> Coinhintzno asume ninguna responsabilidad por pérdidas o daños derivados del uso de esta plataforma.",
       "risk6": "Esta plataforma está destinada a usuarios de edad legal que estén legalmente autorizados para utilizar servicios de criptomonedas en su jurisdicción.",
       "billingSectionTitle": "Política de Facturación y Suscripción",
-      "billing1": "<strong>Las suscripciones se renuevan automáticamente</strong> cada mes al precio indicado hasta que se cancelen. Al suscribirte, autorizas a coinhintz a cobrar tu método de pago de forma recurrente.",
+      "billing1": "<strong>Las suscripciones se renuevan automáticamente</strong> cada mes al precio indicado hasta que se cancelen. Al suscribirte, autorizas a Coinhintza cobrar tu método de pago de forma recurrente.",
       "billing2": "<strong>Sin reembolsos.</strong> Todos los pagos son definitivos y no reembolsables. No emitimos reembolsos parciales ni totales por ningún motivo, incluyendo tiempo no utilizado, insatisfacción o compras accidentales.",
       "billing3": "<strong>Cancelación.</strong> Puedes cancelar tu suscripción en cualquier momento. La cancelación entra en vigor al final de tu período de facturación actual — conservas el acceso completo a las funciones de tu plan hasta esa fecha, después de lo cual tu cuenta vuelve al nivel Gratuito. No se emite crédito ni reembolso por los días no utilizados restantes.",
       "billing4": "<strong>Las mejoras de plan</strong> entran en vigor de inmediato. Solo se cobra la diferencia prorrateada por el período de facturación restante; tu fecha de renovación no cambia.",
       "billing5": "<strong>Las reducciones de plan</strong> están programadas para entrar en vigor al final de tu período de facturación actual. Conservas el acceso de nivel superior hasta entonces. No se emite crédito ni reembolso por la diferencia.",
-      "billing6": "coinhintz se reserva el derecho de modificar los precios con previo aviso razonable. El uso continuado del servicio tras un cambio de precio constituye la aceptación del nuevo precio.",
+      "billing6": "Coinhintzse reserva el derecho de modificar los precios con previo aviso razonable. El uso continuado del servicio tras un cambio de precio constituye la aceptación del nuevo precio.",
       "checkLabel": "He leído y acepto el Aviso de Riesgo, los Términos de Uso y la Política de Facturación anteriores"
     },
     "termsGate": {
@@ -519,7 +519,7 @@
         "label": "Recordatorios de Mejora",
         "desc": "Recordatorios ocasionales de lo que desbloquean Pro y Elite."
       },
-      "permissionDenied": "Las notificaciones push están desactivadas para coinhintz en Ajustes de iOS — los interruptores de abajo no harán nada hasta que las actives allí.",
+      "permissionDenied": "Las notificaciones push están desactivadas para Coinhintzen Ajustes de iOS — los interruptores de abajo no harán nada hasta que las actives allí.",
       "openSettings": "Abrir Ajustes",
       "permissionPrompt": "Aún no has activado las notificaciones push en este dispositivo.",
       "enable": "Activar",
@@ -1166,7 +1166,7 @@
   "etf": {
     "pageTitle": "Rastreador de ETF de Bitcoin al Contado",
     "chartTitle": "Flujo neto diario — 30 días (USD)",
-    "source": "vía coinhintz",
+    "source": "vía Coinhintz",
     "loading": "Cargando datos ETF…",
     "error": "Sin datos disponibles.",
     "retry": "Reintentar",
@@ -1380,7 +1380,7 @@
     "signOut": "Cerrar Sesión",
     "focusMode": "Enfoque",
     "swipeHint": "Desliza para abrir el menú",
-    "logo": "📊 coinhintz.AI",
+    "logo": "📊 Coinhintz.AI",
     "aiChat": "Chat IA"
   },
   "tradeManager": {
@@ -1623,7 +1623,7 @@
     "bearish": "Patrones Bajistas"
   },
   "onboarding": {
-    "welcomeTitle": "Bienvenido a coinhintz",
+    "welcomeTitle": "Bienvenido a Coinhintz",
     "welcomeSub": "Responde 4 preguntas rápidas para que podamos personalizar tu panel y mostrarte las señales más relevantes.",
     "getStarted": "Comenzar",
     "back": "Atrás",

@@ -183,7 +183,7 @@ function NewsBlock({ item, own, tickers }: { item: BriefItem; own?: boolean; tic
   );
 }
 
-// coinhintz Magazine: the latest article, on a cover in the Magazine's own
+// Coinhintz Magazine: the latest article, on a cover in the Magazine's own
 // editorial look (masthead, issue number, news-ticker bar).
 type MagPost = { slug: string; title: string; description: string; published_at: string; coins?: string[] | null };
 const MAG_SITE = "https://www.coinhintz.io";
@@ -207,7 +207,7 @@ function MagazineBlock({ post }: { post: MagPost }) {
         <span className="mkst-mag-cover" aria-hidden="true">
           <span className="mkst-mag-coin">{coin}</span>
           <span className="mkst-mag-top">
-            <b>coinhintz blog</b>
+            <b>Coinhintz blog</b>
             <i>{isoWeek(when)}/{when.getFullYear()}</i>
           </span>
           <span className="mkst-mag-mast">Bitcoin Daily</span>

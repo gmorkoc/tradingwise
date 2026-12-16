@@ -1,4 +1,4 @@
-// coinhintz Magazine inside the app: a sheet listing the latest articles
+// Coinhintz Magazine inside the app: a sheet listing the latest articles
 // (magazine_posts, written daily by the magazine-write function). Tapping
 // one opens its web page (www.coinhintz.io/magazine/<slug>) — in the in-app
 // browser on iOS/Android, as a normal page on the web. Opened from anywhere

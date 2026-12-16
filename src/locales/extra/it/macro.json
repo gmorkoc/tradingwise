@@ -54,7 +54,7 @@
     },
     "tile": { "unavailable": "Non disponibile", "loading": "Caricamento…", "chg1m": "1M", "chg1q": "1T", "open": "Apri il grafico di {{name}}" },
     "sheet": { "latest": "Ultimo", "chg1m": "Variazione 1M", "chg1q": "Variazione 1T", "chg1y": "Variazione 1A", "high": "Massimo periodo", "low": "Minimo periodo", "asOf": "ultimo dato {{date}}" },
-    "src": { "fred": "Fonte: FRED · {{id}}", "gold": "Fonte: Yahoo Finance · GC=F", "btc": "Fonte: Binance · BTCUSDT", "derived": "Calcolo di coinhintz su dati FRED" },
+    "src": { "fred": "Fonte: FRED · {{id}}", "gold": "Fonte: Yahoo Finance · GC=F", "btc": "Fonte: Binance · BTCUSDT", "derived": "Calcolo di Coinhintz su dati FRED" },
     "unit": { "bp": "pb", "pp": "pp" },
     "foot": "Dati: FRED (Federal Reserve Bank di St. Louis), Yahoo Finance e Binance. In cache per 6 ore. Le serie mensili e trimestrali vengono pubblicate con alcune settimane di ritardo. Non è una consulenza finanziaria.",
     "s": {

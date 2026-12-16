@@ -58,14 +58,14 @@ Deno.serve(async (req) => {
     const fresh = match && Date.now() - new Date(match.created_at).getTime() < SIGNUP_WINDOW_MS;
     if (!fresh) return new Response(JSON.stringify({ sent: false }), { headers: { "Content-Type": "application/json", ...corsHeaders } });
     subject = cleanSubject(`🆕 New signup: ${email}`);
-    html = `<p>A new user just signed up on <strong>coinhintz</strong>:</p><p><strong>${escapeHtml(email)}</strong></p>`;
+    html = `<p>A new user just signed up on <strong>Coinhintz</strong>:</p><p><strong>${escapeHtml(email)}</strong></p>`;
   } else if (event === "purchase") {
     // Server-only (stripe-webhook calls this with the service role key).
     if (!isServer) return new Response("Unauthorized", { status: 401, headers: corsHeaders });
     if (!email) return new Response("Missing email", { status: 400, headers: corsHeaders });
     const t = String(tier ?? "");
     subject = cleanSubject(`💰 New ${t} subscriber: ${email}`);
-    html = `<p><strong>${escapeHtml(email)}</strong> just subscribed to the <strong>${escapeHtml(t)}</strong> tier on <strong>coinhintz</strong>.</p>`;
+    html = `<p><strong>${escapeHtml(email)}</strong> just subscribed to the <strong>${escapeHtml(t)}</strong> tier on <strong>Coinhintz</strong>.</p>`;
   } else if (event === "report") {
     // Reporter comes from the caller's JWT, never the body, and the report
     // row must exist (written by the client via RLS as that same user).
@@ -107,7 +107,7 @@ Deno.serve(async (req) => {
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      from: "coinhintz <support@coinhintz.com>",
+      from: "Coinhintz <support@coinhintz.com>",
       to: ADMIN_NOTIFY_EMAIL,
       subject,
       html,

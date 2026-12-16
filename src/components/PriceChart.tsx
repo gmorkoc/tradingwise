@@ -2309,7 +2309,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     return () => ro.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pvActive, isFullscreen, isDesktopWidth, chartGeneration, interval]);
-  // ── coinhintz consensus (#trade only) ─────────────────────────────────
+  // ── Coinhintz consensus (#trade only) ─────────────────────────────────
   const { tier: authTier, user: authUser } = useAuth();
   // Predict is free for every account (the $1k prediction balance comes
   // with signing up) — guests are asked to sign in, nobody is upsold.
@@ -9411,7 +9411,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           </div>
         )}
 
-        {/* coinhintz consensus (#trade): every tool's read on this coin +
+        {/* Coinhintz consensus (#trade): every tool's read on this coin +
             timeframe — meter on desktop, card on phones. */}
         {consensusOn && !isFullscreen && (() => {
           const tf = INTERVAL_SHORT[interval];

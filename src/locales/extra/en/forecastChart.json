@@ -11,6 +11,6 @@
     "now": "Now",
     "level": { "target": "TARGET", "invalidation": "INVALIDATION", "magnetUp": "MAGNET", "magnetDown": "MAGNET" },
     "legend": { "path": "Predicted path", "band50": "50% band", "band80": "80% band" },
-    "note": "Probabilistic forecast from coinhintz's models (ProVision, trend, liquidity pools, order book, whales, funding, macro). Not financial advice."
+    "note": "Probabilistic forecast from Coinhintz's models (ProVision, trend, liquidity pools, order book, whales, funding, macro). Not financial advice."
   }
 }

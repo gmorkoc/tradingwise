@@ -227,7 +227,7 @@
     "warningCritical": "⛔ {{lev}}× son derece yüksek risk. %{{pct}}'lik bir hareket pozisyonunu tasfiye eder."
   },
   "drawer": {
-    "logo": "📊 coinhintz",
+    "logo": "📊 Coinhintz",
     "settings": "⚙️ Ayarlar",
     "profile": "Profil",
     "tools": "🛠 Araçlar",
@@ -302,12 +302,12 @@
     "copyright": "© {{year}} coinhintz.io. Tüm hakları saklıdır."
   },
   "auth": {
-    "logoText": "coinhintz",
+    "logoText": "Coinhintz",
     "continueWithGoogle": "Google ile devam et",
     "continueWithApple": "Apple ile devam et",
     "divider": "veya",
     "welcome": {
-      "title": "coinhintz'e hoş geldiniz",
+      "title": "Coinhintz'e hoş geldiniz",
       "sub": "Yapay zeka destekli kripto analizleri, fiyat uyarıları ve piyasa analizi — hepsi tek bir yerde.",
       "createAccount": "Hesap oluştur",
       "haveAccount": "Zaten bir hesabın var mı? Giriş yap"
@@ -382,19 +382,19 @@
     "disclaimer": {
       "heading": "Risk Bildirimi ve Kullanım Şartları",
       "riskSectionTitle": "Piyasa ve Platform Riski",
-      "risk1": "coinhintz, piyasa verilerini, analiz araçlarını ve yapay zeka tarafından üretilen sinyalleri <strong>yalnızca bilgilendirme ve eğitim amacıyla</strong> sunar. Bu platformdaki hiçbir şey herhangi bir türde finansal, yatırım, hukuki veya vergi tavsiyesi teşkil etmez.",
+      "risk1": "Coinhintz, piyasa verilerini, analiz araçlarını ve yapay zeka tarafından üretilen sinyalleri <strong>yalnızca bilgilendirme ve eğitim amacıyla</strong> sunar. Bu platformdaki hiçbir şey herhangi bir türde finansal, yatırım, hukuki veya vergi tavsiyesi teşkil etmez.",
       "risk2": "<strong>Kripto para ticareti önemli bir kayıp riski taşır.</strong> Dijital varlık piyasaları oldukça değişkendir ve büyük ölçüde düzenlenmemiştir. Yatırdığınız sermayenin bir kısmını veya tamamını kaybedebilirsiniz. Kaybetmeyi göze alamayacağınız parayı asla yatırmayın.",
       "risk3": "Tüm yapay zeka tahminleri, sinyaller, fonlama oranı analizleri ve piyasa öngörüleri algoritmik olarak üretilir ve <strong>doğru, eksiksiz veya zamanında olacağı garanti edilmez</strong>. Geçmiş performans gelecekteki sonuçları garanti etmez.",
-      "risk4": "Piyasa verileri gecikmeli, eksik veya hatalı olabilir. coinhintz, veri doğruluğu konusunda hiçbir beyanda bulunmaz ve hata veya eksikliklerden sorumlu değildir.",
-      "risk5": "<strong>Aldığınız her türlü finansal karardan yalnızca siz sorumlusunuz.</strong> coinhintz, bu platformun kullanımından kaynaklanan hiçbir kayıp veya zarardan sorumlu tutulamaz.",
+      "risk4": "Piyasa verileri gecikmeli, eksik veya hatalı olabilir. Coinhintz, veri doğruluğu konusunda hiçbir beyanda bulunmaz ve hata veya eksikliklerden sorumlu değildir.",
+      "risk5": "<strong>Aldığınız her türlü finansal karardan yalnızca siz sorumlusunuz.</strong> Coinhintz, bu platformun kullanımından kaynaklanan hiçbir kayıp veya zarardan sorumlu tutulamaz.",
       "risk6": "Bu platform, bulundukları yargı bölgesinde kripto para hizmetlerinden yasal olarak yararlanma hakkına sahip, yasal yaşta olan kullanıcılar içindir.",
       "billingSectionTitle": "Faturalama ve Abonelik Politikası",
-      "billing1": "<strong>Abonelikler</strong>, iptal edilene kadar listelenen fiyattan aylık olarak otomatik yenilenir. Abone olarak, coinhintz'in ödeme yönteminizden düzenli olarak tahsilat yapmasına izin vermiş olursunuz.",
+      "billing1": "<strong>Abonelikler</strong>, iptal edilene kadar listelenen fiyattan aylık olarak otomatik yenilenir. Abone olarak, Coinhintz'in ödeme yönteminizden düzenli olarak tahsilat yapmasına izin vermiş olursunuz.",
       "billing2": "<strong>Geri ödeme yok.</strong> Tüm ödemeler kesindir ve iade edilmez. Kullanılmayan süre, memnuniyetsizlik veya yanlışlıkla yapılan satın almalar dahil olmak üzere hiçbir sebeple kısmi veya tam geri ödeme yapmıyoruz.",
       "billing3": "<strong>İptal.</strong> Aboneliğinizi istediğiniz zaman iptal edebilirsiniz. İptal, mevcut faturalama döneminizin sonunda yürürlüğe girer — o tarihe kadar plan özelliklerinize tam erişiminizi korursunuz, ardından hesabınız Ücretsiz katmana döner. Kalan kullanılmamış günler için kredi veya geri ödeme yapılmaz.",
       "billing4": "<strong>Plan yükseltmeleri</strong> hemen yürürlüğe girer. Yalnızca kalan faturalama dönemi için orantılı fark tahsil edilir; yenileme tarihiniz değişmez.",
       "billing5": "<strong>Plan düşürmeleri</strong>, mevcut faturalama döneminizin sonunda yürürlüğe girecek şekilde planlanır. O zamana kadar üst düzey erişiminizi korursunuz. Fark için kredi veya geri ödeme yapılmaz.",
-      "billing6": "coinhintz, makul bir bildirimde bulunarak fiyatları değiştirme hakkını saklı tutar. Fiyat değişikliğinden sonra hizmetin kullanılmaya devam edilmesi, yeni fiyatın kabul edildiği anlamına gelir.",
+      "billing6": "Coinhintz, makul bir bildirimde bulunarak fiyatları değiştirme hakkını saklı tutar. Fiyat değişikliğinden sonra hizmetin kullanılmaya devam edilmesi, yeni fiyatın kabul edildiği anlamına gelir.",
       "checkLabel": "Yukarıdaki Risk Bildirimi, Kullanım Şartları ve Faturalama Politikasını okudum ve kabul ediyorum"
     },
     "termsGate": {
@@ -519,7 +519,7 @@
         "label": "Yükseltme Hatırlatıcıları",
         "desc": "Pro ve Elite'in neler sunduğuna dair ara sıra hatırlatmalar."
       },
-      "permissionDenied": "Push bildirimleri iOS Ayarları'nda coinhintz için kapalı — orada etkinleştirmediğiniz sürece aşağıdaki anahtarlar hiçbir işe yaramaz.",
+      "permissionDenied": "Push bildirimleri iOS Ayarları'nda Coinhintziçin kapalı — orada etkinleştirmediğiniz sürece aşağıdaki anahtarlar hiçbir işe yaramaz.",
       "openSettings": "Ayarları Aç",
       "permissionPrompt": "Bu cihazda push bildirimlerini henüz etkinleştirmediniz.",
       "enable": "Etkinleştir",
@@ -1171,7 +1171,7 @@
   "etf": {
     "pageTitle": "Bitcoin Spot ETF Takipçisi",
     "chartTitle": "Günlük Net Giriş — 30 Gün (USD)",
-    "source": "coinhintz aracılığıyla",
+    "source": "Coinhintzaracılığıyla",
     "loading": "ETF verileri yükleniyor…",
     "error": "Veri yok.",
     "retry": "Yeniden Dene",
@@ -1385,7 +1385,7 @@
     "signOut": "Çıkış Yap",
     "focusMode": "Odak",
     "swipeHint": "Menüyü açmak için kaydır",
-    "logo": "📊 coinhintz.AI",
+    "logo": "📊 Coinhintz.AI",
     "aiChat": "YZ Sohbet"
   },
   "tradeManager": {
@@ -1628,7 +1628,7 @@
     "bearish": "Düşüş Formasyonları"
   },
   "onboarding": {
-    "welcomeTitle": "coinhintz'e Hoş Geldiniz",
+    "welcomeTitle": "Coinhintz'e Hoş Geldiniz",
     "welcomeSub": "Panelinizi kişiselleştirebilmemiz ve sizin için en önemli sinyalleri gösterebilmemiz için 4 hızlı soruyu yanıtlayın.",
     "getStarted": "Başla",
     "back": "Geri",

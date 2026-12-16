@@ -49,7 +49,7 @@ export default async function middleware(req: Request): Promise<Response> {
 
   const url = new URL(req.url);
 
-  // coinhintz Blog: server-rendered pages from Supabase (lib/magazine.ts);
+  // Coinhintz Blog: server-rendered pages from Supabase (lib/magazine.ts);
   // the old /magazine URLs redirect there.
   if (/^\/(blog|magazine)(\/|-sitemap\.xml$|$)/.test(url.pathname)) {
     const res = await handleMagazine(url.pathname);
@@ -64,7 +64,7 @@ export default async function middleware(req: Request): Promise<Response> {
     upstream.search = url.search;
     try {
       const response = await fetch(upstream.toString(), {
-        headers: { accept: 'application/json, text/csv', 'user-agent': 'Mozilla/5.0 (compatible; coinhintz)' },
+        headers: { accept: 'application/json, text/csv', 'user-agent': 'Mozilla/5.0 (compatible; Coinhintz)' },
       });
       const body = await response.text();
       return new Response(body, {
@@ -128,7 +128,7 @@ export default async function middleware(req: Request): Promise<Response> {
     const upstream = new URL(`https://api.coinmarketcap.com/data-api/v3/etf/${etfPath}`);
     upstream.search = url.search;
     const response = await fetch(upstream.toString(), {
-      headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 (compatible; coinhintz)' },
+      headers: { accept: 'application/json', 'user-agent': 'Mozilla/5.0 (compatible; Coinhintz)' },
     });
     const text = await response.text();
     return new Response(text, {

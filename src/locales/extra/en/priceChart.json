@@ -220,7 +220,7 @@
       "events": "Events",
       "agent": "Agent",
       "askWhy": "Ask why ›",
-      "agentPrompt": "What do coinhintz's tools say about {{coin}} on the {{tf}} chart right now, and why?"
+      "agentPrompt": "What do Coinhintz's tools say about {{coin}} on the {{tf}} chart right now, and why?"
     },
     "ago": {
       "m": "{{n}}m ago",
@@ -228,7 +228,7 @@
       "d": "{{n}}d ago"
     },
     "whatsNext": "What's next for {{name}}?",
-    "seeEveryTool": "See what every coinhintz tool says",
+    "seeEveryTool": "See what every Coinhintz tool says",
     "tapToSee": "Tap to see ›",
     "savePng": "Save chart as PNG",
     "c": {

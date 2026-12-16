@@ -873,7 +873,7 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, onOpe
 
                 {pushPermission === "denied" && (
                   <p className="pp-msg pp-msg--warning">
-                    {t("profile.notifications.permissionDenied", "Push notifications are turned off for coinhintz in iOS Settings — the toggles below won't do anything until you enable them there.")}{" "}
+                    {t("profile.notifications.permissionDenied", "Push notifications are turned off for Coinhintz in iOS Settings — the toggles below won't do anything until you enable them there.")}{" "}
                     <button className="pp-upgrade-link" onClick={() => { window.location.href = "app-settings:"; }}>
                       {t("profile.notifications.openSettings", "Open Settings")}
                     </button>

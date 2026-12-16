@@ -2303,7 +2303,7 @@ html[data-theme="light"] .chart-active
   touch-action: pan-y;
   position: relative;
 }
-/* #trade: faint coinhintz watermark centred on the chart (TradingView-
+/* #trade: faint Coinhintz watermark centred on the chart (TradingView-
    style) — never blocks touches or clicks. */
 .chart-watermark {
   position: absolute;

@@ -1,7 +1,7 @@
 {
   "coinInfo": {
     "yearsAgo": "({{n}} yıl önce)",
-    "shareTitle": "coinhintz'te {{name}} ({{coin}})",
+    "shareTitle": "Coinhintz'te {{name}} ({{coin}})",
     "overviewAria": "{{name}} genel bakış",
     "statsTitle": "{{name}} İstatistikleri",
     "switchCoinAria": "{{name}} — coin değiştir",

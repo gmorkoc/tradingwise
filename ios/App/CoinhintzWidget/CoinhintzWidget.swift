@@ -2,7 +2,7 @@ import WidgetKit
 import SwiftUI
 import AppIntents
 
-// coinhintz Home Screen widgets (Coinbase-style: clean system background,
+// Coinhintz Home Screen widgets (Coinbase-style: clean system background,
 // coin logo left, price + change right, "As of … ago" footer).
 //   Watchlist   — small: 3 coins · medium: 3 coins + search · large: search bar + 6 coins
 //   Asset Price — small: one coin, big price
@@ -65,10 +65,10 @@ private func tr(_ key: String, _ lang: String) -> String {
                        "tr": "Doğrudan coin aramasına git."],
         "search": ["en": "Search", "es": "Buscar", "it": "Cerca", "tr": "Ara"],
         "searchCoins": ["en": "Search coins", "es": "Buscar monedas", "it": "Cerca monete", "tr": "Coin ara"],
-        "iconDesc": ["en": "Quick access to coinhintz",
-                     "es": "Acceso rápido a coinhintz",
-                     "it": "Accesso rapido a coinhintz",
-                     "tr": "coinhintz'e hızlı erişim"],
+        "iconDesc": ["en": "Quick access to Coinhintz",
+                     "es": "Acceso rápido a Coinhintz",
+                     "it": "Accesso rapido a Coinhintz",
+                     "tr": "Coinhintz'e hızlı erişim"],
         // Agent ready widget ("Agent ready" is the product name: never translated).
         "agentDesc": ["en": "Ask Agent ready anything about the market.",
                       "es": "Pregunta a Agent ready lo que quieras del mercado.",
@@ -247,7 +247,7 @@ struct CoinQuery: EntityStringQuery {
 
 struct WatchlistIntent: WidgetConfigurationIntent {
     static var title: LocalizedStringResource = "Watchlist"
-    static var description = IntentDescription("Pick up to 6 coins, or leave empty to follow your coinhintz watchlist.")
+    static var description = IntentDescription("Pick up to 6 coins, or leave empty to follow your Coinhintz watchlist.")
     @Parameter(title: "Coins")
     var coins: [CoinEntity]?
 }
@@ -350,7 +350,7 @@ private func chartURL(_ c: WatchCoin) -> URL {
 }
 private let searchURL = URL(string: "io.coinhintz.app://search")!
 
-/// The coinhintz mark: blue disc, green + white "C", indigo rim
+/// The Coinhintz mark: blue disc, green + white "C", indigo rim
 /// (CoinHintzLogo.tsx, viewBox 36).
 struct LogoMark: View {
     var size: CGFloat = 16
@@ -840,7 +840,7 @@ struct IconLockView<Icon: View>: View {
 
 private let appURL = URL(string: "io.coinhintz.app://open")!
 
-/// One-colour coinhintz "C" for the Lock Screen app icon (like Coinbase's
+/// One-colour Coinhintz "C" for the Lock Screen app icon (like Coinbase's
 /// solid white mark): the logo's C — open on the right — as one bold arc.
 struct LockLogo: View {
     var body: some View {
@@ -918,7 +918,7 @@ struct AgentWidget: Widget {
     }
 }
 
-/// Lock Screen only: the coinhintz logo as a round icon that opens the app.
+/// Lock Screen only: the Coinhintz logo as a round icon that opens the app.
 struct AppIconWidget: Widget {
     var body: some WidgetConfiguration {
         let lang = deviceLang()
@@ -929,7 +929,7 @@ struct AppIconWidget: Widget {
                 .widgetURL(appURL)
                 .widgetBackground()
         }
-        .configurationDisplayName("coinhintz")
+        .configurationDisplayName("Coinhintz")
         .description(tr("iconDesc", lang))
         .supportedFamilies([.accessoryCircular])
     }

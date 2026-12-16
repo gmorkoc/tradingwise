@@ -675,7 +675,7 @@ html[data-theme="light"] .db-sheet .db-live--red {
   color: var(--color-text-secondary);
 }
 
-/* Ticker variant — a chip whose label matched a coin coinhintz already
+/* Ticker variant — a chip whose label matched a coin Coinhintz already
    tracks (see renderChip() in DailyBrief.tsx): the symbol stays neutral,
    only the live signed % change is colored, same as Yahoo Finance's
    "More News" ticker pills. */

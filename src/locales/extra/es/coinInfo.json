@@ -2,7 +2,7 @@
   "coinInfo": {
     "yearsAgo_one": "(hace {{n}} año)",
     "yearsAgo_other": "(hace {{n}} años)",
-    "shareTitle": "{{name}} ({{coin}}) en coinhintz",
+    "shareTitle": "{{name}} ({{coin}}) en Coinhintz",
     "overviewAria": "Resumen de {{name}}",
     "statsTitle": "Estadísticas de {{name}}",
     "switchCoinAria": "{{name}} — cambiar moneda",

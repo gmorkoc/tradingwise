@@ -1,7 +1,7 @@
 {
   "aiConsent": {
     "title": "Allow AI features?",
-    "lead": "coinhintz's AI features (Agent ready and Chart Analyzer) work by sending your request to OpenAI, the company behind ChatGPT, through our servers. Nothing is sent until you allow it.",
+    "lead": "Coinhintz's AI features (Agent ready and Chart Analyzer) work by sending your request to OpenAI, the company behind ChatGPT, through our servers. Nothing is sent until you allow it.",
     "sentLabel": "What's sent to OpenAI",
     "sent": {
       "typed": "What you type or say to the AI, and the recent conversation (voice is turned into text on your device; no audio is sent)",

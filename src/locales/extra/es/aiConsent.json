@@ -1,7 +1,7 @@
 {
   "aiConsent": {
     "title": "¿Permitir las funciones de IA?",
-    "lead": "Las funciones de IA de coinhintz (Agent ready y Chart Analyzer) envían tu solicitud a OpenAI, la empresa creadora de ChatGPT, a través de nuestros servidores. No se envía nada hasta que lo permitas.",
+    "lead": "Las funciones de IA de Coinhintz (Agent ready y Chart Analyzer) envían tu solicitud a OpenAI, la empresa creadora de ChatGPT, a través de nuestros servidores. No se envía nada hasta que lo permitas.",
     "sentLabel": "Qué se envía a OpenAI",
     "sent": {
       "typed": "Lo que escribes o dices a la IA y la conversación reciente (la voz se convierte en texto en tu dispositivo; no se envía audio)",

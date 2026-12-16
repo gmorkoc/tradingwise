@@ -54,7 +54,7 @@
     },
     "tile": { "unavailable": "Unavailable", "loading": "Loading…", "chg1m": "1M", "chg1q": "1Q", "open": "Open the {{name}} chart" },
     "sheet": { "latest": "Latest", "chg1m": "1M change", "chg1q": "1Q change", "chg1y": "1Y change", "high": "Range high", "low": "Range low", "asOf": "last data point {{date}}" },
-    "src": { "fred": "Source: FRED · {{id}}", "gold": "Source: Yahoo Finance · GC=F", "btc": "Source: Binance · BTCUSDT", "derived": "coinhintz calculation from FRED data" },
+    "src": { "fred": "Source: FRED · {{id}}", "gold": "Source: Yahoo Finance · GC=F", "btc": "Source: Binance · BTCUSDT", "derived": "Coinhintz calculation from FRED data" },
     "unit": { "bp": "bp", "pp": "pp" },
     "foot": "Data: FRED (Federal Reserve Bank of St. Louis), Yahoo Finance and Binance. Cached for 6 hours. Monthly and quarterly series are published with a lag of several weeks. Not financial advice.",
     "s": {

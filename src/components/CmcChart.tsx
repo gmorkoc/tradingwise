@@ -1,7 +1,7 @@
 // Desktop chart page: CoinMarketCap-style line chart (Price or Market cap).
 // Green above the range's opening value, red below (a baseline chart),
 // dotted opening line with its value on the left, volume bars underneath,
-// a faint coinhintz watermark, and an all-time overview strip below.
+// a faint Coinhintz watermark, and an all-time overview strip below.
 // Data: market_chart history (prices / market caps / volumes) from
 // services/marketData.ts — CoinGecko first, then CoinPaprika / CoinLore.
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";

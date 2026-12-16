@@ -36,7 +36,7 @@ import { Drawer } from "./components/Drawer";import { SettingsPopover } from "./
 import { AccountMenu } from "./components/AccountMenu";
 import { LearnSection } from "./components/LearnSection";
 import { LeveragePopup } from "./components/LeveragePopup";
-import { CoinHintzLogo, LogoIcon } from "./components/CoinHintzLogo";
+import { CoinHintzLogo, LogoIcon, BRAND_STEM } from "./components/CoinHintzLogo";
 import { BootField } from "./components/BootField";
 import { PriceAlerts } from "./components/PriceAlerts";
 import { BuySignals } from "./components/BuySignals";
@@ -2336,7 +2336,7 @@ function AppDashboard({
         {modeSplash === "orderbook" ? <span className="mode-splash-p">P</span> : <LogoIcon size={96} />}
       </span>
       <span className="mode-splash-word" aria-hidden="true">
-        <span className="mode-splash-brand">coinhint<span className="mode-splash-z">z</span></span>
+        <span className="mode-splash-brand">{BRAND_STEM}<span className="mode-splash-z">z</span></span>
         <span className="mode-splash-mode">{modeSplash === "orderbook" ? t("appShell.mode.splashPaper") : t("appShell.mode.splashMarket")}</span>
       </span>
     </div>,
@@ -3240,7 +3240,7 @@ function AppDashboard({
   // search results and browser tabs.
   useEffect(() => {
     const name = COINS.find((c) => c.symbol === coin)?.name ?? coin;
-    // Tool pages: "<page name> | coinhintz" (same as the prerendered HTML,
+    // Tool pages: "<page name> | Coinhintz" (same as the prerendered HTML,
     // scripts/prerender-seo.mjs) instead of resetting to the generic title.
     const navLabel = activeSection !== "markets" && NAV_ITEMS.some((n) => n.id === activeSection)
       ? t(`nav.${activeSection}`, { defaultValue: "" })
@@ -3248,7 +3248,7 @@ function AppDashboard({
     const title = activeSection === "chart"
       ? t("appShell.meta.chartTitle", { name, coin })
       : navLabel
-        ? `${navLabel} | coinhintz`
+        ? `${navLabel} | Coinhintz`
         : t("appShell.meta.defaultTitle");
     const desc = activeSection === "chart"
       ? t("appShell.meta.chartDesc", { name, coin })
@@ -5173,7 +5173,7 @@ function AppDashboard({
                           </div>
                           <div className="smf-mid">
                             <div className="smf-brand">
-                              <span className="smf-logo st-logo-wordmark"><span className="st-logo-simply">coinhint</span><span className="st-logo-ai">z</span></span>
+                              <span className="smf-logo st-logo-wordmark"><span className="st-logo-simply">{BRAND_STEM}</span><span className="st-logo-ai">z</span></span>
                               <p>{t("siteFooter.tagline")}</p>
                               <a className="smf-social" href="https://x.com/coinhintz" target="_blank" rel="noopener noreferrer" aria-label="X (@coinhintz)">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.9 2H22l-6.8 7.8L23 22h-6.2l-4.8-6.3L6.4 22H3.3l7.3-8.3L1 2h6.3l4.4 5.8zM17.8 20.1h1.7L6.3 3.8H4.5z" /></svg>
@@ -5240,7 +5240,7 @@ function AppDashboard({
                             </nav>
                           </div>
                           <div className="smf-bottom">
-                            <span>© {new Date().getFullYear()} coinhintz · {t("siteFooter.rights")}</span>
+                            <span>© {new Date().getFullYear()} Coinhintz ·{t("siteFooter.rights")}</span>
                             <p>{t("siteFooter.disclaimer")}</p>
                           </div>
                         </footer>
@@ -6599,7 +6599,7 @@ function AppGate() {
         ref={(el) => { if (el) bootHtmlRef.current = el.outerHTML; }}
         className="app-boot-screen app-boot-screen--brand"
         role="status"
-        aria-label="coinhintz"
+        aria-label="Coinhintz"
       >
         {/* A spinning ball of dots pulls in and forms the logo. */}
         <BootField />
@@ -6609,7 +6609,7 @@ function AppGate() {
           <LogoIcon size={66} animated />
         </span>
         <span className="boot-brand-word st-logo-wordmark" aria-hidden="true">
-          <span className="st-logo-simply">coinhint</span>
+          <span className="st-logo-simply">{BRAND_STEM}</span>
           <span className="st-logo-ai">z</span>
         </span>
       </div>

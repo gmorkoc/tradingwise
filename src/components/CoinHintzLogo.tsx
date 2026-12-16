@@ -1,3 +1,7 @@
+// Wordmark stem ("…z" is styled separately). The brand is "Coinhintz"
+// (capital C) everywhere since 2026-12-16.
+export const BRAND_STEM = "Coinhint";
+
 interface Props {
   loading?: boolean;
   variant?: "default" | "nav";
@@ -64,7 +68,7 @@ export const CoinHintzLogo: React.FC<Props> = ({ loading = false, variant = "def
         <LogoIcon size={52} />
       )}
       <span className="st-logo-wordmark">
-        <span className="st-logo-simply">coinhint</span>
+        <span className="st-logo-simply">{BRAND_STEM}</span>
         <span className="st-logo-ai">z</span>
       </span>
     </span>

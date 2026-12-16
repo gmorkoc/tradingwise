@@ -919,7 +919,7 @@ html:not([data-theme="light"]) .km { background: #111113; border-color: rgba(255
 .km-link:active { filter: brightness(0.94); transform: scale(0.98); }
 /* Calm, muted tones by each button's own read (specific enough to beat
    the :hover reset above, which was forcing everything blue). */
-/* Both buttons: the coinhintz purple → blue brand gradient, white text
+/* Both buttons: the Coinhintz purple → blue brand gradient, white text
    (same family as the Unlock ProVision card). */
 .km-links .km-link,
 .km-links .km-link:hover,

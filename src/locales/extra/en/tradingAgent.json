@@ -114,7 +114,7 @@
     },
     "consent": {
       "strong": "Paper trading only — simulated money, simulated trades.",
-      "body": "This agent is not a registered financial or investment advisor, and nothing it says is financial advice. coinhintz is not responsible for any losses, simulated or otherwise, from using this feature. We'll only ask you to accept this once — you won't see this disclaimer again after today.",
+      "body": "This agent is not a registered financial or investment advisor, and nothing it says is financial advice. Coinhintz is not responsible for any losses, simulated or otherwise, from using this feature. We'll only ask you to accept this once — you won't see this disclaimer again after today.",
       "oneSec": "One sec…",
       "agree": "I understood and agreed!"
     },

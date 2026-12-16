@@ -270,7 +270,7 @@ export const BlurGate: React.FC<Props> = ({ requiredTier, children, onOpenAuth, 
   }, []);
 
   // Signed out: no sales card. Full-page gates (autoAuth) open the sign-in
-  // window right away — same "Welcome to coinhintz" screen as Agent Ready —
+  // window right away — same "Welcome to Coinhintz" screen as Agent Ready —
   // and the upgrade card shows here once signed in.
   useAuthFirst(!!autoAuth, onOpenAuth);
 

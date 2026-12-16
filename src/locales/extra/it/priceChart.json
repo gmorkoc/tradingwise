@@ -220,7 +220,7 @@
       "events": "Eventi",
       "agent": "Agente",
       "askWhy": "Chiedi perché ›",
-      "agentPrompt": "Cosa dicono gli strumenti di coinhintz su {{coin}} sul grafico {{tf}} in questo momento, e perché?"
+      "agentPrompt": "Cosa dicono gli strumenti di Coinhintz su {{coin}} sul grafico {{tf}} in questo momento, e perché?"
     },
     "ago": {
       "m": "{{n}} min fa",
@@ -228,7 +228,7 @@
       "d": "{{n}} g fa"
     },
     "whatsNext": "Cosa succederà a {{name}}?",
-    "seeEveryTool": "Scopri cosa dicono tutti gli strumenti di coinhintz",
+    "seeEveryTool": "Scopri cosa dicono tutti gli strumenti di Coinhintz",
     "tapToSee": "Tocca per vedere ›",
     "savePng": "Salva grafico come PNG",
     "c": {

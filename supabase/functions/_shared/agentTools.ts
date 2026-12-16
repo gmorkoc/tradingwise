@@ -1,5 +1,5 @@
 // Agent ready's toolkit: when the user says "fetch", "check", "look up",
-// "learn", "find out"… the agent pulls fresh data from coinhintz's OWN
+// "learn", "find out"… the agent pulls fresh data from Coinhintz's OWN
 // engines instead of only reading the snapshot it was handed. Each tool
 // returns a short, plain-text fact sheet for the model. Nothing invented:
 // failures come back as "unavailable" lines.
@@ -39,7 +39,7 @@ export const AGENT_TOOLS = [
     type: "function",
     function: {
       name: "liquidation_pools",
-      description: "coinhintz Liquidation Pools engine: biggest open liquidation pools above/below price (magnets, $ size, distance), and the latest big sweeps. Use for liquidation levels/zones, stop-hunt or 'where will price get pulled', safe stop placement.",
+      description: "Coinhintz Liquidation Pools engine: biggest open liquidation pools above/below price (magnets, $ size, distance), and the latest big sweeps. Use for liquidation levels/zones, stop-hunt or 'where will price get pulled', safe stop placement.",
       parameters: { type: "object", properties: { coin: coinParam }, required: ["coin"] },
     },
   },
@@ -55,7 +55,7 @@ export const AGENT_TOOLS = [
     type: "function",
     function: {
       name: "provision_signal",
-      description: "coinhintz ProVision engine on a timeframe: verdict (bull/bear/neutral + agreement), the latest buy/sell signal with entry & invalidation, trend vs range regime, and the signal's historical win rate.",
+      description: "Coinhintz ProVision engine on a timeframe: verdict (bull/bear/neutral + agreement), the latest buy/sell signal with entry & invalidation, trend vs range regime, and the signal's historical win rate.",
       parameters: {
         type: "object",
         properties: { coin: coinParam, interval: { type: "string", enum: ["15m", "1h", "4h", "1d"] } },
@@ -106,7 +106,7 @@ export const AGENT_TOOLS = [
     type: "function",
     function: {
       name: "price_forecast",
-      description: "coinhintz quant forecast for a coin over a horizon: blends every model we have (ProVision, trend & momentum, RSI, order book imbalance, funding, whale positioning, liquidation-pool magnets, macro liquidity) into a directional score, and uses EWMA volatility + historical simulation of real past moves for the range. Returns probability of finishing higher, expected move, P10–P90 price range, odds of hitting the nearest liquidation magnets, and per-factor reasons. Use for ANY prediction / forecast / target / 'where will it be' / 'will it go up' / 'how far can it drop' question.",
+      description: "Coinhintz quant forecast for a coin over a horizon: blends every model we have (ProVision, trend & momentum, RSI, order book imbalance, funding, whale positioning, liquidation-pool magnets, macro liquidity) into a directional score, and uses EWMA volatility + historical simulation of real past moves for the range. Returns probability of finishing higher, expected move, P10–P90 price range, odds of hitting the nearest liquidation magnets, and per-factor reasons. Use for ANY prediction / forecast / target / 'where will it be' / 'will it go up' / 'how far can it drop' question.",
       parameters: {
         type: "object",
         properties: {
@@ -189,7 +189,7 @@ async function liquidationPools(a: { coin: string }): Promise<string> {
   const amt = (v: number) => (k ? `~${usd(v * k)}` : `${((v / res.totalOpen) * 100).toFixed(1)}% of open pools`);
   const z = (zs: typeof res.above) => zs.map((x) => `${px(x.lo)}–${px(x.hi)} (${amt(x.amount)}, ${pct(((x.center - price) / price) * 100)} from price)`).join("; ") || "none significant";
   const sw = res.sweeps.map((s) => `${s.side === "long" ? "longs" : "shorts"} swept at ${px(s.price)} (${amt(s.amount)}) ${utc(s.time)}`).join("; ") || "none";
-  return `liquidation_pools ${coin} (coinhintz Liquidation Pools engine, 1h, 10x–100x; sizes are estimates calibrated to open interest) — price ${px(price)}.
+  return `liquidation_pools ${coin} (Coinhintz Liquidation Pools engine, 1h, 10x–100x; sizes are estimates calibrated to open interest) — price ${px(price)}.
 Biggest pools ABOVE (shorts get liquidated there, upside magnets): ${z(res.above)}.
 Biggest pools BELOW (longs get liquidated there, downside magnets): ${z(res.below)}.
 Recent big sweeps: ${sw}.`;
@@ -225,7 +225,7 @@ async function provisionSignal(a: { coin: string; interval?: string }): Promise<
   if (!r) return `provision_signal ${coin} ${iv}: not enough data.`;
   const sig = r.signals[r.signals.length - 1];
   const wr = r.stats.winRate != null ? `${r.stats.winRate}%` : "n/a";
-  return `provision_signal ${coin} ${iv} (coinhintz ProVision engine) — verdict ${r.verdict.bias.toUpperCase()} (${r.verdict.agree}/${r.verdict.total} checks agree), regime ${r.regime.kind} (ADX ${r.regime.adx.toFixed(0)}).
+  return `provision_signal ${coin} ${iv} (Coinhintz ProVision engine) — verdict ${r.verdict.bias.toUpperCase()} (${r.verdict.agree}/${r.verdict.total} checks agree), regime ${r.regime.kind} (ADX ${r.regime.adx.toFixed(0)}).
 Latest signal: ${sig ? `${sig.side.toUpperCase()} at ${px(sig.price)} on ${utc(sig.time)}, invalidation ${px(sig.invalidation)}${sig.worked == null ? " (still open)" : sig.worked ? " (worked)" : " (failed)"}` : "none on this window"}.
 ${r.zone ? `Active ${r.zone.side} zone: entry ${px(r.zone.entry)}, invalidation ${px(r.zone.invalidation)}.` : "No active zone."} Track record on this chart: ${r.stats.total} signals, win rate ${wr}.`;
 }
@@ -275,7 +275,7 @@ async function flowDriverTool(a: { coin: string; window?: string }): Promise<str
 }
 
 async function fred(id: string, since: string): Promise<[string, number][]> {
-  const r = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}&cosd=${since}`, { headers: { "user-agent": "Mozilla/5.0 (compatible; coinhintz)" } });
+  const r = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${id}&cosd=${since}`, { headers: { "user-agent": "Mozilla/5.0 (compatible; Coinhintz)" } });
   if (!r.ok) throw new Error(`FRED ${id} ${r.status}`);
   return (await r.text()).trim().split("\n").slice(1).map((l) => l.split(",")).filter((x) => x[1] && x[1] !== ".").map((x) => [x[0], +x[1]] as [string, number]);
 }
@@ -483,7 +483,7 @@ export async function priceForecast(a: { coin: string; horizon?: string }): Prom
     factors: fs.map((f) => ({ name: f.name, s: Math.round(f.s * 100) / 100, why: f.why })),
   };
 
-  const text = `price_forecast ${coin}, horizon ${hLabel} (coinhintz quant model — probabilistic, not a promise) — now ${px(S)}.
+  const text = `price_forecast ${coin}, horizon ${hLabel} (Coinhintz quant model — probabilistic, not a promise) — now ${px(S)}.
 CONFIDENCE ${confPct}% (${confidence}) — signal strength ${Math.round(strength * 100)}%, ${agreeing}/${fs.length} models agree on direction, ${Math.round(coverage * 100)}% of models loaded.
 Direction score ${score >= 0 ? "+" : ""}${score.toFixed(2)} (−1 bearish … +1 bullish). P(higher in ${hLabel}) ≈ ${Math.round(pUp * 100)}%.
 Expected move ±${(sigH * 100).toFixed(1)}% (1σ; EWMA vol ${(sig1 * 100).toFixed(2)}% per ${tf} candle). Median ${px(priceAt(2))}.

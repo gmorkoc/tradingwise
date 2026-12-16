@@ -3,13 +3,13 @@
     "title": "Consensus",
     "signIn": "Sign in to see the consensus",
     "signInSub": "Free account · every tool's buy/sell read in one place",
-    "aria": "coinhintz consensus",
+    "aria": "Coinhintz consensus",
     "mixedPicture": "Mixed picture",
     "leaning": { "bull": "Leaning bullish", "bear": "Leaning bearish" },
     "noClearSide": "{{n}} tools, no clear side",
     "agreeCount": { "bull": "{{n}} of {{total}} tools bullish", "bear": "{{n}} of {{total}} tools bearish" },
     "noReads": "No reads yet",
-    "kicker": "coinhintz consensus · {{tf}}",
+    "kicker": "Coinhintz consensus · {{tf}}",
     "coinMixed": "{{coin}}: mixed picture",
     "coinLeans": { "bull": "{{coin}} leans bullish", "bear": "{{coin}} leans bearish" },
     "cardNote": "Each tool reads the market its own way. Tap any row to see why. Not financial advice.",
@@ -39,8 +39,8 @@
     "nNeutral": "{{n}} neutral",
     "nBullish": "{{n}} bullish",
     "theTools": "The tools",
-    "sheetNote": "How to read this: each dot is one coinhintz tool's read, from sell (left) to buy (right). The more tools on one side, the stronger the agreement. Not financial advice.",
-    "lineTitle": "Each dot is one coinhintz tool. Not financial advice.",
+    "sheetNote": "How to read this: each dot is one Coinhintz tool's read, from sell (left) to buy (right). The more tools on one side, the stronger the agreement. Not financial advice.",
+    "lineTitle": "Each dot is one Coinhintz tool. Not financial advice.",
     "whatsNext": "What's next for {{coin}}?"
   }
 }

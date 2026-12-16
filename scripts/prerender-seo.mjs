@@ -80,7 +80,7 @@ function render({ path, title, desc, h1, intro }) {
   const body = `<main class="seo-pre" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none">`
     + `<h1>${esc(h1)}</h1><p>${esc(intro)}</p>`
     + `<h2>Crypto charts</h2><ul>${coinLinks(null)}</ul>`
-    + `<h2>Tools</h2><ul><li><a href="/">Crypto markets</a></li>${pageLinks}<li><a href="/about">About coinhintz</a></li></ul>`
+    + `<h2>Tools</h2><ul><li><a href="/">Crypto markets</a></li>${pageLinks}<li><a href="/about">About Coinhintz</a></li></ul>`
     + `</main>`;
   if (!html.includes('<div id="root"></div>')) throw new Error("prerender-seo: #root placeholder not found in dist/index.html");
   return html.replace('<div id="root"></div>', `<div id="root">${body}</div>`);
@@ -95,8 +95,8 @@ for (const c of coins) {
   seen.add(s);
   writeFileSync(join(dist, "chart", `${s}.html`), render({
     path: `/chart/${s}`,
-    title: `${c.name} (${c.symbol}) Price Chart, Live Signals & Analysis | coinhintz`,
-    desc: `Live ${c.name} (${c.symbol}) price chart with ProVision signals, technical analysis, order book and market consensus on coinhintz.`,
+    title: `${c.name} (${c.symbol}) Price Chart, Live Signals & Analysis | Coinhintz`,
+    desc: `Live ${c.name} (${c.symbol}) price chart with ProVision signals, technical analysis, order book and market consensus on Coinhintz.`,
     h1: `${c.name} (${c.symbol}) price chart and live signals`,
     intro: `Follow ${c.name} (${c.symbol}) live: candlestick chart, buy and sell signals, liquidation levels, open interest, funding rate, order flow and AI analysis of the latest candles.`,
   }));
@@ -105,8 +105,8 @@ for (const c of coins) {
 for (const p of pages) {
   writeFileSync(join(dist, `${p.path.slice(1)}.html`), render({
     path: p.path,
-    title: `${p.label} | coinhintz`,
-    desc: PAGE_DESC[p.id] ?? `${p.label} for Bitcoin and the top cryptocurrencies on coinhintz.`,
+    title: `${p.label} | Coinhintz`,
+    desc: PAGE_DESC[p.id] ?? `${p.label} for Bitcoin and the top cryptocurrencies on Coinhintz.`,
     h1: p.label,
     intro: PAGE_DESC[p.id] ?? `${p.label} for Bitcoin and the top cryptocurrencies.`,
   }));
@@ -115,9 +115,9 @@ for (const p of pages) {
 // Home page: canonical + crawlable links in the real index.html too.
 writeFileSync(join(dist, "index.html"), render({
   path: "/",
-  title: "coinhintz | Crypto Trading Intelligence",
-  desc: "Real-time crypto charts, AI signals, liquidation heatmaps and more. Trade smarter with coinhintz.",
-  h1: "coinhintz: live crypto charts, AI signals and market data",
+  title: "Coinhintz | Crypto Trading Intelligence",
+  desc: "Real-time crypto charts, AI signals, liquidation heatmaps and more. Trade smarter with Coinhintz.",
+  h1: "Coinhintz: live crypto charts, AI signals and market data",
   intro: "Live prices, signals and AI analysis for Bitcoin, Ethereum and 250+ cryptocurrencies: liquidation heatmaps, long/short ratios, funding rates, order flow and market news.",
 }));
 console.log(`prerender-seo: ${n + 1} pages`);

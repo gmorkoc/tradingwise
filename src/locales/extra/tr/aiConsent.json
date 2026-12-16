@@ -1,7 +1,7 @@
 {
   "aiConsent": {
     "title": "Yapay zeka özelliklerine izin verilsin mi?",
-    "lead": "coinhintz'in yapay zeka özellikleri (Agent ready ve Chart Analyzer), isteğini sunucularımız üzerinden ChatGPT'yi geliştiren şirket olan OpenAI'ya gönderir. Sen izin verene kadar hiçbir şey gönderilmez.",
+    "lead": "Coinhintz'in yapay zeka özellikleri (Agent ready ve Chart Analyzer), isteğini sunucularımız üzerinden ChatGPT'yi geliştiren şirket olan OpenAI'ya gönderir. Sen izin verene kadar hiçbir şey gönderilmez.",
     "sentLabel": "OpenAI'ya gönderilenler",
     "sent": {
       "typed": "Yapay zekaya yazdıkların veya söylediklerin ve son konuşma (ses cihazında yazıya çevrilir; ses kaydı gönderilmez)",

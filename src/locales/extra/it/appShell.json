@@ -62,7 +62,7 @@
       "signIn": "Accedi"
     },
     "topNav": {
-      "logoAria": "coinhintz — Home",
+      "logoAria": "Coinhintz — Home",
       "home": "Home",
       "menu": "Menu",
       "mainMenu": "Menu principale",
@@ -117,10 +117,10 @@
       "cashOption": "Contanti (USD)"
     },
     "meta": {
-      "chartTitle": "{{name}} ({{coin}}): grafico del prezzo, segnali live e analisi | coinhintz",
-      "defaultTitle": "coinhintz | Intelligence per il trading crypto",
-      "chartDesc": "Grafico del prezzo di {{name}} ({{coin}}) in tempo reale con segnali ProVision, analisi tecnica, book degli ordini e consenso di mercato su coinhintz.",
-      "defaultDesc": "Grafici crypto in tempo reale, segnali IA, mappe delle liquidazioni e altro. Fai trading in modo più intelligente con coinhintz."
+      "chartTitle": "{{name}} ({{coin}}): grafico del prezzo, segnali live e analisi | Coinhintz",
+      "defaultTitle": "Coinhintz | Intelligence per il trading crypto",
+      "chartDesc": "Grafico del prezzo di {{name}} ({{coin}}) in tempo reale con segnali ProVision, analisi tecnica, book degli ordini e consenso di mercato su Coinhintz.",
+      "defaultDesc": "Grafici crypto in tempo reale, segnali IA, mappe delle liquidazioni e altro. Fai trading in modo più intelligente con Coinhintz."
     }
   }
 }

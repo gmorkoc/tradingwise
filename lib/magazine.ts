@@ -1,4 +1,4 @@
-// coinhintz Blog pages, rendered by the Vercel Edge Middleware:
+// Coinhintz Blog pages, rendered by the Vercel Edge Middleware:
 //   /blog               → hub (latest articles)
 //   /blog/<slug>        → one article
 //   /blog/rss.xml       → RSS feed
@@ -27,6 +27,8 @@ export type Post = {
   coins: string[];
   facts: Fact[];
   published_at: string;
+  // AI illustration (magazine-write "covers" mode); null → drawn cover.
+  cover_url?: string | null;
 };
 
 async function rest<T>(query: string): Promise<T> {
@@ -49,8 +51,7 @@ const label = (p: { tags?: string[] }) => ((p.tags ?? [])[0] ?? 'Analysis').slic
 const anchor = (h: string) => h.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 // ── Generated covers ────────────────────────────────────────────────────
-// Bold brand art seeded by the slug: indigo, deep navy or white, with
-// candles, rings or a halftone field, a "coinhintz" pill and the topic.
+// Free, generated per article (no image API): see cover() below.
 function hash(s: string): number {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -60,53 +61,81 @@ function rng(seed: number) {
   let a = seed || 1;
   return () => { a ^= a << 13; a ^= a >>> 17; a ^= a << 5; return ((a >>> 0) % 10000) / 10000; };
 }
-const PALETTES = [
-  { bg: '#4f46e5', ink: '#ffffff', soft: '#3730a3', accent: '#0b0d1e', pill: '#ffffff', pillFg: '#4f46e5', tag: '#0b0d1e' },
-  { bg: '#0b0d1e', ink: '#6d72f3', soft: '#1a1d3a', accent: '#ffffff', pill: '#4f46e5', pillFg: '#ffffff', tag: '#2a2e52' },
-  { bg: '#ffffff', ink: '#4f46e5', soft: '#e8e9fb', accent: '#0b0d1e', pill: '#4f46e5', pillFg: '#ffffff', tag: '#0b0d1e' },
-];
-function cover(slug: string, ticker: string, topic = '', w = 1200, h = 672): string {
+// Colour moods: base + two glow colours, chosen by the headline's tone.
+const MOODS = {
+  down: [{ base: '#14070c', a: '#e11d48', b: '#f97316' }, { base: '#12060a', a: '#be123c', b: '#a855f7' }],
+  up: [{ base: '#03140f', a: '#10b981', b: '#22d3ee' }, { base: '#04120d', a: '#16a34a', b: '#4f46e5' }],
+  calm: [
+    { base: '#0a0b1c', a: '#4f46e5', b: '#a855f7' },
+    { base: '#06101c', a: '#0ea5e9', b: '#4f46e5' },
+    { base: '#0d0a1a', a: '#7c3aed', b: '#ec4899' },
+    { base: '#0b0f14', a: '#f59e0b', b: '#4f46e5' },
+  ],
+};
+// What the article is about, from its title: picks the cover's mood.
+type Motif = 'down' | 'up' | 'shield' | 'doc' | 'stack' | null;
+const motifOf = (title: string): Motif => {
+  const s = title.toLowerCase();
+  if (/quantum|hack|exploit|theft|stolen|scam|fraud|freeze|frozen|security|secure|protect|vulnerab/.test(s)) return 'shield';
+  if (/\betfs?\b|\bsec\b|regulat|law\b|laws|legal|court|congress|senate|policy|approv|licen[cs]e|government|tax/.test(s)) return 'doc';
+  if (/plunge|plummet|drop|fall|fell|loss|losses|declin|crash|slump|struggl|sell-?off|bear|tumbl|sink|dip\b|fear/.test(s)) return 'down';
+  if (/surge|soar|rally|rall(y|ies)|rise|rising|gain|record|all-time|high\b|bull|jump|climb|breakout/.test(s)) return 'up';
+  if (/dormant|whale|wallet|holding|treasury|reserve|buyback|strategy|saylor|stash|accumulat|vault|fund\b|debt/.test(s)) return 'stack';
+  return null;
+};
+
+// Editorial type cover: the headline itself, set big in white over a dark
+// glowing gradient whose colours follow the story's tone (red/orange for
+// drops, green/teal for gains, brand indigo/violet otherwise).
+function cover(slug: string, ticker: string, topic = '', title = '', w = 1200, h = 672): string {
   const r = rng(hash(slug));
-  const style = hash(slug + 'x') % 3;
-  const c = PALETTES[hash(slug + 'p') % PALETTES.length];
-  const parts: string[] = [`<rect width="${w}" height="${h}" fill="${c.bg}"/>`];
-  parts.push(`<text x="${w * 0.5}" y="${h * 0.8}" text-anchor="middle" font-family="Inter Tight, Arial Black, sans-serif" font-weight="800" font-size="${h * 0.78}" fill="${c.ink}" opacity=".1" letter-spacing="-10">${esc(ticker)}</text>`);
-  if (style === 0) {
-    const n = 22, bw = w / n;
-    let y = h * (0.4 + r() * 0.25);
-    for (let i = 0; i < n; i++) {
-      const move = (r() - 0.5) * h * 0.2;
-      const open = y, close = Math.min(h * 0.88, Math.max(h * 0.28, y + move));
-      const hi = Math.min(open, close) - r() * h * 0.07, lo = Math.max(open, close) + r() * h * 0.07;
-      const x = i * bw + bw * 0.25, cw = bw * 0.5;
-      const fill = i === Math.floor(n * 0.72) ? c.accent : c.ink;
-      parts.push(`<line x1="${x + cw / 2}" x2="${x + cw / 2}" y1="${hi}" y2="${lo}" stroke="${fill}" stroke-width="4" stroke-linecap="round"/>`);
-      parts.push(`<rect x="${x}" y="${Math.min(open, close)}" width="${cw}" height="${Math.max(8, Math.abs(close - open))}" rx="${cw * 0.3}" fill="${fill}" opacity="${close < open ? 1 : 0.55}"/>`);
-      y = close;
-    }
-  } else if (style === 1) {
-    const cx = w * (0.55 + r() * 0.25), cy = h * (0.5 + r() * 0.15);
-    for (let i = 9; i > 0; i--) {
-      parts.push(`<circle cx="${cx}" cy="${cy}" r="${i * (h / 9)}" fill="none" stroke="${c.ink}" stroke-width="${2 + i * 0.6}" opacity="${0.15 + (9 - i) * 0.09}"/>`);
-    }
-    parts.push(`<circle cx="${cx}" cy="${cy}" r="${h / 8}" fill="${c.accent}"/>`);
-  } else {
-    const step = 38, phase = r() * 6.28;
-    for (let y = step; y < h; y += step) {
-      for (let x = step / 2; x < w; x += step) {
-        const v = (Math.sin((x / w) * 6.28 * 1.3 + phase) + Math.cos((y / h) * 6.28 + phase * 0.7) + 2) / 4;
-        parts.push(`<circle cx="${x}" cy="${y}" r="${Math.max(1.2, v * step * 0.42).toFixed(1)}" fill="${c.ink}"/>`);
-      }
-    }
+  const motif = motifOf(title);
+  const pool = motif === 'down' ? MOODS.down : motif === 'up' ? MOODS.up : MOODS.calm;
+  const m = pool[hash(slug + 'm') % pool.length];
+  const id = 'c' + hash(slug + 'id').toString(36);
+  // Headline: the part before a colon reads best; wrap to at most 4 lines.
+  let head = (title.split(/:\s/)[0] || title || ticker).trim();
+  if (head.length > 70) head = head.slice(0, 68).replace(/\s+\S*$/, '') + '…';
+  const fs = head.length < 28 ? 92 : head.length < 44 ? 76 : 62;
+  const perLine = Math.floor((w * 0.84) / (fs * 0.52));
+  const lines: string[] = [];
+  for (const word of head.split(/\s+/)) {
+    const last = lines[lines.length - 1];
+    if (last && (last + ' ' + word).length <= perLine) lines[lines.length - 1] = last + ' ' + word;
+    else lines.push(word);
   }
-  // Brand pill + topic label, top-left.
+  const shown = lines.slice(0, 4);
+  const lh = fs * 1.04, y0 = h - 64 - (shown.length - 1) * lh;
+  const g1x = (0.55 + r() * 0.4) * 100, g1y = (r() * 0.5) * 100;
+  const g2x = (r() * 0.45) * 100, g2y = (0.1 + r() * 0.4) * 100;
+  const parts: string[] = [
+    `<defs><radialGradient id="${id}a" cx="${g1x}%" cy="${g1y}%" r="70%"><stop offset="0" stop-color="${m.a}" stop-opacity=".95"/><stop offset="1" stop-color="${m.a}" stop-opacity="0"/></radialGradient>` +
+      `<radialGradient id="${id}b" cx="${g2x}%" cy="${g2y}%" r="60%"><stop offset="0" stop-color="${m.b}" stop-opacity=".75"/><stop offset="1" stop-color="${m.b}" stop-opacity="0"/></radialGradient>` +
+      `<linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="${m.base}" stop-opacity="0"/><stop offset="1" stop-color="${m.base}" stop-opacity=".85"/></linearGradient>` +
+      `<pattern id="${id}g" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#fff" stroke-opacity=".05" stroke-width="1"/></pattern></defs>`,
+    `<rect width="${w}" height="${h}" fill="${m.base}"/>`,
+    `<rect width="${w}" height="${h}" fill="url(#${id}a)"/>`,
+    `<rect width="${w}" height="${h}" fill="url(#${id}b)"/>`,
+    `<rect width="${w}" height="${h}" fill="url(#${id}g)"/>`,
+    `<rect width="${w}" height="${h}" fill="url(#${id}s)"/>`,
+  ];
+  // Kicker: "COINHINTZ · TOPIC" with an accent bar, top-left.
   const tg = esc(topic.toUpperCase().slice(0, 22));
-  parts.push(`<rect x="56" y="56" width="236" height="64" rx="32" fill="${c.pill}"/><text x="174" y="99" text-anchor="middle" font-family="Inter Tight, Inter, sans-serif" font-weight="700" font-size="32" fill="${c.pillFg}">coinhintz</text>`);
-  if (tg) parts.push(`<rect x="306" y="62" width="${tg.length * 17 + 44}" height="52" rx="26" fill="${c.tag}" opacity=".85"/><text x="${328}" y="96" font-family="Inter, sans-serif" font-weight="600" font-size="22" letter-spacing="2" fill="#ffffff">${tg}</text>`);
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(ticker)} illustration" xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg>`;
+  parts.push(`<rect x="64" y="64" width="44" height="6" rx="3" fill="${m.a}"/>`);
+  parts.push(`<text x="64" y="112" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="24" letter-spacing="3" fill="#ffffff" fill-opacity=".9">COINHINTZ${tg ? ` <tspan fill-opacity=".55">·  ${tg}</tspan>` : ''}</text>`);
+  // Ticker chip, top-right.
+  const tk = esc(ticker.toUpperCase());
+  const cw = tk.length * 17 + 48;
+  parts.push(`<rect x="${w - 64 - cw}" y="66" width="${cw}" height="48" rx="24" fill="#ffffff" fill-opacity=".12" stroke="#ffffff" stroke-opacity=".25"/><text x="${w - 64 - cw / 2}" y="98" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-weight="700" font-size="22" letter-spacing="1.5" fill="#ffffff">${tk}</text>`);
+  // Headline.
+  parts.push(`<text font-family="Inter Tight, Inter, Arial, sans-serif" font-weight="800" font-size="${fs}" letter-spacing="-1.5" fill="#ffffff">${shown.map((l, i) => `<tspan x="64" y="${(y0 + i * lh).toFixed(0)}">${esc(l)}</tspan>`).join('')}</text>`);
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(head)}" xmlns="http://www.w3.org/2000/svg">${parts.join('')}</svg>`;
 }
 const tickerOf = (p: { coins?: string[] }) => ((p.coins ?? [])[0] ?? 'BTC').slice(0, 4);
-const art = (p: Post) => cover(p.slug, tickerOf(p), label(p));
+const art = (p: Post, eager = false) =>
+  p.cover_url && /^https:\/\//.test(p.cover_url)
+    ? `<img src="${esc(p.cover_url)}" alt="${esc(p.title)}" width="1536" height="1024"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async" />`
+    : cover(p.slug, tickerOf(p), label(p), p.title);
 
 const CSS = `
 :root{color-scheme:light;--bg:#ffffff;--fg:#0a0b0d;--muted:#5b616e;--soft:#8a919e;--line:#dee1e7;--gray:#f5f6f8;--chip:#eef0f3;--chip-h:#e3e6eb;--primary:#4f46e5;--primary-h:#4338ca;--dark:#0a0b0d;--dark-fg:#ffffff}
@@ -119,8 +148,8 @@ a{color:inherit;text-decoration:none}
 .wrap{max-width:1440px;margin:0 auto;padding:0 32px}
 .disp{font-family:"Inter Tight","Inter",system-ui,sans-serif;font-weight:400;letter-spacing:-.025em}
 .img{display:block;overflow:hidden;border-radius:24px;border:1px solid var(--line);background:var(--chip);aspect-ratio:16/9}
-.img svg{width:100%;height:100%;display:block;transition:transform .4s ease}
-a:hover > .img svg,.img:hover svg{transform:scale(1.03)}
+.img svg,.img img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .4s ease}
+a:hover > .img svg,.img:hover svg,.img:hover img{transform:scale(1.03)}
 /* Header */
 .top{border-bottom:1px solid var(--line);background:var(--bg)}
 .top .row{display:flex;align-items:center;gap:36px;height:72px}
@@ -154,7 +183,7 @@ html[data-theme="dark"] .round .sun{display:none}html[data-theme="dark"] .round 
 .search input::placeholder{color:var(--muted)}
 .search:focus-within{box-shadow:0 0 0 2px var(--primary)}
 /* Hub */
-.h-title{margin:84px 0 52px;font-size:clamp(40px,4.6vw,64px);line-height:1.05}
+.h-title{font-weight:700;margin:84px 0 52px;font-size:clamp(40px,4.6vw,64px);line-height:1.05}
 .lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
 .lead h2{margin:0 0 20px;font-size:clamp(34px,3.9vw,58px);line-height:1.08}
 .lead h2 a:hover,.card h3 a:hover,.row-item h3 a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
@@ -242,7 +271,7 @@ body.filtering .recent{margin-top:40px}
 }
 `;
 
-const ORG = { '@type': 'Organization', name: 'coinhintz', url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png` } };
+const ORG = { '@type': 'Organization', name: 'Coinhintz', url: `${SITE}/`, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png` } };
 
 const SUN_ICON = `<svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.2M12 19.8V22M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2 12h2.2M19.8 12H22M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/></svg>`;
 const MOON_ICON = `<svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.5 14.6A8.6 8.6 0 019.4 3.5a8.6 8.6 0 1011.1 11.1z"/></svg>`;
@@ -256,7 +285,8 @@ const topicsOf = (posts: Pick<Post, 'tags'>[], n = 7) => {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([t]) => t);
 };
 
-function page(o: { path: string; title: string; description: string; body: string; ld: unknown; topics: string[]; hub?: boolean; ogType?: string; published?: string }): string {
+function page(o: { path: string; title: string; description: string; body: string; ld: unknown; topics: string[]; hub?: boolean; ogType?: string; published?: string; image?: string | null }): string {
+  const ogImage = o.image && /^https:\/\//.test(o.image) ? esc(o.image) : `${SITE}/og-image.png`;
   const url = `${SITE}${o.path}`;
   const tabs = o.topics
     .map((t) => (o.hub ? `<button class="tab" type="button" data-topic="${esc(t)}">${esc(t)}</button>` : `<a class="tab" href="/blog?topic=${encodeURIComponent(t)}">${esc(t)}</a>`))
@@ -270,22 +300,22 @@ function page(o: { path: string; title: string; description: string; body: strin
 <meta name="description" content="${esc(o.description)}" />
 <link rel="canonical" href="${url}" />
 <link rel="icon" href="/icon.svg" type="image/svg+xml" />
-<link rel="alternate" type="application/rss+xml" title="coinhintz Blog" href="${SITE}/blog/rss.xml" />
+<link rel="alternate" type="application/rss+xml" title="Coinhintz Blog" href="${SITE}/blog/rss.xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;700;800&family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" />
 <meta property="og:type" content="${o.ogType ?? 'article'}" />
-<meta property="og:site_name" content="coinhintz" />
+<meta property="og:site_name" content="Coinhintz" />
 <meta property="og:url" content="${url}" />
 <meta property="og:title" content="${esc(o.title)}" />
 <meta property="og:description" content="${esc(o.description)}" />
-<meta property="og:image" content="${SITE}/og-image.png" />
+<meta property="og:image" content="${ogImage}" />
 ${o.published ? `<meta property="article:published_time" content="${o.published}" />` : ''}
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:site" content="@coinhintz" />
 <meta name="twitter:title" content="${esc(o.title)}" />
 <meta name="twitter:description" content="${esc(o.description)}" />
-<meta name="twitter:image" content="${SITE}/og-image.png" />
+<meta name="twitter:image" content="${ogImage}" />
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
 <meta name="theme-color" content="#0a0b10" media="(prefers-color-scheme: dark)" />
 <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
@@ -294,7 +324,7 @@ ${o.published ? `<meta property="article:published_time" content="${o.published}
 </head>
 <body>
 <header class="top"><div class="wrap row">
-<a class="logo" href="/">${LOGO}coinhintz</a>
+<a class="logo" href="/">${LOGO}Coinhintz</a>
 <nav class="nav" aria-label="Main"><a href="/">Markets</a><a href="/chart/bitcoin">Charts</a><a href="/liquidationheatmap">Liquidations</a><a href="/learn">Learn</a><a href="/blog">Blog</a></nav>
 <div class="end"><button class="round" id="theme" type="button" aria-label="Switch light or dark theme" title="Theme">${SUN_ICON}${MOON_ICON}</button><a class="btn gray" href="/">Open app</a><a class="btn primary" href="/">Get started</a></div>
 </div></header>
@@ -307,8 +337,8 @@ ${o.published ? `<meta property="article:published_time" content="${o.published}
 ${o.body}
 </main>
 <footer class="foot"><div class="wrap">
-<a class="logo" href="/">${LOGO}coinhintz</a>
-<span>© ${new Date().getUTCFullYear()} coinhintz</span>
+<a class="logo" href="/">${LOGO}Coinhintz</a>
+<span>© ${new Date().getUTCFullYear()} Coinhintz</span>
 <a href="/blog">Blog</a><a href="/learn">Learn</a><a href="/">Crypto markets</a><a href="/chart/bitcoin">Bitcoin chart</a><a href="/liquidationheatmap">Liquidation heatmap</a><a href="/about">About</a><a href="/support">Support</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/blog/rss.xml">RSS</a>
 </div></footer>
 <script>(function(){
@@ -332,10 +362,10 @@ const HTML_HEADERS = {
   // Fresh within 5 min of a new post; served from cache meanwhile.
   'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400',
 };
-const LIST_FIELDS = 'slug,title,description,published_at,tags,coins,body';
+const LIST_FIELDS = 'slug,title,description,published_at,tags,coins,body,cover_url';
 
 const href = (p: Post) => `/blog/${esc(p.slug)}`;
-const byline = (p: Post) => `<p class="by"><b>coinhintz</b><span><time datetime="${esc(p.published_at)}">${day(p.published_at)}</time> • ${minutes(p)} min read</span></p>`;
+const byline = (p: Post) => `<p class="by"><b>Coinhintz</b><span><time datetime="${esc(p.published_at)}">${day(p.published_at)}</time> • ${minutes(p)} min read</span></p>`;
 const chip = (p: Post) => `<a class="chip" href="/blog?topic=${encodeURIComponent(label(p))}">${esc(label(p))}</a>`;
 
 const card = (p: Post) => `<article class="card">
@@ -357,7 +387,7 @@ const DISCOVER = [
 
 function notFound(): Response {
   const body = `<div class="wrap art"><p class="crumbs"><a href="/blog">Blog</a></p><h1 class="disp">Not found</h1><p class="dek">This article may have moved. <a href="/blog" style="text-decoration:underline">Browse the latest articles →</a></p></div>`;
-  return new Response(page({ path: '/blog', title: 'Not found · coinhintz Blog', description: 'Article not found.', body, ld: {}, topics: [] }), {
+  return new Response(page({ path: '/blog', title: 'Not found · Coinhintz Blog', description: 'Article not found.', body, ld: {}, topics: [] }), {
     status: 404,
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=0, s-maxage=60' },
   });
@@ -370,9 +400,9 @@ async function hub(): Promise<Response> {
   const shownAbove = new Set([lead, ...featured].filter(Boolean).map((p) => p.slug));
   const body = `
 <div class="wrap top-sec">
-<h1 class="disp h-title">coinhintz Blog</h1>
+<h1 class="disp h-title">Coinhintz Blog</h1>
 ${lead ? `<section class="lead">
-<a class="img" href="${href(lead)}" tabindex="-1" aria-hidden="true">${art(lead)}</a>
+<a class="img" href="${href(lead)}" tabindex="-1" aria-hidden="true">${art(lead, true)}</a>
 <div><h2 class="disp"><a href="${href(lead)}">${esc(lead.title)}</a></h2><p class="date"><time datetime="${esc(lead.published_at)}">${day(lead.published_at)}</time></p><p class="dek">${esc(lead.description)}</p></div>
 </section>` : '<p class="dek" style="margin:40px 0">The first articles are on their way.</p>'}
 ${featured.length ? `<h2 class="disp sec">Featured</h2><div class="feat">${featured.map(card).join('')}</div>` : ''}
@@ -384,7 +414,7 @@ ${featured.length ? `<h2 class="disp sec">Featured</h2><div class="feat">${featu
 </div></section>
 <section class="discover top-sec"><div class="wrap">
 <h2 class="disp">Discover more</h2>
-<p>Live market data, guides and tools from coinhintz.</p>
+<p>Live market data, guides and tools from Coinhintz.</p>
 <a class="btn dark" href="/learn">See all guides</a>
 <div class="dgrid">${DISCOVER.map((d) => `<a class="card" href="${d.href}"><span class="img">${d.art}</span><h3 class="disp">${esc(d.t)}</h3><p class="desc">${esc(d.d)}</p></a>`).join('')}</div>
 </div></section>
@@ -392,13 +422,13 @@ ${featured.length ? `<h2 class="disp sec">Featured</h2><div class="feat">${featu
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: 'coinhintz Blog',
+    name: 'Coinhintz Blog',
     url: `${SITE}/blog`,
     publisher: ORG,
     mainEntity: { '@type': 'ItemList', itemListElement: posts.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/blog/${p.slug}` })) },
   };
   return new Response(
-    page({ path: '/blog', title: 'coinhintz Blog — daily Bitcoin & crypto market analysis', description: 'Daily original Bitcoin and crypto market analysis from coinhintz: what happened, why it matters and what to watch next.', body, ld, topics: topicsOf(posts), hub: true, ogType: 'website' }),
+    page({ path: '/blog', title: 'Coinhintz Blog — daily Bitcoin & crypto market analysis', description: 'Daily original Bitcoin and crypto market analysis from Coinhintz: what happened, why it matters and what to watch next.', body, ld, topics: topicsOf(posts), hub: true, ogType: 'website' }),
     { headers: HTML_HEADERS },
   );
 }
@@ -421,11 +451,11 @@ async function article(slug: string): Promise<Response> {
 <h1 class="disp">${esc(p.title)}</h1>
 <p class="dek">${esc(p.description)}</p>
 <div class="byline">${LOGO}${byline(p)}</div>
-<div class="img art-hero">${cover(p.slug, coin, label(p))}</div>
+<div class="img art-hero">${art(p, true)}</div>
 <div class="body">
 ${facts.length ? `<div class="facts">${facts.map((f) => `<span><b>${esc(f.k)}</b>${esc(f.v)}</span>`).join('')}</div>` : ''}
 ${p.body.map((s) => `<h2 id="${anchor(s.h)}">${esc(s.h)}</h2>\n${s.p.map((t) => `<p>${esc(t)}</p>`).join('\n')}`).join('\n')}
-<div class="cta"><p>Follow it live on coinhintz</p><a href="${chart.path}">${chart.label} →</a></div>
+<div class="cta"><p>Follow it live on Coinhintz</p><a href="${chart.path}">${chart.label} →</a></div>
 ${p.sources?.length ? `<section class="sources"><h3>Sources</h3><ul>${p.sources.map((s) => `<li><a href="${esc(s.url)}" rel="nofollow noopener" target="_blank">${esc(s.title)}</a> <small>· ${esc(s.source)}</small></li>`).join('')}</ul></section>` : ''}
 <p class="note">Original analysis written with AI assistance from public reporting and market data. For information only — not financial advice.</p>
 </div>
@@ -440,9 +470,9 @@ ${latest.length ? `<section class="recent"><div class="wrap"><h2 class="disp sec
       datePublished: p.published_at,
       dateModified: p.published_at,
       mainEntityOfPage: `${SITE}${path}`,
-      image: [`${SITE}/og-image.png`],
+      image: [p.cover_url && /^https:\/\//.test(p.cover_url) ? p.cover_url : `${SITE}/og-image.png`],
       wordCount: words(p),
-      author: { '@type': 'Organization', name: 'coinhintz Blog', url: `${SITE}/blog` },
+      author: { '@type': 'Organization', name: 'Coinhintz Blog', url: `${SITE}/blog` },
       publisher: ORG,
       keywords: (p.tags ?? []).join(', '),
     },
@@ -450,14 +480,14 @@ ${latest.length ? `<section class="recent"><div class="wrap"><h2 class="disp sec
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
       itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'coinhintz', item: `${SITE}/` },
+        { '@type': 'ListItem', position: 1, name: 'Coinhintz', item: `${SITE}/` },
         { '@type': 'ListItem', position: 2, name: 'Blog', item: `${SITE}/blog` },
         { '@type': 'ListItem', position: 3, name: p.title, item: `${SITE}${path}` },
       ],
     },
   ];
   return new Response(
-    page({ path, title: `${p.title} · coinhintz Blog`, description: p.description, body, ld, topics: topicsOf([p, ...latest]), published: p.published_at }),
+    page({ path, title: `${p.title} · Coinhintz Blog`, description: p.description, body, ld, topics: topicsOf([p, ...latest]), published: p.published_at, image: p.cover_url }),
     { headers: HTML_HEADERS },
   );
 }
@@ -476,7 +506,7 @@ async function sitemap(): Promise<Response> {
 async function rss(): Promise<Response> {
   const posts = await rest<Post[]>('select=slug,title,description,published_at&order=published_at.desc&limit=30');
   const items = posts.map((p) => `<item><title>${esc(p.title)}</title><link>${SITE}/blog/${p.slug}</link><guid>${SITE}/blog/${p.slug}</guid><pubDate>${new Date(p.published_at).toUTCString()}</pubDate><description>${esc(p.description)}</description></item>`);
-  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>coinhintz Blog</title><link>${SITE}/blog</link><description>Daily Bitcoin and crypto market analysis.</description>${items.join('')}</channel></rss>\n`, {
+  return new Response(`<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0"><channel><title>Coinhintz Blog</title><link>${SITE}/blog</link><description>Daily Bitcoin and crypto market analysis.</description>${items.join('')}</channel></rss>\n`, {
     headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=0, s-maxage=600' },
   });
 }

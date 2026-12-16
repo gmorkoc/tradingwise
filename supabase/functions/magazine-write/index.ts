@@ -1,11 +1,11 @@
-// coinhintz Magazine writer: publishes one original Bitcoin/crypto article.
+// Coinhintz Magazine writer: publishes one original Bitcoin/crypto article.
 //
 // Run daily by pg_cron (magazine_posts migration). Each run:
 //   1. gathers recent headlines (with summaries where the feed has them)
 //      from crypto RSS feeds and Google News, plus live BTC/ETH numbers;
 //   2. asks the model to pick ONE story/theme not already covered by a
 //      recent post and write an original article about it — analysis in
-//      coinhintz's voice, crediting its sources, never copying them;
+//      Coinhintz's voice, crediting its sources, never copying them;
 //   3. stores it in magazine_posts (the website renders it at
 //      /magazine/<slug>, the app lists it).
 //
@@ -109,8 +109,8 @@ async function marketFacts(): Promise<string> {
   return lines.join("\n");
 }
 
-const SYSTEM = `You are the senior writer of the coinhintz Magazine, a crypto market publication. You write ORIGINAL articles: your own analysis and explanation, never a rewrite of one source. Rules:
-- Pick ONE story or theme from the headlines that is newsworthy and NOT the same topic as any recently published coinhintz title. Prefer Bitcoin; other crypto is fine when it clearly matters to Bitcoin or the wider market.
+const SYSTEM = `You are the senior writer of the Coinhintz Magazine, a crypto market publication. You write ORIGINAL articles: your own analysis and explanation, never a rewrite of one source. Rules:
+- Pick ONE story or theme from the headlines that is newsworthy and NOT the same topic as any recently published Coinhintz title. Prefer Bitcoin; other crypto is fine when it clearly matters to Bitcoin or the wider market.
 - Stay on that one topic: every section must be about it. Do not bolt unrelated stories together. Background market context belongs in at most one short section.
 - Be concrete: prefer specific numbers, names and mechanisms from the sources over generic statements ("investors should stay informed" adds nothing — cut it).
 - Only state facts that appear in the provided headlines, summaries or market data, or that are well-established background knowledge. Never invent numbers, quotes, names, dates or events. When a fact comes from a source, attribute it in the text ("according to CoinDesk", "Decrypt reported").
@@ -131,6 +131,9 @@ Deno.serve(async (req) => {
   let days = 1;
   try {
     const b = await req.json();
+    // Paid AI covers were switched off (2026-12-16: free only). Answer the
+    // old "blog-covers" schedule with a no-op so it never writes an article.
+    if (b?.covers !== undefined) return json({ ok: true, covers: "disabled" });
     if (typeof b?.days === "number") days = Math.min(14, Math.max(1, Math.round(b.days)));
   } catch { /* no body */ }
 
@@ -160,7 +163,7 @@ ${days === 1
     ? `Live market data:\n${facts || "(unavailable)"}`
     : `Market data: not provided. The story may be several days old, so do not quote current prices; only use numbers that appear in the headlines or summaries. Write it as of the date of its newest source.`}
 
-Recently published coinhintz titles (do NOT repeat these topics):
+Recently published Coinhintz titles (do NOT repeat these topics):
 ${recentTitles.length ? recentTitles.map((t) => `- ${t}`).join("\n") : "(none yet)"}
 
 Headlines:

@@ -86,7 +86,7 @@ export async function checkHealthAndAlert(): Promise<string[]> {
   });
   if (bad.length === 0) return [];
   const lines = bad.map((r) => `• ${r.source}: last OK ${r.last_ok_at ?? "never"}, ${r.consecutive_failures} failures in a row — ${r.last_error ?? "no heartbeat"}`);
-  const ok = await emailAdmin(`⚠️ coinhintz news alerts: ${bad.length} source(s) failing`, lines.join("\n"));
+  const ok = await emailAdmin(`⚠️ Coinhintz news alerts: ${bad.length} source(s) failing`, lines.join("\n"));
   if (ok) {
     await supabaseAdmin.from("news_source_health").update({ alerted_at: new Date().toISOString() }).in("source", bad.map((r) => r.source));
   }
@@ -103,7 +103,7 @@ async function emailAdmin(subject: string, text: string): Promise<boolean> {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: "coinhintz <support@coinhintz.com>", to, subject,
+        from: "Coinhintz <support@coinhintz.com>", to, subject,
         html: `<p>The breaking-news pipeline needs a look:</p><pre style="white-space:pre-wrap">${esc}</pre>`,
       }),
     });

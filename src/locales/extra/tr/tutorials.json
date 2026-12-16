@@ -202,7 +202,7 @@
         "beginner": {
           "illustrations": ["Likidite Seviyelerini Okumak", "Likidite Süpürmesi → Dönüş"],
           "steps": [
-            "coinhintz'te Tasfiye Isı Haritası'nı aç. Daha parlak = o fiyatta bekleyen daha fazla likidite (stop-loss ve tasfiye emirleri).",
+            "Coinhintz'te Tasfiye Isı Haritası'nı aç. Daha parlak = o fiyatta bekleyen daha fazla likidite (stop-loss ve tasfiye emirleri).",
             "Kırmızı/turuncu bölgeler 'Aşırı' likiditedir — piyasa yapıcılar bu seviyeleri bilir ve emirleri toplamak için fiyatı oraya iter.",
             "Mevcut fiyatın ÜSTÜNDE büyük küme = yükseliş mıknatısı. Fiyat muhtemelen o stopları temizlemek için yukarı çekilir.",
             "Mevcut fiyatın ALTINDA büyük küme = düşüş mıknatısı. Fiyat dönmeden önce o stopları süpürmek için aşağı itilebilir.",

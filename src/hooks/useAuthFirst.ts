@@ -6,7 +6,7 @@ export const AUTH_DISMISSED_EVENT = "auth-dismissed";
 
 /**
  * Upgrade screens are for signed-in users. While `active` and nobody is
- * signed in, this opens the sign-in window (same "Welcome to coinhintz"
+ * signed in, this opens the sign-in window (same "Welcome to Coinhintz"
  * screen the Agent Ready button opens) once, and returns false so the
  * caller hides its upgrade content. After sign-in it returns true and the
  * upgrade screen shows. Closing the sign-in window without signing in calls

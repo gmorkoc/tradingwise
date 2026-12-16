@@ -3762,7 +3762,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
 
     // Stamp a small watermark onto the captured canvas
     if (ctx) {
-      const stamp = `coinhintz · ${coin}/USD ${interval.label} · ${new Date().toLocaleString()}`;
+      const stamp = `Coinhintz · ${coin}/USD ${interval.label} · ${new Date().toLocaleString()}`;
       ctx.font = '500 11px ui-monospace, monospace';
       ctx.textAlign = 'right';
       ctx.fillStyle = 'rgba(148,163,184,0.55)';

@@ -62,7 +62,7 @@
       "signIn": "Giriş Yap"
     },
     "topNav": {
-      "logoAria": "coinhintz — Ana sayfa",
+      "logoAria": "Coinhintz — Ana sayfa",
       "home": "Ana sayfa",
       "menu": "Menü",
       "mainMenu": "Ana menü",
@@ -117,10 +117,10 @@
       "cashOption": "Nakit (USD)"
     },
     "meta": {
-      "chartTitle": "{{name}} ({{coin}}) Fiyat Grafiği, Canlı Sinyaller ve Analiz | coinhintz",
-      "defaultTitle": "coinhintz | Kripto İşlem Zekâsı",
-      "chartDesc": "coinhintz'te ProVision sinyalleri, teknik analiz, emir defteri ve piyasa konsensüsü ile canlı {{name}} ({{coin}}) fiyat grafiği.",
-      "defaultDesc": "Gerçek zamanlı kripto grafikleri, YZ sinyalleri, tasfiye ısı haritaları ve daha fazlası. coinhintz ile daha akıllı işlem yapın."
+      "chartTitle": "{{name}} ({{coin}}) Fiyat Grafiği, Canlı Sinyaller ve Analiz | Coinhintz",
+      "defaultTitle": "Coinhintz | Kripto İşlem Zekâsı",
+      "chartDesc": "Coinhintz'te ProVision sinyalleri, teknik analiz, emir defteri ve piyasa konsensüsü ile canlı {{name}} ({{coin}}) fiyat grafiği.",
+      "defaultDesc": "Gerçek zamanlı kripto grafikleri, YZ sinyalleri, tasfiye ısı haritaları ve daha fazlası. Coinhintz ile daha akıllı işlem yapın."
     }
   }
 }
