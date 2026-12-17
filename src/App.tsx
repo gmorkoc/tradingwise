@@ -5151,7 +5151,8 @@ function AppDashboard({
                     {/* Mega footer: every page as a real <a href> (crawlable),
                         grouped like the menu, plus popular coin charts.
                         Plain clicks stay in the app (no reload). */}
-                    {!Capacitor.isNativePlatform() && isDesktopWidth && (() => {
+                    {/* Website only (desktop + mobile web); never in the native apps. */}
+                    {!Capacitor.isNativePlatform() && (() => {
                       const legal = ["es", "it", "tr"].includes(i18n.language) ? `.${i18n.language}` : "";
                       const inApp = (e: React.MouseEvent, go: () => void) => {
                         if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -5252,7 +5253,7 @@ function AppDashboard({
                             </nav>
                             {/* Popular searches: keyword-rich anchor text, each
                                 pointing at the page that actually answers it. */}
-                            <nav className="smf-col" aria-label={t("siteFooter.popularSearches")}>
+                            <nav className="smf-col smf-col--wide" aria-label={t("siteFooter.popularSearches")}>
                               <h2 className="smf-head">{fic(["M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z", "M21 21l-4.3-4.3"], "smf-head-ic")}{t("siteFooter.popularSearches")}</h2>
                               <ul>
                                 {/* High-volume terms first (cryptocurrency prices,
@@ -5273,7 +5274,7 @@ function AppDashboard({
                             </nav>
                             {/* Learn guides: static pages from scripts/build-learn.mjs,
                                 so plain links (full page load, not the SPA). */}
-                            <nav className="smf-col" aria-label={t("siteFooter.learn")}>
+                            <nav className="smf-col smf-col--wide" aria-label={t("siteFooter.learn")}>
                               <h2 className="smf-head">{fic(["M2 6l10-4 10 4-10 4z", "M6 8v6c0 2 3 4 6 4s6-2 6-4V8"], "smf-head-ic")}<a href="/learn" className="smf-head-link">{t("siteFooter.learn")}</a></h2>
                               <ul>
                                 <li><a href="/blog">{fic(FD.doc)}{t("siteFooter.magazine")}</a></li>

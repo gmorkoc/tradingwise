@@ -218,14 +218,14 @@ body.filtering .recent{margin-top:40px}
 .discover > .wrap > p{margin:0 0 26px;color:var(--muted)}
 .dgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;max-width:1150px;margin:56px auto 0;text-align:left}
 /* Article */
-.art{max-width:880px;margin:0 auto}
+.art{max-width:none;margin:0}
 .crumbs{margin:48px 0 0;font-size:14px;color:var(--muted)}.crumbs a:hover{color:var(--fg)}
 .art h1{margin:22px 0 22px;font-size:clamp(36px,4.4vw,60px);line-height:1.08}
-.art > .dek{font-size:19px}
+.art > .dek{font-size:19px;max-width:900px}
 .byline{display:flex;align-items:center;gap:12px;margin:30px 0 40px}
 .byline img{width:44px;height:44px;border-radius:50%}
-.art-hero{border-radius:28px}
-.body{max-width:720px;margin:56px auto 0;font-size:18px;line-height:1.78}
+.art-hero{border-radius:28px;aspect-ratio:2/1}
+.body{max-width:760px;margin:56px auto 0;font-size:18px;line-height:1.78}
 .body h2{margin:52px 0 14px;font-family:"Inter Tight",sans-serif;font-weight:500;font-size:30px;line-height:1.2;letter-spacing:-.02em}
 .body p{margin:0 0 22px}
 .facts{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 10px}

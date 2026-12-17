@@ -139,7 +139,8 @@ export function BootField() {
       const fadeIn = Math.min(1, t / 0.25);
       // Once the dot logo has formed (~1.05s), everything else fades away —
       // only the logo stays on a clean screen.
-      const bgOut = reduce ? 0 : 1 - Math.max(0, Math.min(1, (t - 0.95) / 0.3));
+      // Gone by the time the logo has formed (~1.05s).
+      const bgOut = reduce ? 0 : 1 - Math.max(0, Math.min(1, (t - 0.7) / 0.3));
 
       for (const d of dots) {
         if (!d.floor) {
@@ -177,7 +178,7 @@ export function BootField() {
       // dot flies to its flat spot; perspective scales size and brightness.
       // As it lands the real logo fades in on top (CSS, ~1.05s) and the dots
       // fade out under it, so the final frame is the original logo.
-      const dotsOut = reduce ? 1 : Math.max(0, Math.min(1, (t - 1.12) / 0.22));
+      const dotsOut = reduce ? 1 : Math.max(0, Math.min(1, (t - 1.05) / 0.15));
       if (dotsOut < 1 && logoDots.length) {
         // Long focal length: depth shows as size/brightness, while dots still
         // start spread over the whole screen (no pull toward the middle).
@@ -211,7 +212,10 @@ export function BootField() {
         ctx.globalAlpha = 1;
       }
       // Stop drawing once everything but the real logo has faded away.
-      if (!reduce && (bgOut > 0 || dotsOut < 1)) raf = requestAnimationFrame(draw);
+      if (!reduce && (bgOut > 0 || dotsOut < 1)) { raf = requestAnimationFrame(draw); return; }
+      // Done: wipe the canvas and hide it so no dot can linger after the logo.
+      ctx.clearRect(0, 0, w, h);
+      cv.style.display = "none";
     };
     raf = requestAnimationFrame(draw);
     const onResize = () => size();

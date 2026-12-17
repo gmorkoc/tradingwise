@@ -123,17 +123,24 @@ html .app-boot-screen.app-boot-screen--brand.app-boot-screen--leaving .boot-logo
 @media (prefers-reduced-motion: reduce) { html .app-boot-screen.app-boot-screen--brand .boot-logo-wrap { animation: none; opacity: 1; } }
 .app-boot-screen .boot-spin-word {
   position: absolute; left: 0; right: 0; bottom: 14%; z-index: 1;
-  text-align: center; font-size: 22px; font-weight: 700; letter-spacing: 0.02em;
+  text-align: center; font-size: 24px; font-weight: 700; letter-spacing: 0.14em; text-indent: 0.14em;
   color: #111827; font-family: inherit;
 }
 .app-boot-screen .boot-spin-word .z { color: #4ade80; }
-.app-boot-screen .boot-spin-word span { opacity: 0; animation: bl-type 0.08s linear both; }
-@keyframes bl-type { from { opacity: 0; } to { opacity: 1; } }
+/* The name fades in as a whole (everywhere), just after the logo forms. */
+.app-boot-screen .boot-spin-word { animation: boot-word-fade 0.6s ease 1.25s both; }
+.app-boot-screen .boot-spin-word span { opacity: 1; }
+html .app-boot-screen--leaving .boot-spin-word { animation: none; opacity: 1; }
+@keyframes boot-word-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* Desktop: bigger name. */
+@media (min-width: 1024px) and (hover: hover) {
+  html:not(.is-native-app) .app-boot-screen .boot-spin-word { font-size: 34px; }
+}
 html .app-boot-screen--leaving .boot-line svg,
 html .app-boot-screen--leaving .boot-line svg *,
 html .app-boot-screen--leaving .boot-spin-word span { animation: none !important; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  .boot-line svg, .boot-line svg *, .app-boot-screen .boot-spin-word span { animation: none !important; opacity: 1; }
+  .boot-line svg, .boot-line svg *, .app-boot-screen .boot-spin-word, .app-boot-screen .boot-spin-word span { animation: none !important; opacity: 1; }
 }
 .app-boot-screen .boot-brand-word { z-index: 1; }
 /* Logo circle 62pt on a 440×956pt iPhone, dead centre (Coinbase's is
@@ -9127,6 +9134,28 @@ html[data-theme="light"] .smf-cta::after { opacity: 0.16; }
   .site-mega-footer { padding: 32px max(20px, calc((100% - 1400px) / 2)) 22px; }
   .smf-top, .smf-mid { grid-template-columns: 340px repeat(4, minmax(0, 1fr)); gap: 28px 24px; }
   .smf-mid { grid-template-columns: 340px repeat(3, minmax(0, 0.8fr)) repeat(2, minmax(0, 1.3fr)); }
+}
+/* Tablets / small laptops: card + brand on their own full row, link
+   columns in a 3-up grid below. */
+@media (max-width: 1100px) {
+  .smf-top, .smf-mid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 20px; }
+  .smf-cta, .smf-brand { grid-column: 1 / -1; width: 100%; }
+}
+/* Mobile website: one-column card, links two-up, and room at the bottom
+   so the floating nav never covers the last lines. */
+@media (max-width: 640px) {
+  .site-mega-footer { padding: 28px 16px calc(20px + 62px + 28px + env(safe-area-inset-bottom, 0px)); }
+  .smf-top, .smf-mid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+  .smf-mid { padding-top: 24px; }
+  .smf-cta { padding: 22px 20px 20px; }
+  .smf-cta h2 { font-size: 20px; }
+  .smf-cta-btns > * { flex: 1 1 auto; }
+  .smf-col ul { gap: 11px; }
+  .smf-col a { font-size: 14px; min-height: 24px; }
+  .smf-logo { font-size: 24px; }
+  .smf-bottom { margin-top: 24px; }
+  .smf-col--wide { grid-column: 1 / -1; }
+  .smf-col--wide ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 16px; }
 }
 /* A heading that is also a link (Learn → /learn) looks exactly like the
    other headings, not like a list link. */

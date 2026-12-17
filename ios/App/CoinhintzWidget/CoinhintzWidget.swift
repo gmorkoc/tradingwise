@@ -396,6 +396,7 @@ struct CoinIcon: View {
 struct SearchBar: View {
     let lang: String
     var compact = false
+    var height: CGFloat? = nil
     var body: some View {
         Link(destination: searchURL) {
             HStack(spacing: 6) {
@@ -405,7 +406,7 @@ struct SearchBar: View {
             }
             .foregroundColor(.secondary)
             .padding(.horizontal, compact ? 9 : 12)
-            .frame(height: compact ? 22 : 36)
+            .frame(height: height ?? (compact ? 22 : 36))
             .background(Capsule().fill(Color.secondary.opacity(0.14)))
         }
     }
@@ -457,7 +458,7 @@ struct WatchRow: View {
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 0) {
                     Text(priceText(q.price))
-                        .font(.system(size: 15.5, weight: .medium))
+                        .font(.system(size: 14.5, weight: .medium))
                         .lineLimit(1).minimumScaleFactor(0.7)
                     Text(changeText(q.change))
                         .font(.system(size: 12.5, weight: .medium))
@@ -473,6 +474,7 @@ struct WatchlistView: View {
     @Environment(\.widgetFamily) var family
     let entry: WatchEntry
     var body: some View {
+        Group {
         switch family {
         case .systemSmall:
             VStack(alignment: .leading, spacing: 0) {
@@ -491,19 +493,21 @@ struct WatchlistView: View {
                     Text(tr("watchlist", entry.lang)).font(.system(size: 15, weight: .bold))
                     Spacer()
                 }
-                SearchBar(lang: entry.lang).padding(.top, 10).padding(.bottom, 12)
-                VStack(spacing: 8) {
-                    ForEach(entry.quotes.prefix(6), id: \.self) { q in WatchRow(q: q) }
+                SearchBar(lang: entry.lang, height: 32).padding(.top, 8).padding(.bottom, 6)
+                // Rows share the remaining height (no fixed gaps), so the
+                // whole widget fits inside the system margins.
+                ForEach(entry.quotes.prefix(6), id: \.self) { q in
+                    WatchRow(q: q).frame(maxHeight: .infinity)
                 }
-                Spacer(minLength: 6)
                 asOf(entry.date, entry.lang).font(.system(size: 11)).foregroundColor(slate)
+                    .padding(.top, 4)
             }
         default:
+            // Rows share the height evenly; footer pinned to the bottom inset.
             VStack(alignment: .leading, spacing: 0) {
-                VStack(spacing: 8) {
-                    ForEach(entry.quotes.prefix(3), id: \.self) { q in WatchRow(q: q) }
+                ForEach(entry.quotes.prefix(3), id: \.self) { q in
+                    WatchRow(q: q).frame(maxHeight: .infinity)
                 }
-                Spacer(minLength: 2)
                 HStack(alignment: .center) {
                     asOf(entry.date, entry.lang)
                         .font(.system(size: 11)).foregroundColor(.primary.opacity(0.8))
@@ -511,8 +515,13 @@ struct WatchlistView: View {
                     Spacer(minLength: 6)
                     SearchBar(lang: entry.lang, compact: true)
                 }
+                .padding(.top, 4)
             }
         }
+        }
+        // Apple HIG: the system's standard content margins (16pt on most
+        // iPhones) wrap this view; everything above is sized to fit inside
+        // them so no row is pushed against an edge.
     }
 }
 
