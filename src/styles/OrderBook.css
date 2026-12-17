@@ -1,3 +1,51 @@
+/* ── Terminal look (Advance Chart desktop column) ─────────────────────────
+   Dense rows (app's normal font), Size + running Total in $, cumulative
+   depth shading from the right, slim "price ↓  Spread: x (y%)" middle row. */
+.ob-terminal .ob-col-headers {
+  grid-template-columns: 0.9fr 1fr 1fr;
+  padding: 0 6px 6px;
+}
+.ob-terminal .ob-row {
+  grid-template-columns: 0.9fr 1fr 1fr;
+  padding: 0 6px;
+  height: 22px;
+  align-items: center;
+}
+/* App's own font (Inter), even-width digits so columns line up. */
+.ob-terminal,
+.ob-terminal .ob-cell,
+.ob-terminal .ob-mid-price,
+.ob-terminal .ob-spread-label {
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.ob-terminal .ob-cell { line-height: 22px; }
+.ob-terminal .ob-price--ask { color: #f0525f; }
+.ob-terminal .ob-price--bid { color: #2bbfa5; }
+/* Solid, darker cumulative depth blocks (not faint washes). */
+.ob-terminal .ob-fill { transition: width 0.25s ease; }
+html:not([data-theme="light"]) .ob-terminal .ob-fill { opacity: 1; }
+html:not([data-theme="light"]) .ob-terminal .ob-fill--ask { background: #3a1d22; }
+html:not([data-theme="light"]) .ob-terminal .ob-fill--bid { background: #15322f; }
+html[data-theme="light"] .ob-terminal .ob-fill { opacity: 0.14; }
+.ob-terminal .ob-row:hover .ob-fill { filter: brightness(1.25); }
+.ob-mid-row--term {
+  padding: 7px 6px;
+  margin: 3px 0;
+  background: color-mix(in srgb, var(--pc-text) 4%, transparent);
+}
+.ob-mid-row--term .ob-mid-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ob-mid-row--term .ob-mid-price--up .ob-mid-arrow { color: #2bbfa5; }
+.ob-mid-row--term .ob-mid-price--down .ob-mid-arrow { color: #f0525f; }
+.ob-mid-row--term .ob-spread-label b {
+  font-weight: 500;
+  color: var(--pc-text);
+}
+
 /* Same flat structural treatment .price-chart-container uses
    (PriceChart.css) — square corners, no shadow/sheen, plain --pc-bg — so
    both cards (and both themes) share identical shape/spacing. Left

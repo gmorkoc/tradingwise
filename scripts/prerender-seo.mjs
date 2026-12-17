@@ -55,14 +55,49 @@ const PAGE_DESC = {
   options: "Bitcoin and Ethereum options data: open interest, max pain and implied volatility.",
   strategyalerts: "Strategy alerts for crypto: get notified when your setup triggers.",
 };
-const pages = navIds.map((id) => ({ id, path: `/${PATH_ALIAS[id] ?? id}`, label: nav[id] || id }));
+// Clear, searchable page titles (what Google shows as the result / sitelink
+// name). Falls back to the nav label.
+const PAGE_TITLE = {
+  news: "Crypto News Today",
+  heatmap: "Liquidation Heatmap",
+  onchain: "On-Chain Crypto Data",
+  positions: "Long/Short Ratio",
+  htf: "Higher-Timeframe Crypto Analysis",
+  orderflow: "Order Flow & Smart Money",
+  signals: "Crypto Trading Signals",
+  fundingbot: "Crypto Funding Rates",
+  riskcalc: "Crypto Position Size Calculator",
+  marketheatmap: "Crypto Market Heatmap",
+};
+const pages = navIds.map((id) => ({ id, path: `/${PATH_ALIAS[id] ?? id}`, label: nav[id] || id, title: PAGE_TITLE[id] ?? (nav[id] || id) }));
+
+// The site's main sections, most important first — the homepage lists these
+// at the top and declares them as its navigation, the pages Google is most
+// likely to pick as sitelinks under a "Coinhintz" search.
+const MAIN_SECTIONS = [
+  { path: "/chart/bitcoin", name: "Bitcoin Price Chart & Live Signals" },
+  { path: "/signals", name: "Crypto Trading Signals" },
+  { path: "/liquidationheatmap", name: "Liquidation Heatmap" },
+  { path: "/news", name: "Crypto News Today" },
+  { path: "/blog", name: "Coinhintz Blog" },
+  { path: "/learn", name: "Learn Crypto Trading" },
+  { path: "/long-short-ratio", name: "Long/Short Ratio" },
+  { path: "/fundingbot", name: "Crypto Funding Rates" },
+];
+const mainNavHtml = `<nav aria-label="Main sections"><ul>${MAIN_SECTIONS.map((s) => `<li><a href="${s.path}">${esc(s.name)}</a></li>`).join("")}</ul></nav>`;
+const mainNavLd = `<script type="application/ld+json">${JSON.stringify({
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "Coinhintz main sections",
+  itemListElement: MAIN_SECTIONS.map((s, i) => ({ "@type": "SiteNavigationElement", position: i + 1, name: s.name, url: `${SITE}${s.path}` })),
+})}</script>`;
 
 const top = coins.slice(0, 24);
 const pageLinks = pages.map((p) => `<li><a href="${p.path}">${esc(p.label)}</a></li>`).join("");
 const coinLinks = (skip) => top.filter((c) => c.symbol !== skip).slice(0, 20)
   .map((c) => `<li><a href="/chart/${slug(c.name)}">${esc(c.name)} (${esc(c.symbol)})</a></li>`).join("");
 
-function render({ path, title, desc, h1, intro }) {
+function render({ path, title, desc, h1, intro, home = false }) {
   const url = `${SITE}${path}`;
   let html = base
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
@@ -73,14 +108,15 @@ function render({ path, title, desc, h1, intro }) {
     .replace(/<meta name="twitter:title" content="[^"]*"\s*\/?>/, `<meta name="twitter:title" content="${esc(title)}" />`)
     .replace(/<meta name="twitter:description" content="[^"]*"\s*\/?>/, `<meta name="twitter:description" content="${esc(desc)}" />`)
     .replace(/<link rel="canonical"[^>]*>/, "");
-  html = html.replace("</head>", `  <link rel="canonical" href="${url}" />\n  </head>`);
+  html = html.replace("</head>", `  <link rel="canonical" href="${url}" />\n${home ? `  ${mainNavLd}\n` : ""}  </head>`);
   // Not shown to people: it only lives the moment before the app mounts
   // (React replaces it), so it's kept invisible to avoid a flash of a
   // plain link list; crawlers read it from the HTML either way.
   const body = `<main class="seo-pre" style="position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none">`
     + `<h1>${esc(h1)}</h1><p>${esc(intro)}</p>`
+    + mainNavHtml
     + `<h2>Crypto charts</h2><ul>${coinLinks(null)}</ul>`
-    + `<h2>Tools</h2><ul><li><a href="/">Crypto markets</a></li>${pageLinks}<li><a href="/about">About Coinhintz</a></li></ul>`
+    + `<h2>Tools</h2><ul><li><a href="/">Crypto markets</a></li>${pageLinks}<li><a href="/blog">Blog</a></li><li><a href="/learn">Learn</a></li><li><a href="/about">About Coinhintz</a></li></ul>`
     + `</main>`;
   if (!html.includes('<div id="root"></div>')) throw new Error("prerender-seo: #root placeholder not found in dist/index.html");
   return html.replace('<div id="root"></div>', `<div id="root">${body}</div>`);
@@ -105,7 +141,7 @@ for (const c of coins) {
 for (const p of pages) {
   writeFileSync(join(dist, `${p.path.slice(1)}.html`), render({
     path: p.path,
-    title: `${p.label} | Coinhintz`,
+    title: `${p.title} | Coinhintz`,
     desc: PAGE_DESC[p.id] ?? `${p.label} for Bitcoin and the top cryptocurrencies on Coinhintz.`,
     h1: p.label,
     intro: PAGE_DESC[p.id] ?? `${p.label} for Bitcoin and the top cryptocurrencies.`,
@@ -119,5 +155,6 @@ writeFileSync(join(dist, "index.html"), render({
   desc: "Real-time crypto charts, AI signals, liquidation heatmaps and more. Trade smarter with Coinhintz.",
   h1: "Coinhintz: live crypto charts, AI signals and market data",
   intro: "Live prices, signals and AI analysis for Bitcoin, Ethereum and 250+ cryptocurrencies: liquidation heatmaps, long/short ratios, funding rates, order flow and market news.",
+  home: true,
 }));
 console.log(`prerender-seo: ${n + 1} pages`);

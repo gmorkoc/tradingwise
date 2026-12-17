@@ -86,11 +86,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
-        // Host the Capacitor view controller (loaded from Main.storyboard)
-        // in a container that keeps it out of the left/right safe areas.
-        if let window = window, let bridgeVC = window.rootViewController, !(bridgeVC is SideSafeAreaContainer) {
-            window.rootViewController = SideSafeAreaContainer(content: bridgeVC)
-        }
         // Cold launch from a URL or Universal Link.
         if let url = connectionOptions.urlContexts.first?.url {
             _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: url, options: [:])
@@ -109,75 +104,4 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
     }
-}
-
-/// On iPhone Duo (unfolded) the system puts its status strip down a side
-/// edge, which shows up as a left/right safe-area inset. The web layer only
-/// handles top/bottom insets (and every fixed bar, sheet and toast would
-/// need its own rule), so the web view is simply laid out between the side
-/// safe-area edges instead — it still runs full height, so top/bottom
-/// insets keep reaching the page as before. On regular iPhones (portrait
-/// only) the side insets are 0 and this is a no-op.
-class SideSafeAreaContainer: UIViewController {
-    private let content: UIViewController
-    private var bgObservation: NSKeyValueObservation?
-
-    init(content: UIViewController) {
-        self.content = content
-        super.init(nibName: nil, bundle: nil)
-    }
-
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        view.backgroundColor = .systemBackground
-        addChild(content)
-        let child = content.view!
-        child.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(child)
-        let safe = view.safeAreaLayoutGuide
-        if UIDevice.current.userInterfaceIdiom == .phone {
-            // iPhone: fill the space between the side safe areas, but never
-            // wider than 740pt, centred. Only iPhone Duo unfolded in
-            // landscape (~867pt) is ever wider — there the phone layout
-            // (laid out at 640px, MainViewController.swift) scales ~1.15×
-            // instead of ~1.35× across the full width, with the page's
-            // background colour in the margins. Every other iPhone screen,
-            // and the Duo held upright (~624pt), is narrower and fills as
-            // before.
-            let fill = child.widthAnchor.constraint(equalTo: safe.widthAnchor)
-            fill.priority = .defaultHigh
-            NSLayoutConstraint.activate([
-                child.topAnchor.constraint(equalTo: view.topAnchor),
-                child.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-                child.centerXAnchor.constraint(equalTo: safe.centerXAnchor),
-                child.widthAnchor.constraint(lessThanOrEqualToConstant: 740),
-                child.widthAnchor.constraint(lessThanOrEqualTo: safe.widthAnchor),
-                fill,
-            ])
-        } else {
-            NSLayoutConstraint.activate([
-                child.topAnchor.constraint(equalTo: view.topAnchor),
-                child.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-                child.leadingAnchor.constraint(equalTo: safe.leadingAnchor),
-                child.trailingAnchor.constraint(equalTo: safe.trailingAnchor),
-            ])
-        }
-        content.didMove(toParent: self)
-
-        // The side margins take the page's own background colour so they
-        // blend in with the app's light/dark theme.
-        if let webView = child as? WKWebView {
-            bgObservation = webView.observe(\.underPageBackgroundColor, options: [.initial, .new]) { [weak self] wv, _ in
-                self?.view.backgroundColor = wv.underPageBackgroundColor
-            }
-        }
-    }
-
-    // Capacitor's StatusBar plugin drives these on its own view controller.
-    override var childForStatusBarStyle: UIViewController? { content }
-    override var childForStatusBarHidden: UIViewController? { content }
-    override var childForHomeIndicatorAutoHidden: UIViewController? { content }
-    override var supportedInterfaceOrientations: UIInterfaceOrientationMask { content.supportedInterfaceOrientations }
 }

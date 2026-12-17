@@ -9,6 +9,7 @@
     "priceUsd": "Fiyat (USD)",
     "amountCoin": "Miktar ({{coin}})",
     "totalUsd": "Toplam (USD)",
+    "sizeUsd": "Büyüklük (USD)",
     "spread": "Spread",
     "time": "Zaman"
   }

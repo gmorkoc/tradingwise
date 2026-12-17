@@ -86,26 +86,54 @@ html body {
    over the app. */
 html .app-boot-screen.app-boot-screen--brand {
   z-index: 2147483000;
-  background: var(--color-background);
+  background: #ffffff;
   padding: 0;
   animation: none;
 }
+/* Theme-adaptive launch screen, no glow: pure black in dark theme (same as
+   the iOS dark launch image), pure white in light theme (Coinbase / X). */
+html:not([data-theme="light"]) .app-boot-screen.app-boot-screen--brand { background: #000000; }
+html:not([data-theme="light"]) .app-boot-screen .boot-spin-word { color: #eef0ff; }
 .app-boot-screen--brand .boot-logo-wrap { animation: none; }
-.app-boot-screen .boot-logo-wrap { position: relative; z-index: 1; }
-/* Dot ball (BootField): a spinning ball of dots around the logo pulls in
-   and forms it; as the dots land (~1s) the real, sharp logo fades in
-   exactly over them. Opacity only, so it sits precisely where they landed.
-   On hand-off a copy (--leaving) fades out over the app. */
+/* Dead centre of the physical screen: the iOS app reports how far the
+   screen's centre is from the web view's (non-zero beside the iPhone Duo's
+   side status strip); 0 everywhere else. */
+.app-boot-screen .boot-logo-wrap {
+  position: relative; z-index: 1;
+  translate: var(--native-screen-dx, 0px) var(--native-screen-dy, 0px);
+}
+/* Boot logo. On hand-off a copy (--leaving) shows the finished logo and
+   fades out over the app. */
+.boot-line svg { display: block; overflow: visible; width: 74px; height: 74px; }
+/* Wide screens (iPhone Duo unfolded, tablets): bigger again. */
+@media (min-width: 600px) {
+  .boot-line svg { width: 88px; height: 88px; }
+}
+/* Desktop only. */
+@media (min-width: 1024px) and (hover: hover) {
+  html:not(.is-native-app) .boot-line svg { width: 124px; height: 124px; }
+}
+/* Harnessing chaos (BootField): dots spread over the whole screen fly in
+   and build the logo in 3D; as they land (~1.02s) the real, sharp logo
+   fades in exactly over them, then the name types in underneath. */
 .app-boot-screen .boot-field { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; pointer-events: none; }
 html .app-boot-screen.app-boot-screen--brand .boot-logo-wrap { animation: boot-logo-reveal 0.25s ease 1.02s both; }
 html .app-boot-screen.app-boot-screen--brand.app-boot-screen--leaving .boot-logo-wrap { animation: none; opacity: 1; }
 @keyframes boot-logo-reveal { from { opacity: 0; } to { opacity: 1; } }
-html .app-boot-screen.app-boot-screen--brand .st-logo-icon { animation: none; }
-html .app-boot-screen.app-boot-screen--brand :is(.logo-disc, .logo-c-arc, .logo-rim) {
-  animation: none !important; stroke-dasharray: none !important; opacity: 1 !important; transform: none !important;
+@media (prefers-reduced-motion: reduce) { html .app-boot-screen.app-boot-screen--brand .boot-logo-wrap { animation: none; opacity: 1; } }
+.app-boot-screen .boot-spin-word {
+  position: absolute; left: 0; right: 0; bottom: 14%; z-index: 1;
+  text-align: center; font-size: 22px; font-weight: 700; letter-spacing: 0.02em;
+  color: #111827; font-family: inherit;
 }
+.app-boot-screen .boot-spin-word .z { color: #4ade80; }
+.app-boot-screen .boot-spin-word span { opacity: 0; animation: bl-type 0.08s linear both; }
+@keyframes bl-type { from { opacity: 0; } to { opacity: 1; } }
+html .app-boot-screen--leaving .boot-line svg,
+html .app-boot-screen--leaving .boot-line svg *,
+html .app-boot-screen--leaving .boot-spin-word span { animation: none !important; opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  html .app-boot-screen.app-boot-screen--brand .boot-logo-wrap { animation: none; opacity: 1; }
+  .boot-line svg, .boot-line svg *, .app-boot-screen .boot-spin-word span { animation: none !important; opacity: 1; }
 }
 .app-boot-screen .boot-brand-word { z-index: 1; }
 /* Logo circle 62pt on a 440×956pt iPhone, dead centre (Coinbase's is
@@ -2732,7 +2760,9 @@ html[data-theme="light"] .icon-strip {
 /* Desktop: permanently expanded, icon-over-label, like Coinbase's own
    left rail — no hover-to-widen, the label is always shown under the
    icon so there's nothing to reveal. */
-@media (min-width: 641px) {
+/* Desktop-rail query = NOT PHONE_MENU_MQ (touch screens ≤960px use the
+   phone drawer instead — see the phone-menu block). */
+@media (min-width: 961px), (min-width: 641px) and (hover: hover), (min-width: 641px) and (pointer: fine) {
   .icon-strip {
     width: 88px;
   }
@@ -2779,7 +2809,7 @@ html[data-theme="light"] .icon-strip {
 }
 /* Desktop rail never widens, so the wordmark never has room — Coinbase's
    own rail shows just the mark too, no text beside it. */
-@media (min-width: 641px) {
+@media (min-width: 961px), (min-width: 641px) and (hover: hover), (min-width: 641px) and (pointer: fine) {
   .icon-strip-logo .st-logo-wordmark {
     display: none;
   }
@@ -2871,7 +2901,7 @@ html[data-theme="light"] .icon-strip {
    reveal — nothing to reveal, it's permanently expanded). Clicking a
    category swaps the inline accordion for the flyout below instead of
    pushing an inline list open. */
-@media (min-width: 641px) {
+@media (min-width: 961px), (min-width: 641px) and (hover: hover), (min-width: 641px) and (pointer: fine) {
   .icon-strip-cat-head {
     flex-direction: column;
     justify-content: center;
@@ -2922,7 +2952,7 @@ html[data-theme="light"] .icon-strip {
    rail+panel's combined width rather than covering them. It exists only to
    catch a click on the remaining main content and close the panel; it
    never overlaps the rail, so there's no z-index tug-of-war to win. */
-@media (min-width: 641px) {
+@media (min-width: 961px), (min-width: 641px) and (hover: hover), (min-width: 641px) and (pointer: fine) {
   .nav-cat-backdrop {
     position: fixed;
     top: 0;
@@ -3024,7 +3054,7 @@ html[data-theme="light"] .icon-strip {
 }
 /* Never shown below 641px — mobile's original inline accordion (above)
    is the only expand/collapse behavior there. */
-@media (max-width: 640px) {
+@media (max-width: 640px), (max-width: 960px) and (hover: none) and (pointer: coarse) {
   .nav-cat-backdrop,
   .nav-cat-panel {
     display: none !important;
@@ -3086,7 +3116,7 @@ html:not([data-theme="light"]) .icon-strip-bottom::before {
    .icon-strip-cat-head above, replacing the row layout (icon-left,
    label-right-on-hover) the rail used before it was permanently
    expanded. */
-@media (min-width: 641px) {
+@media (min-width: 961px), (min-width: 641px) and (hover: hover), (min-width: 641px) and (pointer: fine) {
   .icon-strip-btn {
     flex-direction: column;
     justify-content: center;
@@ -3204,7 +3234,7 @@ html:not([data-theme="light"]) .icon-strip-bottom::before {
   box-shadow: 0 0 5px rgba(56, 189, 248, 0.5);
 }
 
-@media (min-width: 641px) {
+@media (min-width: 961px), (min-width: 641px) and (hover: hover), (min-width: 641px) and (pointer: fine) {
   .icon-strip-elite-badge,
   .icon-strip-lock {
     opacity: 1;
@@ -3227,7 +3257,7 @@ html:not([data-theme="light"]) .icon-strip-bottom::before {
 }
 /* Desktop: label always visible, centered under the icon — nothing to
    reveal on hover any more. */
-@media (min-width: 641px) {
+@media (min-width: 961px), (min-width: 641px) and (hover: hover), (min-width: 641px) and (pointer: fine) {
   .icon-strip-label {
     opacity: 1;
     font-size: 0.62rem;
@@ -6042,7 +6072,11 @@ html:not([data-theme="light"]) .mch-search-btn:hover {
   display: none;
 }
 
-@media (max-width: 640px) {
+/* Phone menu (hamburger drawer, no side menu): phones, plus touch screens
+   up to 960px wide — e.g. iPhone Duo unfolded sideways, laid out ~800px
+   wide — so they get the iPad mini menu instead of the tablet side rail.
+   Keep in sync with PHONE_MENU_MQ in App.tsx. */
+@media (max-width: 640px), (max-width: 960px) and (hover: none) and (pointer: coarse) {
   /* ── Sidebar: fixed, always behind main content ───────────────────────── */
   .icon-strip {
     position: fixed !important;
@@ -8628,6 +8662,17 @@ html.is-native-app [contenteditable="true"] * {
   html .main-panel > .main-coin-header {
     padding-top: calc(var(--native-safe-area-top, env(safe-area-inset-top, 0px)) + 6px) !important;
     min-height: calc(64px + var(--native-safe-area-top, env(safe-area-inset-top, 0px))) !important;
+  }
+  /* iPhone Duo: the page runs edge to edge under the side status strip;
+     only the top bar's buttons are kept clear of it. */
+  html.has-side-strip .main-panel > .main-coin-header {
+    padding-left: calc(16px + var(--native-safe-area-left, 0px)) !important;
+    padding-right: calc(16px + var(--native-safe-area-right, 0px)) !important;
+  }
+  /* …and the centred pill moves with that padding, so it stays midway
+     between the menu button and the bell (not the screen's centre). */
+  html.has-side-strip .main-panel > .main-coin-header .mode-switch {
+    left: var(--mch-mid, calc(50% + (var(--native-safe-area-left, 0px) - var(--native-safe-area-right, 0px)) / 2));
   }
   /* The pill is centred on its own (absolute, top 50%) — shift it by half
      the status-bar padding so it lines up with the menu and bell again. */

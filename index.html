@@ -42,8 +42,6 @@
         // iPads report "iPad", or (iPadOS / Chrome's iPad presets) a Mac with
         // touch. Real Macs have 0 touch points, so desktops never match.
         var isIPad = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 0);
-        // (iPhone Duo unfolded gets the same 640px treatment from the native
-        // app — MainViewController.swift — which knows the real view width.)
         if (!isIPad) return;
         if (Math.min(screen.width, screen.height) >= 1000) return; // 13" and up: desktop layout
         var meta = document.querySelector('meta[name="viewport"]');

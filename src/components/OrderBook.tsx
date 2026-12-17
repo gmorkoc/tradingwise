@@ -27,6 +27,18 @@ interface OrderBookProps {
   // shows that view and hides this component's own Order book / Recent
   // trades tab row, since the parent's tabs already pick it.
   view?: "orderbook" | "trades";
+  // Advance Chart desktop column: dense trading-terminal look — monospace
+  // rows, Size and running Total both in $, cumulative depth shading, and
+  // a slim "price ↓  Spread: x (y%)" middle row.
+  terminal?: boolean;
+}
+
+// Terminal look: "$81.17K", "$1.72M", "$8".
+function fmtUsdTerm(v: number): string {
+  if (v >= 1e9) return `$${(v / 1e9).toFixed(2)}B`;
+  if (v >= 1e6) return `$${(v / 1e6).toFixed(2)}M`;
+  if (v >= 1e3) return `$${(v / 1e3).toFixed(2)}K`;
+  return `$${v.toFixed(v >= 10 ? 0 : 2)}`;
 }
 
 interface Level {
@@ -299,7 +311,7 @@ interface Trade {
   side: "buy" | "sell";
 }
 
-export function OrderBook({ coin, onHide, embedded, view }: OrderBookProps) {
+export function OrderBook({ coin, onHide, embedded, view, terminal }: OrderBookProps) {
   const { t } = useTranslation();
   const [ownTab, setActiveTab] = useState<"orderbook" | "trades">("orderbook");
   const activeTab = view ?? ownTab;
@@ -413,6 +425,14 @@ export function OrderBook({ coin, onHide, embedded, view }: OrderBookProps) {
   const midPrice = bestBid && bestAsk ? (bestBid + bestAsk) / 2 : 0;
   const spread   = bestAsk && bestBid ? bestAsk - bestBid : 0;
   const spreadBps = spread && midPrice ? (spread / midPrice) * 10000 : 0;
+  // Terminal look: arrow showing which way the mid price last moved.
+  const prevMidRef = useRef(0);
+  const [midDir, setMidDir] = useState<"up" | "down" | null>(null);
+  useEffect(() => {
+    const prev = prevMidRef.current;
+    if (prev && midPrice && midPrice !== prev) setMidDir(midPrice > prev ? "up" : "down");
+    prevMidRef.current = midPrice;
+  }, [midPrice]);
 
   const ladder = precisionLadder(midPrice || bestBid || bestAsk);
   // Defaults to (and resets to) the new coin's own finest option whenever
@@ -441,7 +461,7 @@ export function OrderBook({ coin, onHide, embedded, view }: OrderBookProps) {
   );
 
   return (
-    <div className={embedded ? "ob-embedded" : "ob-card"}>
+    <div className={`${embedded ? "ob-embedded" : "ob-card"}${terminal ? " ob-terminal" : ""}`}>
       {onHide && (
         <button className="ob-hide-btn" onClick={onHide} title={t("orderBook2.hide")}>
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -499,7 +519,7 @@ export function OrderBook({ coin, onHide, embedded, view }: OrderBookProps) {
             <div className="ob-body">
               <div className="ob-col-headers">
                 <span>{t("orderBook2.priceUsd")}</span>
-                <span>{t("orderBook2.amountCoin", { coin })}</span>
+                <span>{terminal ? t("orderBook2.sizeUsd") : t("orderBook2.amountCoin", { coin })}</span>
                 <span>{t("orderBook2.totalUsd")}</span>
               </div>
 
@@ -509,18 +529,30 @@ export function OrderBook({ coin, onHide, embedded, view }: OrderBookProps) {
                   <div key={lvl.price} className="ob-row">
                     <div className="ob-fill ob-fill--ask" style={{ width: `${(lvl.total / maxTotal) * 100}%` }} />
                     <span className="ob-cell ob-price ob-price--ask">{fmtLevelPrice(lvl.price, activePrecision)}</span>
-                    <span className="ob-cell ob-size">{fmtSize(lvl.size)}</span>
-                    <span className="ob-cell ob-size">{fmtUsd(lvl.usdValue)}</span>
+                    <span className="ob-cell ob-size">{terminal ? fmtUsdTerm(lvl.usdValue) : fmtSize(lvl.size)}</span>
+                    <span className="ob-cell ob-size">{terminal ? fmtUsdTerm(lvl.cumUsd) : fmtUsd(lvl.usdValue)}</span>
                   </div>
                 ))}
               </div>
 
+              {terminal ? (
+                <div className="ob-mid-row ob-mid-row--term">
+                  <span className={`ob-mid-price${midDir ? ` ob-mid-price--${midDir}` : ""}`}>
+                    {fmtLevelPrice(midPrice, activePrecision)}
+                    {midDir && <span className="ob-mid-arrow" aria-hidden="true">{midDir === "up" ? "↑" : "↓"}</span>}
+                  </span>
+                  <span className="ob-spread-label">
+                    {t("orderBook2.spread")}: <b>{fmtLevelPrice(spread, activePrecision)}</b> ({midPrice ? ((spread / midPrice) * 100).toFixed(3) : "0.000"}%)
+                  </span>
+                </div>
+              ) : (
               <div className="ob-mid-row">
                 <span className="ob-mid-price">{fmtPrice(midPrice)}</span>
                 <span className="ob-spread-label">
                   {t("orderBook2.spread")} {spread >= 1 ? fmtPrice(spread) : spread.toPrecision(2).replace(/\.?0+$/, "")} ({spreadBps < 0.1 ? spreadBps.toFixed(3) : spreadBps.toFixed(2)} bps)
                 </span>
               </div>
+              )}
 
               {/* Bids — column-reverse so best bid sits near mid-row */}
               <div className="ob-section ob-section--bids">
@@ -528,8 +560,8 @@ export function OrderBook({ coin, onHide, embedded, view }: OrderBookProps) {
                   <div key={lvl.price} className="ob-row">
                     <div className="ob-fill ob-fill--bid" style={{ width: `${(lvl.total / maxTotal) * 100}%` }} />
                     <span className="ob-cell ob-price ob-price--bid">{fmtLevelPrice(lvl.price, activePrecision)}</span>
-                    <span className="ob-cell ob-size">{fmtSize(lvl.size)}</span>
-                    <span className="ob-cell ob-size">{fmtUsd(lvl.usdValue)}</span>
+                    <span className="ob-cell ob-size">{terminal ? fmtUsdTerm(lvl.usdValue) : fmtSize(lvl.size)}</span>
+                    <span className="ob-cell ob-size">{terminal ? fmtUsdTerm(lvl.cumUsd) : fmtUsd(lvl.usdValue)}</span>
                   </div>
                 ))}
               </div>

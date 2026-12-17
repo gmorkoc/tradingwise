@@ -3095,7 +3095,7 @@ export const CandleWatcher: React.FC<Props> = ({ coin, theme, onOpenAuth, onOpen
       // Phones: a vertical swipe scrolls the page, not the chart (the
       // chart still pans sideways, pinch-zooms, and the price axis
       // drags to stretch). Desktop keeps free vertical panning.
-      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: cwDesktopRef.current },
+      handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: cwDesktopRef.current && !window.matchMedia("(hover: none) and (pointer: coarse)").matches },
       handleScale: { mouseWheel: true, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
       width:  chartContainerRef.current.clientWidth,
       // Always the container's real height — a fixed 460 inside a shorter

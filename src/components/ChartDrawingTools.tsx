@@ -265,6 +265,8 @@ export const ChartDrawingTools = forwardRef<ChartDrawingToolsHandle, Props>(func
   const updateRect = useCallback(() => {
     const el = containerRef.current; if (!el) return;
     const r = el.getBoundingClientRect();
+    const prev = chartRectRef.current;
+    if (prev && prev.top === r.top && prev.left === r.left && prev.width === r.width && prev.height === r.height) return;
     const next = { top: r.top, left: r.left, width: r.width, height: r.height };
     chartRectRef.current = next;
     setChartRect(next);
@@ -283,7 +285,13 @@ export const ChartDrawingTools = forwardRef<ChartDrawingToolsHandle, Props>(func
     if (el) ro.observe(el);
     window.addEventListener('scroll', scheduleRectUpdate, true);
     window.addEventListener('resize', scheduleRectUpdate);
+    // The chart can MOVE without changing size (rows above it appear,
+    // the menu or layout switches on rotation) — ResizeObserver misses
+    // that, leaving the rail stuck mid-chart. Re-check cheaply; updateRect
+    // only re-renders when the rect actually changed.
+    const poll = window.setInterval(updateRect, 500);
     return () => {
+      window.clearInterval(poll);
       ro.disconnect();
       window.removeEventListener('scroll', scheduleRectUpdate, true);
       window.removeEventListener('resize', scheduleRectUpdate);

@@ -9,6 +9,7 @@
     "priceUsd": "Prezzo (USD)",
     "amountCoin": "Quantità ({{coin}})",
     "totalUsd": "Totale (USD)",
+    "sizeUsd": "Dimensione (USD)",
     "spread": "Spread",
     "time": "Ora"
   }

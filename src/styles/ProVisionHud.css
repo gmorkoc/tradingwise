@@ -1180,13 +1180,16 @@ html:not([data-theme="light"]) .pvp2-keep { color: #a78bfa; }
    One compact row of panels separated by hairlines:
    signal | indicators | order flow + timeframes | track record. */
 /* (Extra specificity: beats the page rule that forces .pvt to display.) */
-html .price-chart-container .pv-card.pv-card--pro > :not(.pv-card-head):not(.pvp2) { display: none !important; }
+html .price-chart-container .pv-card.pv-card--pro > :not(.pv-card-head):not(.pvp2),
+html body > .pv-card.pv-card--drawer > :not(.pv-card-head):not(.pvp2) { display: none !important; }
 
 /* ── Advance Chart (desktop): Signal Check as a vertical sidebar ───────
    When expanded, the card docks to the right edge of the page at full
    height and the chart column narrows to make room (like TradingView's
-   right-hand widget panel). Collapsed, it stays a slim strip below. */
-@media (min-width: 769px) {
+   right-hand widget panel). Collapsed, it stays a slim strip below.
+   From 641px (the Advance Chart's tablet/desktop layout) so iPad mini and
+   the Duo held upright get the same over-the-chart drawer. */
+@media (min-width: 641px) {
   /* Collapsed: a tight strip under the chart, no extra air around it. */
   html .price-chart-container--page .pv-card.pv-card--pro.pv-card--collapsed {
     margin: 0 !important;
@@ -1195,19 +1198,28 @@ html .price-chart-container .pv-card.pv-card--pro > :not(.pv-card-head):not(.pvp
     border-radius: 0;
   }
   html .price-chart-container--page .pv-card--pro.pv-card--collapsed > .pv-card-head { padding: 0 !important; margin: 0 !important; min-height: 0; }
-  .price-chart-container--page .pcc-main:has(> .pv-card--pro:not(.pv-card--collapsed)) {
-    position: relative;
-    padding-right: 380px !important;
-  }
-  html .price-chart-container--page .pv-card.pv-card--pro:not(.pv-card--collapsed) {
-    position: absolute;
+  /* Expanded: a fixed drawer that slides in OVER the chart from the right
+     (full height, dimmed backdrop behind — .pv-pro-backdrop), so the chart
+     keeps its size instead of being squeezed by a new column. */
+  /* (Rendered into <body> while open — .pv-card--drawer — so nothing in
+     the chart can clip it or swallow its scrolling.) */
+  html .pv-card.pv-card--drawer {
+    position: fixed;
     top: 0;
     right: 0;
     bottom: 0;
-    width: 380px;
+    width: min(380px, 92vw);
+    /* Clear the iOS status bar / Dynamic Island at the top. */
+    padding-top: var(--native-safe-area-top, env(safe-area-inset-top, 0px)) !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+    box-shadow: -18px 0 48px rgba(0, 0, 0, 0.45);
+    animation: pv-pro-drawer-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
     max-height: none;
     margin: 0;
-    padding: 0 16px 16px;
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-bottom: calc(16px + var(--native-safe-area-bottom, env(safe-area-inset-bottom, 0px)));
     border-radius: 0;
     border-left: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent) !important;
     background: var(--color-background, #fff);
@@ -1217,8 +1229,22 @@ html .price-chart-container .pv-card.pv-card--pro > :not(.pv-card-head):not(.pvp
     display: flex;
     flex-direction: column;
     gap: 0;
-    z-index: 5;
+    z-index: 1006;
   }
+  /* Sections keep their full height; the drawer scrolls instead of
+     squashing them. */
+  html .pv-card.pv-card--drawer > * { flex-shrink: 0; }
+  .pv-pro-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1005;
+    background: rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    animation: pv-pro-backdrop-in 0.2s ease;
+  }
+  @keyframes pv-pro-drawer-in { from { transform: translateX(100%); } to { transform: none; } }
+  @keyframes pv-pro-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
   /* Header: just the title + collapse chevron (score, verdict and trial
      already show in the panel), pinned while the panel scrolls. */
   html .pv-card--pro:not(.pv-card--collapsed) > .pv-card-head {

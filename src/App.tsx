@@ -814,6 +814,11 @@ interface DashboardProps {
   setTheme: (t: "dark" | "light" | "system") => void;
 }
 
+/** Widths that use the phone menu (hamburger drawer, no side rail): phones,
+ *  plus touch screens up to 960px (iPhone Duo unfolded sideways). Same query
+ *  as the phone-menu block in App.css. */
+const PHONE_MENU_MQ = "(max-width: 640px), (max-width: 960px) and (hover: none) and (pointer: coarse)";
+
 function AppDashboard({
   onOpenAuth,
   onOpenUpgrade,
@@ -909,10 +914,12 @@ function AppDashboard({
   }, [activeSection]);
   // Same convention as CoinChat.tsx's own useIsDesktop — desktop web
   // relocates the account menu into .top-nav-bar instead of the nav drawer.
-  const [isDesktopWidth, setIsDesktopWidth] = useState(() => window.matchMedia("(min-width: 641px)").matches);
+  // Touch screens up to 960px (e.g. iPhone Duo unfolded sideways) also get
+  // the phone menu — same query as the phone-menu block in App.css.
+  const [isDesktopWidth, setIsDesktopWidth] = useState(() => !window.matchMedia(PHONE_MENU_MQ).matches);
   useEffect(() => {
-    const mql = window.matchMedia("(min-width: 641px)");
-    const handler = (e: MediaQueryListEvent) => setIsDesktopWidth(e.matches);
+    const mql = window.matchMedia(PHONE_MENU_MQ);
+    const handler = (e: MediaQueryListEvent) => setIsDesktopWidth(!e.matches);
     mql.addEventListener("change", handler);
     return () => mql.removeEventListener("change", handler);
   }, []);
@@ -935,6 +942,16 @@ function AppDashboard({
   // header. Wider and narrower layouts are unchanged.
   const MID_WIDE = "(min-width: 961px) and (max-width: 1149px)";
   const [isMidWide, setIsMidWide] = useState(() => window.matchMedia(MID_WIDE).matches);
+  // Wider than a phone (iPad mini / Duo unfolded): the phone menu stays,
+  // but the coin page shows its full tab row instead of just "More ▾"
+  // (the chart there has no Chart / Order Book / Trades row to sit in).
+  const [isTabletWide, setIsTabletWide] = useState(() => window.matchMedia("(min-width: 641px)").matches);
+  useEffect(() => {
+    const mql = window.matchMedia("(min-width: 641px)");
+    const handler = (e: MediaQueryListEvent) => setIsTabletWide(e.matches);
+    mql.addEventListener("change", handler);
+    return () => mql.removeEventListener("change", handler);
+  }, []);
   useEffect(() => {
     const mql = window.matchMedia(MID_WIDE);
     const handler = (e: MediaQueryListEvent) => setIsMidWide(e.matches);
@@ -1619,6 +1636,7 @@ function AppDashboard({
           aria-checked={(advMulti ? advLayout : 1) === n}
           className={`adv-layout-btn${(advMulti ? advLayout : 1) === n ? " adv-layout-btn--on" : ""}`}
           title={t("extraChart.layoutN", { count: n })}
+          data-tooltip={t("extraChart.layoutN", { count: n })}
           aria-label={t("extraChart.layoutN", { count: n })}
           onClick={() => { if (n > 1 && !user) { onOpenAuth("login"); return; } setAdvLayout(n); }}
         >
@@ -2091,8 +2109,8 @@ function AppDashboard({
   }, []);
   useEffect(() => {
     const onOpen = (e: Event) => {
-      if (!window.matchMedia("(min-width: 641px)").matches) return;
-      const tab = (e as CustomEvent<{ tab?: CoinPageTab }>).detail?.tab;
+      if (window.matchMedia(PHONE_MENU_MQ).matches) return;
+      const tab =(e as CustomEvent<{ tab?: CoinPageTab }>).detail?.tab;
       if (!tab) return;
       goCoinSection(tab);
     };
@@ -3242,8 +3260,17 @@ function AppDashboard({
     const name = COINS.find((c) => c.symbol === coin)?.name ?? coin;
     // Tool pages: "<page name> | Coinhintz" (same as the prerendered HTML,
     // scripts/prerender-seo.mjs) instead of resetting to the generic title.
+    // English: the same searchable titles as the prerendered pages
+    // (scripts/prerender-seo.mjs PAGE_TITLE); other languages use the
+    // translated nav label.
+    const SEO_TITLE_EN: Record<string, string> = {
+      news: "Crypto News Today", heatmap: "Liquidation Heatmap", onchain: "On-Chain Crypto Data",
+      positions: "Long/Short Ratio", htf: "Higher-Timeframe Crypto Analysis", orderflow: "Order Flow & Smart Money",
+      signals: "Crypto Trading Signals", fundingbot: "Crypto Funding Rates", riskcalc: "Crypto Position Size Calculator",
+      marketheatmap: "Crypto Market Heatmap",
+    };
     const navLabel = activeSection !== "markets" && NAV_ITEMS.some((n) => n.id === activeSection)
-      ? t(`nav.${activeSection}`, { defaultValue: "" })
+      ? ((i18n.language || "en").startsWith("en") && SEO_TITLE_EN[activeSection]) || t(`nav.${activeSection}`, { defaultValue: "" })
       : "";
     const title = activeSection === "chart"
       ? t("appShell.meta.chartTitle", { name, coin })
@@ -3332,14 +3359,35 @@ function AppDashboard({
       // The header's own height (no safe-area / promo offset above it) — the
       // page's top padding under the floating header on phones.
       root.style.setProperty("--mch-h", `${Math.round(el.offsetHeight)}px`);
+      // iPhone Duo (side status strip): the centred pill sits midway between
+      // the real menu button and the last right-hand icon, measured, so it
+      // stays centred whatever side insets the screen reports.
+      if (root.classList.contains("has-side-strip")) {
+        const sw = el.querySelector<HTMLElement>(".mode-switch");
+        const lb = el.querySelector<HTMLElement>(".mch-left button, .mch-left a");
+        const rbs = [...el.querySelectorAll<HTMLElement>(".mch-right button, .mch-right a")].filter((b) => !b.closest(".mode-switch") && b.offsetWidth > 0);
+        const rb = rbs[rbs.length - 1];
+        const host = sw?.offsetParent as HTMLElement | null;
+        if (sw && lb && rb && host) {
+          const a = lb.getBoundingClientRect(), b = rb.getBoundingClientRect();
+          const mid = (a.left + a.width / 2 + b.left + b.width / 2) / 2 - host.getBoundingClientRect().left;
+          el.style.setProperty("--mch-mid", `${Math.round(mid)}px`);
+        }
+      }
     };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
+    const mo = new MutationObserver(() => requestAnimationFrame(update));
+    mo.observe(el, { childList: true, subtree: true });
+    const flagMo = new MutationObserver(update);
+    flagMo.observe(root, { attributes: true, attributeFilter: ["class"] });
     window.addEventListener("resize", update);
     window.addEventListener("scroll", update, { passive: true, capture: true });
     mchCleanupRef.current = () => {
       ro.disconnect();
+      mo.disconnect();
+      flagMo.disconnect();
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, { capture: true });
     };
@@ -5406,7 +5454,7 @@ function AppDashboard({
                             sideDnd: dndFor(-1),
                           };
                         })()}
-                        pageTabBar={activeSection !== "chart" ? undefined : isDesktopWidth
+                        pageTabBar={activeSection !== "chart" ? undefined : (isDesktopWidth || isTabletWide)
                           ? <CoinPageTabBar
                               tab={coinTab}
                               onChange={goCoinSection}
@@ -6481,11 +6529,15 @@ function AppGate() {
   // saved) follows the device live; picking Light or Dark is saved and kept
   // — across refreshes and app restarts — until they choose again.
   const [theme, setThemeState] = useState<"dark" | "light">(() => {
+    let t: "dark" | "light" = window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     try {
       const saved = localStorage.getItem("theme");
-      if (saved === "dark" || saved === "light") return saved;
+      if (saved === "dark" || saved === "light") t = saved;
     } catch { /* ignore */ }
-    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    // Set right away (not in the effect below) so the launch screen's first
+    // frame already has the right theme.
+    document.documentElement.setAttribute("data-theme", t);
+    return t;
   });
 
   useEffect(() => {
@@ -6601,16 +6653,28 @@ function AppGate() {
         role="status"
         aria-label="Coinhintz"
       >
-        {/* A spinning ball of dots pulls in and forms the logo. */}
+        {/* Harnessing chaos: dots from the whole screen fly in and build
+            the logo, then the real logo fades in over them. */}
         <BootField />
-        <span className="boot-logo-wrap">
-          <span className="boot-glow" />
-          <span className="boot-spinner-ring" />
-          <LogoIcon size={66} animated />
+        <span className="boot-logo-wrap boot-line">
+          <svg width="66" height="66" viewBox="0 0 36 36" aria-hidden="true" overflow="visible">
+            <defs>
+              <linearGradient id="bootLineG" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stopColor="#4f46e5" />
+                <stop offset="1" stopColor="#2563eb" />
+              </linearGradient>
+            </defs>
+            <circle className="bl-disc" cx="18" cy="18" r="16" fill="url(#bootLineG)" />
+            <path className="bl-a1" d="M 23.3 12.7 A 7.5 7.5 0 0 0 10.5 18" pathLength={1} stroke="#4ade80" strokeWidth="4" strokeLinecap="round" fill="none" />
+            <path className="bl-a2" d="M 10.5 18 A 7.5 7.5 0 0 0 23.3 23.3" pathLength={1} stroke="#ffffff" strokeWidth="4" strokeLinecap="round" fill="none" />
+            <circle className="bl-rim" cx="18" cy="18" r="16" stroke="#818cf8" strokeWidth="2" fill="none" />
+          </svg>
         </span>
-        <span className="boot-brand-word st-logo-wordmark" aria-hidden="true">
-          <span className="st-logo-simply">{BRAND_STEM}</span>
-          <span className="st-logo-ai">z</span>
+        {/* The name types itself in once the logo has formed. */}
+        <span className="boot-spin-word" aria-hidden="true">
+          {"coinhintz".split("").map((ch, i) => (
+            <span key={i} className={i === 8 ? "z" : undefined} style={{ animationDelay: `${1.25 + i * 0.07}s` }}>{ch}</span>
+          ))}
         </span>
       </div>
     );

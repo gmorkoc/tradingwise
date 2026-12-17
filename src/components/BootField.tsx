@@ -1,9 +1,20 @@
 import { useEffect, useRef } from "react";
 
-/* Boot-screen backdrop: a spinning ball of dots (5× the logo's size),
- * centred on the logo, that pulls in and forms the logo — finishing inside
- * the boot screen's ~1.6s hold. Canvas only (no libs). Respects reduced
- * motion (draws nothing; the real logo shows as usual). */
+/* Boot-screen backdrop: "harnessing chaos". Dots start scattered across the
+ * whole screen and drifting, sweep into a perspective grid floor, and a
+ * second set flies in from everywhere in 3D to build the logo — finishing
+ * inside the boot screen's ~1.6s hold. Canvas only (no libs). Theme-aware:
+ * brand blue + white on dark, brand blue + slate on light. Respects reduced
+ * motion (draws nothing moving; the real logo shows as usual). */
+
+interface Dot {
+  // floor target (world units): x across, z depth
+  gx: number; gz: number;
+  // chaos start (screen fraction) + drift
+  sx: number; sy: number; vx: number; vy: number;
+  delay: number; size: number; tone: number; // tone 0 = brand, 1 = neutral
+  floor: boolean; // false = dust that fades away
+}
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
@@ -15,7 +26,10 @@ export function BootField() {
     if (!cv) return;
     const ctx = cv.getContext("2d");
     if (!ctx) return;
+    const light = document.documentElement.getAttribute("data-theme") === "light";
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const brand = light ? [0, 82, 255] : [77, 140, 255];
+    const neutral = light ? [100, 116, 139] : [235, 240, 255];
 
     let w = 0, h = 0;
     const size = () => {
@@ -25,17 +39,38 @@ export function BootField() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     size();
+
+    // Grid floor: COLS × ROWS points, rows spaced in depth.
+    const phone = w < 640;
+    const COLS = phone ? 22 : 40, ROWS = phone ? 16 : 20;
+    const SPAN = phone ? 9 : 14, ROW_GAP = 0.9, Z0 = 1.2;
+    const dots: Dot[] = [];
     const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        dots.push({
+          gx: (c / (COLS - 1) - 0.5) * SPAN, gz: Z0 + r * ROW_GAP,
+          sx: Math.random(), sy: Math.random() * 0.9, vx: rnd(-0.02, 0.02), vy: rnd(-0.015, 0.02),
+          delay: rnd(0, 0.28) + (r / ROWS) * 0.12, size: rnd(0.8, 1.35), tone: Math.random() < 0.72 ? 0 : 1, floor: true,
+        });
+      }
+    }
+    for (let i = 0; i < (phone ? 160 : 320); i++) {
+      dots.push({
+        gx: 0, gz: 0, sx: Math.random(), sy: Math.random(), vx: rnd(-0.05, 0.05), vy: rnd(-0.04, 0.04),
+        delay: 0, size: rnd(0.4, 0.9), tone: Math.random() < 0.5 ? 0 : 1, floor: false,
+      });
+    }
 
     // ── Logo made of dots ─────────────────────────────────────────────
-    // Targets follow LogoIcon's geometry (36-unit box): gradient disc
+    // Targets follow the logo's geometry (36-unit box): gradient disc
     // (r 16), the "C" (r 7.5, stroke 4: green top arc, white bottom arc)
     // and the violet rim (r 16, stroke 2). Placed exactly over the real
     // logo, which only fades in once the dots have built it.
-    // 3D: each dot starts inside a ball around the logo (diameter = 5× the
-    // logo), which spins while the dots pull in and land flat (z 0) on
-    // their spot. Drawn as shaded sprites and depth-sorted, so near dots
-    // are bigger and brighter.
+    // 3D: each dot starts anywhere on the screen with a random depth,
+    // spirals in as the cloud turns, and lands flat (z 0) on its spot.
+    // Drawn as shaded sprites (highlight + rim shadow) and depth-sorted, so
+    // near dots are bigger and brighter.
     type LogoDot = { tx: number; ty: number; x0: number; y0: number; z0: number; delay: number; r: number; spr: HTMLCanvasElement };
     const logoDots: LogoDot[] = [];
     const sprites = new Map<string, HTMLCanvasElement>();
@@ -57,13 +92,13 @@ export function BootField() {
       sprites.set(key, c);
       return c;
     };
-    let lcx = 0, lcy = 0, BALL = 0;
-    const logoEl = document.querySelector(".app-boot-screen .boot-logo-wrap .st-logo-icon");
+    let lcx = 0, lcy = 0;
+    const logoEl = document.querySelector(".app-boot-screen .boot-logo-wrap svg");
     const lr = logoEl?.getBoundingClientRect();
     if (lr && lr.width > 0) {
       const s = lr.width / 36, ox = lr.left, oy = lr.top;
       lcx = ox + 18 * s; lcy = oy + 18 * s;
-      BALL = lr.width * 2.5; // ball radius → diameter 5× the logo
+      const R = Math.max(w, h) * 0.6; // depth range of the start cloud
       const step = 1.15;
       const mix = (a: number[], b: number[], k: number) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
       for (let gy = 1, row = 0; gy <= 35; gy += step * 0.87, row++) {
@@ -76,13 +111,11 @@ export function BootField() {
           else if (Math.abs(d - 7.5) <= 2 && ang <= -45 && ang >= -180) col = [74, 222, 128]; // C, green
           else if (Math.abs(d - 7.5) <= 2 && ang >= 45 && ang <= 180) col = [255, 255, 255];  // C, white
           else col = mix([79, 70, 229], [37, 99, 235], Math.round(((gx + gy) / 72) * 5) / 5); // disc gradient (6 steps)
-          // Random point in the ball (weighted toward its surface so it
-          // reads as a round cluster, not a blob).
-          const u = rnd(-1, 1), th = rnd(0, Math.PI * 2), rr = BALL * Math.pow(Math.random(), 0.45);
-          const sq = Math.sqrt(1 - u * u);
+          // Start anywhere on the WHOLE screen (top to bottom, edge to edge),
+          // relative to the logo centre, with a random depth for the 3D fly-in.
           logoDots.push({
             tx: ox + gx * s, ty: oy + gy * s,
-            x0: rr * sq * Math.cos(th), y0: rr * u, z0: rr * sq * Math.sin(th),
+            x0: Math.random() * w - lcx, y0: Math.random() * h - lcy, z0: (Math.random() * 2 - 1) * R,
             // outer dots land first, the C last — it "writes" itself in
             delay: rnd(0, 0.12) + (1 - Math.min(1, d / 17)) * 0.18,
             r: Math.max(0.8, s * 0.55), spr: sprite(col),
@@ -91,38 +124,81 @@ export function BootField() {
       }
     }
 
+    const CHAOS = 0.35, MOVE = 1.05; // seconds
     // Dot logo lands by ~1.05s and holds before the boot screen hands off.
     const LOGO_IN = 0.15, LOGO_MOVE = 0.6;
     const t0 = performance.now();
     let raf = 0;
 
     const draw = (now: number) => {
-      if (reduce || !logoDots.length) return;
-      const t = (now - t0) / 1000;
+      const t = reduce ? 99 : (now - t0) / 1000;
       ctx.clearRect(0, 0, w, h);
-      const fadeIn = Math.min(1, t / 0.2);
-      // As it lands the real logo fades in on top (CSS, ~1.05s) and the
-      // dots fade out under it, so the final frame is the original logo.
-      const dotsOut = Math.max(0, Math.min(1, (t - 1.12) / 0.22));
-      if (dotsOut < 1) {
-        const F = BALL * 4;
+      const cx = w / 2, horizon = h * 0.6, f = Math.min(w, h) * 0.9, camH = 1.25;
+      // Floor glides toward the viewer, looping one row.
+      const glide = ((t * 0.35) % ROW_GAP + ROW_GAP) % ROW_GAP;
+      const fadeIn = Math.min(1, t / 0.25);
+      // Once the dot logo has formed (~1.05s), everything else fades away —
+      // only the logo stays on a clean screen.
+      const bgOut = reduce ? 0 : 1 - Math.max(0, Math.min(1, (t - 0.95) / 0.3));
+
+      for (const d of dots) {
+        if (!d.floor) {
+          // Dust: drifts, then fades out as the floor forms.
+          const a = Math.max(0, 1 - Math.max(0, t - CHAOS) / (MOVE * 0.8)) * fadeIn * bgOut;
+          if (a <= 0) continue;
+          const x = ((d.sx + d.vx * t) % 1 + 1) % 1 * w, y = ((d.sy + d.vy * t) % 1 + 1) % 1 * h;
+          const col = d.tone ? neutral : brand;
+          ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${0.45 * a})`;
+          ctx.fillRect(x, y, d.size * 1.4, d.size * 1.4);
+          continue;
+        }
+        let z = d.gz - glide;
+        if (z < Z0 - ROW_GAP * 0.5) z += ROWS * ROW_GAP;
+        const fx = cx + (d.gx / z) * f, fy = horizon + (camH / z) * f * 0.42;
+        const depth = Math.max(0, Math.min(1, 1 - (z - Z0) / (ROWS * ROW_GAP)));
+        // chaos position
+        const ax = (d.sx + d.vx * t) * w, ay = (d.sy + d.vy * t) * h;
+        const p = Math.max(0, Math.min(1, (t - CHAOS - d.delay) / MOVE));
+        const e = ease(p);
+        const x = ax + (fx - ax) * e, y = ay + (fy - ay) * e;
+        if (y < -10 || y > h + 10 || x < -10 || x > w + 10) continue;
+        const rad = d.size * (1.1 + (1 - e) * 1.2 + e * depth * 1.9);
+        // far rows fade into the horizon; chaos phase is brighter
+        const alpha = fadeIn * bgOut * ((1 - e) * 0.85 + e * (0.12 + 0.8 * depth));
+        if (alpha <= 0.005) continue;
+        const col = d.tone ? neutral : brand;
+        ctx.fillStyle = `rgba(${col[0]},${col[1]},${col[2]},${alpha})`;
+        ctx.beginPath();
+        ctx.arc(x, y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Dot logo, in 3D: the cloud turns about the vertical axis while each
+      // dot flies to its flat spot; perspective scales size and brightness.
+      // As it lands the real logo fades in on top (CSS, ~1.05s) and the dots
+      // fade out under it, so the final frame is the original logo.
+      const dotsOut = reduce ? 1 : Math.max(0, Math.min(1, (t - 1.12) / 0.22));
+      if (dotsOut < 1 && logoDots.length) {
+        // Long focal length: depth shows as size/brightness, while dots still
+        // start spread over the whole screen (no pull toward the middle).
+        const F = Math.max(w, h) * 2.2;
+        const R3 = Math.max(w, h) * 0.6;
         const pts: { x: number; y: number; z: number; r: number; a: number; spr: HTMLCanvasElement }[] = [];
         for (const d of logoDots) {
           const p = Math.max(0, Math.min(1, (t - LOGO_IN - d.delay) / LOGO_MOVE));
           const e = ease(p);
-          const k = 1 - e;
-          // The ball spins about the vertical axis (fast at first, easing
-          // to a stop as each dot lands).
-          const ang = k * (2.2 + t * 1.5);
+          // spiral: rotate the start offset by a shrinking angle
+          const ang = (1 - e) * 0.9; // gentle spiral — start stays full-screen
           const ca = Math.cos(ang), sa = Math.sin(ang);
           const rx = d.x0 * ca + d.z0 * sa, rz = -d.x0 * sa + d.z0 * ca;
+          const k = 1 - e;
           const px = rx * k + (d.tx - lcx) * e, py = d.y0 * k + (d.ty - lcy) * e, pz = rz * k;
           const sc = F / (F + pz);
-          const near = Math.max(0, Math.min(1, 0.5 - pz / (2 * BALL)));
+          const near = Math.max(0, Math.min(1, 0.5 - pz / (2 * R3)));
           pts.push({
             x: lcx + px * sc, y: lcy + py * sc, z: pz,
-            r: d.r * sc * (1 + k * 0.6),
-            a: fadeIn * (1 - dotsOut) * (e > 0.98 ? 1 : 0.3 + 0.7 * near),
+            r: d.r * sc * (1 + k * 0.9),
+            a: fadeIn * (1 - dotsOut) * (e > 0.98 ? 1 : 0.35 + 0.65 * near),
             spr: d.spr,
           });
         }
@@ -134,8 +210,8 @@ export function BootField() {
         }
         ctx.globalAlpha = 1;
       }
-      // Done once the dots have handed off to the real logo.
-      if (dotsOut < 1) raf = requestAnimationFrame(draw);
+      // Stop drawing once everything but the real logo has faded away.
+      if (!reduce && (bgOut > 0 || dotsOut < 1)) raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
     const onResize = () => size();

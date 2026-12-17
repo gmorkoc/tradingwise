@@ -316,10 +316,13 @@ function timeAgo(iso: string, t: TFunction): string {
 // sheet portaled to <body>, same escape-ancestor-transform reasoning as
 // CoinChat's mobile panel.
 function useIsDesktop(): boolean {
-  const [isDesktop, setIsDesktop] = useState(() => window.matchMedia("(min-width: 641px)").matches);
+  // Touch screens up to 960px (iPhone Duo unfolded sideways) get the phone
+  // full-screen panel too — same query as App.tsx's PHONE_MENU_MQ.
+  const PHONE_MQ = "(max-width: 640px), (max-width: 960px) and (hover: none) and (pointer: coarse)";
+  const [isDesktop, setIsDesktop] = useState(() => !window.matchMedia(PHONE_MQ).matches);
   useEffect(() => {
-    const mql = window.matchMedia("(min-width: 641px)");
-    const handler = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    const mql = window.matchMedia(PHONE_MQ);
+    const handler = (e: MediaQueryListEvent) => setIsDesktop(!e.matches);
     mql.addEventListener("change", handler);
     return () => mql.removeEventListener("change", handler);
   }, []);

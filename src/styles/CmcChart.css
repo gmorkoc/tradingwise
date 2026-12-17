@@ -306,6 +306,16 @@ html:not([data-theme="light"]) .cmcc-analyze { color: #c4b5fd; }
 .cmct-btn--icon, .cmct-btn--icon:hover { width: 30px; padding: 0; justify-content: center; }
 /* Candle mode keeps our own tools on the right; line them up too. */
 .cmct-r > .chart-hero-icon-row { margin: 0; align-items: center; }
+/* iPad mini / iPhone Duo unfolded (641–960px): both groups fit on ONE row
+   — tighter buttons, Indicators shows just its icon. */
+@media (min-width: 641px) and (max-width: 960px) {
+  .cmct { flex-wrap: nowrap; gap: 6px; }
+  .cmct-l, .cmct-r { gap: 5px; min-width: 0; }
+  .cmct-seg { padding: 2px; height: 32px; }
+  .cmct-btn, .cmct-btn:hover { height: 26px; padding: 0 7px; font-size: 12px; gap: 4px; }
+  .cmct-btn--icon, .cmct-btn--icon:hover { width: 26px; padding: 0; }
+  .cmct-ind-label { display: none; }
+}
 /* Desktop chart toolbar (candle view): only the interval shows its label
    ("24H"); chart type, Compact and Full Chart are icon-only. */
 html body .cmct .chart-fs-label,

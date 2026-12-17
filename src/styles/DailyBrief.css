@@ -53,8 +53,8 @@
   /* Matches .db-card's own background/box-shadow exactly, not its own
      separate flat-surface treatment — the sheet and the card it wraps
      should read as one continuous surface instead of two different
-     elevations. */
-  background: var(--color-surface-alt);
+     elevations. Uses the theme's page background (white / black). */
+  background: var(--color-background);
   border: 1px solid var(--color-border);
   border-radius: 18px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
@@ -287,7 +287,7 @@ html .db-head .db-close .ios-close-btn-ic path { stroke-width: 2.4; }
 .db-card {
   margin: 2px 14px 0;
   border-radius: 14px;
-  background: var(--color-surface-alt);
+  background: var(--color-background);
   box-shadow: none;
   flex: 1 1 auto;
   min-height: 0;
@@ -766,7 +766,7 @@ html[data-theme="light"] .db-sheet .db-live--red {
    centred floating nav it sits on (FloatingNavBar.css) instead of
    stretching across the wide screen. Regular iPhones are ≤ 440pt. */
 @media (min-width: 480px) {
-  html.is-ios-iphone-app .db-sheet { width: min(440px, calc(100% - 32px)); right: 0; left: 0; }
+  html.is-ios-iphone-app .db-sheet:not(.db-sheet--in-bs) { width: min(440px, calc(100% - 32px)); right: 0; left: 0; }
 }
 @media (min-width: 641px) {
   .db-list-item { gap: 16px; padding: 14px 18px; }
@@ -1431,12 +1431,12 @@ html[data-theme="light"] .db-head-title--fancy { --db-shine: #16a34a; }
    lifted dark grey, and the news card below it is the page's pure black
    with rounded top corners, plus a hairline so the edge reads. */
 html:not([data-theme="light"]) .db-sheet {
-  background: #141416;
+  background: var(--color-background);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-bottom: none;
 }
 html:not([data-theme="light"]) .db-sheet .db-card {
-  background: #000;
+  background: var(--color-background);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -1760,4 +1760,29 @@ html:not([data-theme="light"]) .dby-why-foot a { color: #60a5fa !important; }
         rgba(255, 255, 255, 0.4) 360deg) border-box !important;
   }
   html:not([data-theme="light"]) .bs-sheet.bs-sheet--float.db-bsheet .bs-header { background: rgba(36, 36, 40, 0.96) !important; }
+}
+
+/* All mobile widths (phones, folded + unfolded Duo, iPad mini): the brief
+   uses the theme's own page background — pure black in dark, white in
+   light — for both the card and its title bar. The rim stays. */
+@media (max-width: 1180px) {
+  html:not([data-theme="light"]) .bs-sheet.bs-sheet--float.db-bsheet {
+    background:
+      linear-gradient(var(--color-background), var(--color-background)) padding-box,
+      conic-gradient(from 0deg,
+        rgba(255, 255, 255, 0.4) 0deg, rgba(255, 255, 255, 0.08) 70deg, rgba(255, 255, 255, 0.08) 110deg,
+        rgba(255, 255, 255, 0.3) 180deg, rgba(255, 255, 255, 0.08) 250deg, rgba(255, 255, 255, 0.08) 290deg,
+        rgba(255, 255, 255, 0.4) 360deg) border-box !important;
+    border: 1px solid transparent !important;
+  }
+  html[data-theme="light"] .bs-sheet.bs-sheet--float.db-bsheet {
+    background:
+      linear-gradient(var(--color-background), var(--color-background)) padding-box,
+      conic-gradient(from 0deg,
+        #ffffff 0deg, rgba(200, 200, 210, 0.9) 70deg, rgba(200, 200, 210, 0.9) 110deg,
+        #ffffff 180deg, rgba(200, 200, 210, 0.9) 250deg, rgba(200, 200, 210, 0.9) 290deg,
+        #ffffff 360deg) border-box !important;
+  }
+  html:not([data-theme="light"]) .bs-sheet.bs-sheet--float.db-bsheet .bs-header,
+  html[data-theme="light"] .bs-sheet.bs-sheet--float.db-bsheet .bs-header { background: var(--color-background) !important; }
 }

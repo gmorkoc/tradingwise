@@ -30,8 +30,27 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(WidgetBridgePlugin())
     }
 
+    /// Holds the web view so it can be narrower than the screen (iPhone Duo
+    /// unfolded sideways shows an iPhone-width app in the middle).
+    private var phoneFrameContainer: UIView?
+    private var bgObservation: NSKeyValueObservation?
+
     override func viewDidLoad() {
         super.viewDidLoad()
+        // Capacitor makes the web view the root view; put it inside a plain
+        // container instead so its frame can be centred and narrowed.
+        if let wv = webView, phoneFrameContainer == nil {
+            let container = UIView(frame: wv.frame)
+            view = container
+            container.addSubview(wv)
+            wv.frame = container.bounds
+            phoneFrameContainer = container
+            // The side margins (Duo unfolded sideways) take the page's own
+            // background colour, so they follow the app's light/dark theme.
+            bgObservation = wv.observe(\.underPageBackgroundColor, options: [.initial, .new]) { [weak container] w, _ in
+                container?.backgroundColor = w.underPageBackgroundColor
+            }
+        }
         isLoadingObservation = webView?.observe(\.isLoading, options: [.new]) { [weak self] _, change in
             if change.newValue == false {
                 DispatchQueue.main.async { self?.applySafeAreaInsets() }
@@ -81,7 +100,33 @@ class MainViewController: CAPBridgeViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        layoutPhoneFrame()
         applySafeAreaInsets()
+    }
+
+    /// iPhone Duo UNFOLDED and held sideways (near-square, wider than 640pt):
+    /// the app fills the safe area (status strip's inset off both sides),
+    /// centred on the screen, in its iPad mini layout — the way Instagram shows its feed there.
+    /// Everything else (folded, upright, other iPhones): full screen.
+    private func layoutPhoneFrame() {
+        guard let wv = webView, phoneFrameContainer != nil else { return }
+        let b = view.bounds
+        guard b.width > 0, b.height > 0 else { return }
+        let unfoldedLandscape = UIDevice.current.userInterfaceIdiom == .phone
+            && b.width > 640 && b.width > b.height && b.width / b.height < 1.8
+        let target: CGRect
+        if unfoldedLandscape {
+            // As wide as the safe area allows: the side status strip's inset
+            // is taken off BOTH sides so the app stays centred. Laid out at
+            // real size (iPad mini layout).
+            let ins = view.safeAreaInsets
+            let side = max(ins.left, ins.right)
+            let w: CGFloat = max(320, b.width - 2 * side)
+            target = CGRect(x: ((b.width - w) / 2).rounded(), y: 0, width: w, height: b.height)
+        } else {
+            target = b
+        }
+        if wv.frame != target { wv.frame = target }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -90,26 +135,35 @@ class MainViewController: CAPBridgeViewController {
     }
 
     private func applySafeAreaInsets() {
-        let insets = view.safeAreaInsets
+        // The web view's own insets: when it's the centred iPhone-width
+        // frame it doesn't touch the side status strip (left/right = 0).
+        let insets = webView?.safeAreaInsets ?? view.safeAreaInsets
+        // Where the physical screen's centre falls inside the web view, as a
+        // share of its size — the launch screen centres the logo on the
+        // screen itself (like the iOS launch image), even when the web view
+        // sits beside the iPhone Duo's side status strip.
+        var dx: CGFloat = 0, dy: CGFloat = 0
+        if let wv = webView, let screen = wv.window?.screen, wv.bounds.width > 0, wv.bounds.height > 0 {
+            let c = wv.convert(CGPoint(x: screen.bounds.midX, y: screen.bounds.midY), from: screen.coordinateSpace)
+            dx = (c.x - wv.bounds.midX) / wv.bounds.width * 100
+            dy = (c.y - wv.bounds.midY) / wv.bounds.height * 100
+        }
         let js = """
+        document.documentElement.style.setProperty('--native-screen-dx', '\(dx)vw');
+        document.documentElement.style.setProperty('--native-screen-dy', '\(dy)vh');
         document.documentElement.style.setProperty('--native-safe-area-top', '\(insets.top)px');
         document.documentElement.style.setProperty('--native-safe-area-bottom', '\(insets.bottom)px');
         document.documentElement.style.setProperty('--native-safe-area-left', '\(insets.left)px');
         document.documentElement.style.setProperty('--native-safe-area-right', '\(insets.right)px');
         """
-        webView?.evaluateJavaScript(js + duoLandscapeViewportJS(), completionHandler: nil)
+        webView?.evaluateJavaScript(js + iphoneFlagsJS(), completionHandler: nil)
     }
 
-    /// iPhone Duo unfolded: always the iPhone layout. Whenever the view is
-    /// wider than the 640px phone breakpoint (landscape, ~867pt beside the
-    /// status strip) the page is laid out at 640px and WebKit scales it up
-    /// to fill the screen — the phone UI, just bigger. Portrait (~624pt)
-    /// already fits the phone layout at its natural size. Uses UIKit's real
-    /// view size, which updates on fold/unfold and rotation. No other iPhone
-    /// is ever wider than 640pt, so they're unaffected.
-    private func duoLandscapeViewportJS() -> String {
+    /// iPhone screen flags for the page's CSS/JS (updates on fold/unfold
+    /// and rotation). The page keeps its own device-width viewport.
+    private func iphoneFlagsJS() -> String {
         guard UIDevice.current.userInterfaceIdiom == .phone else { return "" }
-        let wide = view.bounds.width > 640
+        let wide = (webView?.bounds.width ?? view.bounds.width) > 640
         // Tells the page when iOS treats this iPhone screen like an iPad
         // (regular width — the unfolded Duo, either way up): popovers then
         // show as a small floating card, so externalLinks.ts opens articles
@@ -120,15 +174,7 @@ class MainViewController: CAPBridgeViewController {
         // uses html.has-side-strip for Duo-only fixes (FloatingNavBar.css).
         let winInsets = view.window?.safeAreaInsets ?? .zero
         let sideStrip = winInsets.left + winInsets.right > 0
-        let flag = "document.documentElement.classList.toggle('is-wide-iphone', \(ipadLike));"
+        return "\ndocument.documentElement.classList.toggle('is-wide-iphone', \(ipadLike));"
             + "document.documentElement.classList.toggle('has-side-strip', \(sideStrip));"
-        let content = wide
-            ? "width=640, user-scalable=no, viewport-fit=cover"
-            : "width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover"
-        return """
-
-        \(flag)
-        (function(){var m=document.querySelector('meta[name="viewport"]');if(m&&m.getAttribute('content')!=='\(content)')m.setAttribute('content','\(content)');})();
-        """
     }
 }

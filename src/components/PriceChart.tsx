@@ -46,6 +46,7 @@ import { PredictionOverlay, PredictionPath, LineDotFillOverlay, RoundedCandleOve
 import { ChartEventAnnotations, ChartEvent } from "./ChartEventAnnotations";
 import { OrderBookProfileModal } from "./OrderBookProfile";
 import { OrderBook } from "./OrderBook";
+import { DepthWalls } from "./DepthWalls";
 import { PredictionModal } from "./PredictionModal";
 import { ChartDrawingTools, Drawing, ChartDrawingToolsHandle } from "./ChartDrawingTools";
 import { ZoneAnalysisModal } from "./ZoneAnalysisModal";
@@ -363,6 +364,8 @@ export const FULL_HISTORY_IVS = new Set<TimeInterval>(["1day", "1week", "1month"
 // Desktop chart page toolbar (CMC): main interval buttons + the rest in a ⌄ menu.
 // Desktop row (TradingView order): 1m · 30m · 1h · D · W · M, then ⌄.
 export const TV_MAIN_INTERVALS: TimeInterval[] = ["1min", "30min", "1h", "1day", "1week", "1month"];
+// Advance Chart toolbar: four quick picks + the ⏱ selector for the rest.
+const ADV_TV_INTERVALS: TimeInterval[] = ["1h", "1day", "1week", "1month"];
 export const TV_MORE_INTERVALS: TimeInterval[] =["1sec", "1min", "5min", "30min", "2h", "6h", "1week", "1month"];
 // The ⌄ interval menu: every candle size, smallest to largest
 // (minutes → hours → days, like TradingView). 1 second (Pro) leads.
@@ -1661,7 +1664,9 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const dayLineRefs = useRef<any[]>([]);
 
-  const [showDepthProfile, setShowDepthProfile] = useState(false);
+  // Advance Chart: order-book walls start ON (signed-in users see them
+  // straight away); every other chart's depth modal starts closed.
+  const [showDepthProfile, setShowDepthProfile] = useState(() => !!pageMode);
   // Manual toggle — defaults on for the Advance Price Chart page
   // (pageMode), off everywhere else (compact view, desktop fullscreen).
   // Advance Price Chart page — always starts with grid on, regardless of
@@ -1824,8 +1829,11 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   // desktop chart page.
   // Desktop and phone chart page: drag to pan, pinch / wheel to zoom.
   const chartInteractive = isFullscreen || (prefsScope === "trade" && !pageMode);
-  // Phones (not fullscreen): vertical swipes keep scrolling the page.
-  const chartVertDrag = chartInteractive && (isDesktopWidth || isFullscreen);
+  // Touch screens (phones, iPhone Duo, iPads — any width) outside
+  // fullscreen: vertical swipes keep scrolling the page. Only a mouse /
+  // trackpad desktop drags the chart vertically.
+  const isTouchScreen = typeof window !== "undefined" && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+  const chartVertDrag = chartInteractive && ((isDesktopWidth && !isTouchScreen) || isFullscreen);
   // Desktop chart page: volume is back as a light band along the bottom,
   // colored like the candles; phones keep the trade chart candles-only.
   const faintVolRef = useRef(false);
@@ -2221,6 +2229,13 @@ export const PriceChart: React.FC<PriceChartProps> = ({
 
   // Main chart refs
   const containerRef = useRef<HTMLDivElement>(null);
+  // Advance Chart (desktop): the order-book column starts at the top of
+  // the stats row — measure how far above the chart row that is and lift
+  // the column by it (--adv-book-lift).
+  const advStatsRef = useRef<HTMLDivElement>(null);
+  const advRowRef = useRef<HTMLDivElement>(null);
+  const advToolbarRef = useRef<HTMLDivElement>(null);
+  const advRangeBarRef = useRef<HTMLDivElement>(null);
   // Reference-match floating date/price bubble shown next to the crosshair,
   // desktop non-fullscreen only — written imperatively from
   // subscribeCrosshairMove (not React state) so it updates every mouse-move
@@ -2310,7 +2325,86 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pvActive, isFullscreen, isDesktopWidth, chartGeneration, interval]);
   // ── Coinhintz consensus (#trade only) ─────────────────────────────────
-  const { tier: authTier, user: authUser } = useAuth();
+  const { tier: authTier, user: authUser, loading: authLoading } = useAuth();
+  // Advance Chart order-book walls need an account: a guest tapping Depth
+  // there gets the sign-in window instead (the toggle switches back off).
+  // Only a real tap (off → on) asks for sign-in — the default-on state at
+  // load never pops the window, and it's simply not drawn for guests.
+  // Guests: once auth has settled, the default-on is quietly switched off
+  // so the Depth button doesn't look active for nothing.
+  const depthWasOnRef = useRef(showDepthProfile);
+  useEffect(() => {
+    const wasOn = depthWasOnRef.current;
+    depthWasOnRef.current = showDepthProfile;
+    if (!pageMode || !showDepthProfile || authUser) return;
+    if (wasOn) {
+      if (!authLoading) setShowDepthProfile(false);
+      return;
+    }
+    setShowDepthProfile(false);
+    window.dispatchEvent(new CustomEvent("open-auth", { detail: { view: "signup" } }));
+  }, [pageMode, showDepthProfile, authUser, authLoading]);
+  // Advance Chart on narrow "desktop" screens (iPhone Duo held sideways,
+  // ≤960px): the order book starts collapsed and opens from a compact
+  // book icon in the toolbar. Wider screens always show it.
+  const [bookCompact, setBookCompact] = useState(() => window.matchMedia("(max-width: 960px)").matches);
+  useEffect(() => {
+    const mql = window.matchMedia("(max-width: 960px)");
+    const handler = (e: MediaQueryListEvent) => setBookCompact(e.matches);
+    mql.addEventListener("change", handler);
+    return () => mql.removeEventListener("change", handler);
+  }, []);
+  const [bookOpen, setBookOpen] = useState(false);
+  // Chart page toolbar on narrow screens (iPad mini / Duo, ≤960px): only
+  // 3 intervals (1h D W), the 4th slot is the ⌄ picker for the rest.
+  const cmctIvs: TimeInterval[] = bookCompact ? ["1h", "1day", "1week"] : TV_MAIN_INTERVALS;
+  const cmctIv4: TimeInterval | null = cmctIvs.includes(interval) ? null : interval;
+  // No order book at all on touch tablets / the Duo (iPad mini is 1133px
+  // sideways) — desktop and laptops only.
+  const NO_BOOK_MQ = "(hover: none) and (pointer: coarse) and (max-width: 1180px)";
+  const [noBook, setNoBook] = useState(() => window.matchMedia(NO_BOOK_MQ).matches);
+  useEffect(() => {
+    const mql = window.matchMedia(NO_BOOK_MQ);
+    const handler = (e: MediaQueryListEvent) => setNoBook(e.matches);
+    mql.addEventListener("change", handler);
+    return () => mql.removeEventListener("change", handler);
+  }, []);
+  const showBook = !!pageMode && isDesktopWidth && !noBook && (!bookCompact || bookOpen);
+  // Order-book column lift (see advStatsRef): re-measured whenever the
+  // stats row or chart row changes size, or the window resizes.
+  useEffect(() => {
+    if (!showBook) return;
+    const row = advRowRef.current;
+    if (!row) return;
+    // Full height: from the top toolbar's top down to the bottom bar's bottom.
+    // Only rows actually on screen count — in the iOS app (Duo landscape)
+    // the toolbar / stats row are hidden, and a hidden element reports
+    // top: 0, which had lifted the book up under the app's header.
+    const shown = (el: HTMLElement | null) => (el && el.offsetHeight > 0 ? el : null);
+    const measure = () => {
+      const stats = shown(advStatsRef.current);
+      const top = (shown(advToolbarRef.current) ?? stats)?.getBoundingClientRect().top;
+      const r = row.getBoundingClientRect();
+      const lift = top != null ? Math.max(0, r.top - top) : 0;
+      row.style.setProperty("--adv-book-lift", `${Math.round(lift)}px`);
+      const bar = shown(advRangeBarRef.current);
+      const drop = bar ? Math.max(0, bar.getBoundingClientRect().bottom - r.bottom) : 0;
+      row.style.setProperty("--adv-book-drop", `${Math.round(drop)}px`);
+      // Where the stats row's bottom line sits, from the column's top, so
+      // the column can continue that line across itself.
+      const lineY = stats && top != null ? stats.getBoundingClientRect().bottom - top : 0;
+      row.style.setProperty("--adv-stats-h", `${Math.round(lineY)}px`);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(row);
+    if (advStatsRef.current) ro.observe(advStatsRef.current);
+    if (advToolbarRef.current) ro.observe(advToolbarRef.current);
+    if (advRangeBarRef.current) ro.observe(advRangeBarRef.current);
+    if (row.parentElement) ro.observe(row.parentElement);
+    window.addEventListener("resize", measure);
+    return () => { ro.disconnect(); window.removeEventListener("resize", measure); };
+  }, [showBook]);
   // Predict is free for every account (the $1k prediction balance comes
   // with signing up) — guests are asked to sign in, nobody is upsold.
   const openPredict = () => {
@@ -2661,8 +2755,10 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   // Advance Chart: starts collapsed (one line: score · verdict · hit rate) —
   // the full card took too much room; your open/closed choice is kept.
   const [pvCardOpen, setPvCardOpenState] = useState(() => {
+    // Advance Chart: the expanded view is an overlay drawer now, so it
+    // always starts closed instead of reopening over the chart on load.
     if (prefsScope !== "advance") return true;
-    try { return localStorage.getItem("pvAdvCardOpen") === "1"; } catch { return false; }
+    return false;
   });
   const setPvCardOpen = (v: boolean | ((p: boolean) => boolean)) => setPvCardOpenState((p) => {
     const n = typeof v === "function" ? v(p) : v;
@@ -4800,6 +4896,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           setMenuOpen((v) => !v);
         }}
         title={t("chart.indicators")}
+        data-tooltip={t("chart.indicators")}
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <line x1="4" y1="21" x2="4" y2="14" />
@@ -4997,6 +5094,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
             setStyleMenuOpen((v) => !v);
           }}
           title={t("priceChart.chartStyle")}
+          data-tooltip={t("priceChart.chartStyle")}
         >
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <line x1="7" y1="3" x2="7" y2="8" />
@@ -5075,6 +5173,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           setIntervalSheetOpen(true);
         }}
         title={t("priceChart.c.interval")}
+        data-tooltip={t("priceChart.c.interval")}
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="12" r="9" />
@@ -5082,7 +5181,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
         </svg>
         {/* Advance Chart (desktop): the row beside it already shows 1m…M —
             the label appears here only for an interval outside that row. */}
-        {!(pageMode && isDesktopWidth && TV_MAIN_INTERVALS.includes(interval)) && (
+        {!(pageMode && isDesktopWidth && ADV_TV_INTERVALS.includes(interval)) && (
           <span className="chart-icon-label">{pageMode && isDesktopWidth ? DESK_IV_LABEL(interval) : INTERVAL_SHORT[interval]}</span>
         )}
       </button>
@@ -5188,6 +5287,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           setIntervalSheetOpen(true);
         }}
         title={t("priceChart.c.interval")}
+        data-tooltip={t("priceChart.c.interval")}
       >
         {/* Always just the down arrow (the active interval is shown in
             the row itself). */}
@@ -5414,6 +5514,9 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   // Phones, Advance Chart: the Signal Check header opens its details in a
   // bottom sheet (the card itself stays collapsed).
   const pvAdvSheetMode = prefsScope === "advance" && !isDesktopWidth;
+  // Advance Chart (tablet/desktop): the expanded Signal Check is a drawer
+  // over the chart (see the pv-card portal below).
+  const pvDrawerOpen = pvCardOpen && prefsScope === "advance" && isDesktopWidth && !pvAdvSheetMode && !pvHudOn;
   const [pvAdvSheetOpen, setPvAdvSheetOpen] = useState(false);
   // Score-ring card: always starts minimised (just the ring icon in the
   // bottom bar) on every load; tap the icon to bring the card up.
@@ -7201,7 +7304,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           </button>
         )}
         {pageMode && isDesktopWidth && (
-          <div className="chart-tv-toolbar">
+          <div ref={advToolbarRef} className={`chart-tv-toolbar${showBook ? " chart-tv-toolbar--book" : ""}`}>
             <div className="chart-tv-toolbar-left">
               <button
                 type="button"
@@ -7219,10 +7322,9 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
               </button>
-              {/* Same interval row as the chart page: 1m 30m 1h D W M,
-                  then the full menu. */}
+              {/* Four quick picks (1h D W M), then the ⏱ full menu. */}
               <span className="chart-tv-ivs">
-                {TV_MAIN_INTERVALS.map((iv) => (
+                {ADV_TV_INTERVALS.map((iv) => (
                   <button
                     key={iv}
                     type="button"
@@ -7239,15 +7341,9 @@ export const PriceChart: React.FC<PriceChartProps> = ({
               {indicatorsControl}
               {gridToggleButton}
               {toolbarExtra}
-              {pageMode && isDesktopWidth && (
-                <button type="button" className="chart-ask-agent-btn" onClick={handleAskAgentReady} title={t("appShell.askAgent")} aria-label={t("appShell.askAgent")}>
-                  <span className="ta-trigger-orb chart-ask-agent-orb" aria-hidden="true" />
-                  <span className="chart-ask-agent-text">{t("appShell.askAgent")}</span>
-                </button>
-              )}
               <button
                 type="button"
-                className="chart-tv-save-btn"
+                className="chart-tv-save-btn chart-tv-alerts-btn"
                 onClick={() => {
                   // PriceAlerts (App.tsx root, always mounted) owns its own
                   // open state internally too — same .ta-trigger-style
@@ -7256,38 +7352,41 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                   // prop just for this.
                   document.querySelector<HTMLButtonElement>(".alerts-bell")?.click();
                 }}
+                title={t("priceAlerts.title", "Alert")}
+                data-tooltip={t("priceAlerts.title", "Alert")}
               >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg className="chart-tv-alerts-dollar" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="12" y1="1" x2="12" y2="23" />
                   <path d="M17 5.5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
                 </svg>
-                {t("priceAlerts.title", "Alert")}
+                {/* Compact toolbar (laptops): icon-only, as an alarm bell. */}
+                <svg className="chart-tv-alerts-bell" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                </svg>
+                <span className="chart-tv-alerts-text">{t("priceAlerts.title", "Alert")}</span>
               </button>
-              {/* Pro Vision switch (same shared setting as the top bar's).
-                  Hidden when there's no access (trial ended / locked / not
-                  started) — the Unlock / Start pill on the right covers it. */}
-              {!(pvBannerReason && !pvActive) && (
-              <button
-                type="button"
-                className={`pv-toggle pv-toggle--toolbar${pvActive ? " pv-toggle--on" : ""}`}
-                role="switch"
-                aria-checked={pvActive}
-                aria-label="ProVision"
-                title={pvActive ? t("priceChart.pvToggleOn") : t("priceChart.pvToggleOff")}
-                onClick={() => pvGate.toggle(coin)}
-              >
-                <span className="pv-toggle-label">Pro<span className="pv-toggle-label-accent">Vision</span></span>
-                <span className="pv-toggle-track" aria-hidden="true">
-                  <span className="pv-toggle-knob">
-                    <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" /></svg>
-                  </span>
-                </span>
-              </button>
-              )}
+              {/* Ask Agent ready + ProVision live in the bottom bar now
+                  (left of the clock) — see .chart-range-bar below. */}
             </div>
             <div className="chart-tv-toolbar-right">
+              {bookCompact && !noBook && (
+                <button
+                  type="button"
+                  className={`chart-tv-book-btn${bookOpen ? " chart-tv-book-btn--on" : ""}`}
+                  onClick={() => setBookOpen((v) => !v)}
+                  aria-pressed={bookOpen}
+                  aria-label={t("priceChart.tabs.orderbook")}
+                  title={t("priceChart.tabs.orderbook")}
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                    <path d="M4 6h10M4 10h7M4 14h12M4 18h8" />
+                    <path d="M20 4v16" />
+                  </svg>
+                </button>
+              )}
               <div className="chart-tv-segmented-group">
-                <button type="button" className="chart-tv-segment-btn" onClick={handleScreenshot}>
+                <button type="button" className="chart-tv-segment-btn" onClick={handleScreenshot} title={t("chart.save")} data-tooltip={t("chart.save")}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
                     <circle cx="12" cy="13" r="4" />
@@ -7339,7 +7438,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
         )}
         {/* Indicator pill row (Liq / RSI … Elliott / OI / Funding) under the toolbar. */}
         {pageMode && isDesktopWidth && overlayStats && (
-          <div className="chart-tv-stats-bar">{overlayStats(lastCandlesRef.current)}</div>
+          <div ref={advStatsRef} className={`chart-tv-stats-bar${showBook ? " chart-tv-stats-bar--book" : ""}`}>{overlayStats(lastCandlesRef.current)}</div>
         )}
         {/* Reference-match (TradingView desktop chart): the coin name/
             price/change/High-Low/signal header block is replaced by an
@@ -7571,11 +7670,11 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                             <path d="M5 16l4-5 4 3 6-8" />
                             <path d="M6 20v-3M10 20v-5M14 20v-4M18 20v-7" opacity="0.5" />
                           </svg>
-                          {t("chartBar.indicators", "Indicators")}
+                          <span className="cmct-ind-label">{t("chartBar.indicators", "Indicators")}</span>
                           {libIndicators.length > 0 && <span className="cmct-indcount">{libIndicators.length}</span>}
                         </button>
                         <span className="cmct-div" aria-hidden="true" />
-                        {TV_MAIN_INTERVALS.map((iv) => (
+                        {cmctIvs.map((iv) => (
                           <button
                             key={iv}
                             type="button"
@@ -7595,12 +7694,12 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                         >
                           <button
                             type="button"
-                            className={`cmct-btn cmct-btn--ivsel${deskIv4 ? " cmct-btn--on" : ""}`}
+                            className={`cmct-btn cmct-btn--ivsel${cmctIv4 ? " cmct-btn--on" : ""}`}
                             aria-label={t("chartBar.intervalChoose", "Interval: {{name}} — choose another", { name: t(`chartBar.ivName.${interval}`, TV_INTERVAL_NAME[interval]) })}
                             aria-expanded={tvMenu === "int"}
                             onClick={() => setTvMenu((m) => (m === "int" ? null : "int"))}
                           >
-                            {deskIv4 && DESK_IV_LABEL(deskIv4)}
+                            {cmctIv4 && DESK_IV_LABEL(cmctIv4)}
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
                           </button>
                           {tvMenu === "int" && (
@@ -8465,8 +8564,9 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           // Double-click toggles fullscreen.
           // Desktop (mouse) only — no double-tap gesture on mobile.
           onDoubleClick={isDesktopWidth ? toggleFullscreen : undefined}
-          // Phones, chart page: double-tap the chart → Advance Chart.
-          onTouchEnd={phoneCmc ? onPhoneChartTap : undefined}
+          // Chart page, any touch screen (phones, iPad, Duo): double-tap
+          // the chart → Advance Chart.
+          onTouchEnd={phoneCmc || (!pageMode && !isFullscreen && onOpenDrawingTools) ? onPhoneChartTap : undefined}
           className={`chart-dblclick-wrap${
             Capacitor.isNativePlatform() && !isFullscreen ? " chart-dblclick-wrap--no-hint" : ""
           }${
@@ -8735,6 +8835,10 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           {!loading && error && lastCandlesRef.current.length === 0 && (
             <div className="chart-error">⚠️ {error}</div>
           )}
+          {/* Advance Chart, DESKTOP ONLY: chart + an order-book column on
+              its right (Hyperliquid-style). Everywhere else this wrapper
+              is display:contents, so the layout is exactly as before. */}
+          <div ref={advRowRef} className={`adv-chart-row${showBook ? "" : " adv-chart-row--plain"}`}>
           <div
             ref={containerRef}
             className="chart-canvas-wrap chart-main-wrap"
@@ -8764,6 +8868,12 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                   }
             }
           />
+          {showBook && (
+            <aside className="adv-book-col">
+              <OrderBook coin={coin} embedded terminal />
+            </aside>
+          )}
+          </div>
           {/* Reference-match (TradingView desktop chart) — interval-range
               bar docked at the bottom of the page instead of only living
               in the top toolbar's single pill, same real intervals/pro-
@@ -8776,7 +8886,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
               TradingView-style: each button switches the candle interval
               and zooms the view to that span. Hover shows what it means. */}
           {(isDesktopWidth || mobileTabs) && (
-            <div className={`chart-range-bar${pageMode ? " chart-range-bar--page" : ""}${!isDesktopWidth ? " chart-range-bar--mobile" : ""}`}>
+            <div ref={advRangeBarRef} className={`chart-range-bar${pageMode ? " chart-range-bar--page" : ""}${!isDesktopWidth ? " chart-range-bar--mobile" : ""}${showBook ? " chart-range-bar--book" : ""}`}>
               {/* Mobile: presets + custom range folded into one
                   "Date Range" dropdown (reference: Hyperliquid mobile). */}
               {!isDesktopWidth && (
@@ -8820,6 +8930,39 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                 />
               )}
               <span className="chart-range-spacer" />
+              {/* Advance Chart (desktop): Ask Agent ready + the ProVision
+                  switch sit here, left of the clock, instead of crowding
+                  the top toolbar. */}
+              {pageMode && isDesktopWidth && (
+                <span className="chart-range-actions">
+                  <button type="button" className="chart-ask-agent-btn" onClick={handleAskAgentReady} title={t("appShell.askAgent")} aria-label={t("appShell.askAgent")}>
+                    <span className="ta-trigger-orb chart-ask-agent-orb" aria-hidden="true" />
+                    <span className="chart-ask-agent-text">{t("appShell.askAgent")}</span>
+                  </button>
+                  {/* Pro Vision switch (same shared setting as the top bar's).
+                      Hidden when there's no access (trial ended / locked / not
+                      started) — the Unlock / Start pill up top covers it. */}
+                  {!(pvBannerReason && !pvActive) && (
+                    <button
+                      type="button"
+                      className={`pv-toggle pv-toggle--toolbar${pvActive ? " pv-toggle--on" : ""}`}
+                      role="switch"
+                      aria-checked={pvActive}
+                      aria-label="ProVision"
+                      title={pvActive ? t("priceChart.pvToggleOn") : t("priceChart.pvToggleOff")}
+                      onClick={() => pvGate.toggle(coin)}
+                    >
+                      <span className="pv-toggle-label">Pro<span className="pv-toggle-label-accent">Vision</span></span>
+                      <span className="pv-toggle-track" aria-hidden="true">
+                        <span className="pv-toggle-knob">
+                          <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" /></svg>
+                        </span>
+                      </span>
+                    </button>
+                  )}
+                  <span className="chart-range-divider" />
+                </span>
+              )}
               <RangeBarClock />
               <span className="chart-range-divider" />
               <button
@@ -9711,8 +9854,20 @@ export const PriceChart: React.FC<PriceChartProps> = ({
         })()}
         {/* Pro Vision: Signal check — trend + momentum tiles, buyers vs
             sellers, and an overall verdict. Tap a tile to see what it means. */}
-        {pvResult && (
-          <div className={`pv-card${(pvCardOpen && !pvAdvSheetMode) || pvHudOn ? "" : " pv-card--collapsed"}${prefsScope === "advance" ? " pv-card--advance" : ""}${pvHudOn || pvInSheet || pvAdvSheetMode ? " pv-card--hud" : ""}${prefsScope === "advance" && isDesktopWidth ? " pv-card--pro" : ""}`}>
+        {/* Advance Chart (desktop): the expanded Signal Check is a drawer
+            over the chart — tap the dimmed backdrop to close it. */}
+        {/* Open: rendered straight into <body> (portal) so no chart
+            container can clip it or block its scrolling. */}
+        {pvResult && ((card: React.ReactElement) => (pvDrawerOpen
+          ? ReactDOM.createPortal(
+              <>
+                <div className="pv-pro-backdrop" onClick={() => setPvCardOpen(false)} aria-hidden="true" />
+                {card}
+              </>,
+              document.body,
+            )
+          : card))(
+          <div className={`pv-card${(pvCardOpen && !pvAdvSheetMode) || pvHudOn ? "" : " pv-card--collapsed"}${prefsScope === "advance" ? " pv-card--advance" : ""}${pvHudOn || pvInSheet || pvAdvSheetMode ? " pv-card--hud" : ""}${prefsScope === "advance" && isDesktopWidth ? " pv-card--pro" : ""}${pvDrawerOpen ? " pv-card--drawer" : ""}`}>
             <button
               type="button"
               className={`pv-card-head pvs--${pvResult.verdict.bias}`}
@@ -10441,7 +10596,18 @@ export const PriceChart: React.FC<PriceChartProps> = ({
           </BottomSheet>
         )}
 
-        {showDepthProfile && (
+        {/* Advance Chart page (signed-in only): order-book walls drawn on
+            the chart itself. Every other chart keeps the depth modal. */}
+        {showDepthProfile && pageMode && authUser && (
+          <DepthWalls
+            chartRef={chartRef}
+            seriesRef={candleRef}
+            hostRef={containerRef}
+            coin={coin}
+            isDark={theme !== "light"}
+          />
+        )}
+        {showDepthProfile && !pageMode && (
           <OrderBookProfileModal
             coin={coin}
             onClose={() => setShowDepthProfile(false)}

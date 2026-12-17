@@ -4701,6 +4701,67 @@ body.cw-chart-fullscreen-active .fnb-bar {
   }
 }
 
+/* 641–900px (iPhone Duo, small tablets): the phone toolbar row is shown
+   here too, but the phone button styling stops at 640px — keep the same
+   one-row, borderless look so "Show Tools" doesn't wrap and Reset /
+   fullscreen don't clip. */
+@media (min-width: 480px) and (max-width: 900px) {
+  html .cw-mbar.cw-mbar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    overflow: hidden;
+    gap: 6px;
+  }
+  /* Intervals give way (scroll sideways) so the tool buttons never get
+     pushed on top of each other. */
+  html .cw-mbar.cw-mbar .chart-quick-interval-pills {
+    display: flex;
+    flex-wrap: nowrap;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  html .cw-mbar.cw-mbar .chart-quick-interval-pills::-webkit-scrollbar { display: none; }
+  html .cw-mbar.cw-mbar .chart-quick-interval-pills { justify-content: flex-start !important; gap: 2px; }
+  html .cw-mbar.cw-mbar .chart-quick-interval-pills .interval-pill { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
+  html .cw-mbar.cw-mbar .chart-bar-toolbar-spacer { flex: 0 0 auto; }
+  html .cw-mbar.cw-mbar .chart-hero-icon-row,
+  html .cw-mbar.cw-mbar .ctb-actions {
+    display: flex !important;
+    align-items: center;
+    flex: 0 0 auto !important;
+    width: auto !important;
+    margin: 0 !important;
+    gap: 2px;
+    position: static !important;
+  }
+  html .cw-mbar.cw-mbar .chart-depth-btn {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 5px;
+    height: 28px !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    padding: 0 6px !important;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+    color: color-mix(in srgb, var(--color-text) 65%, transparent) !important;
+  }
+  html .cw-mbar.cw-mbar .chart-depth-btn--active { color: var(--color-primary) !important; }
+  html .cw-mbar.cw-mbar .chart-tool-label {
+    display: inline !important;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+}
+
 /* Phones/tablets: a taller chart box (the chart sizes itself to it). */
 @media (max-width: 900px) {
   .cw-chart-dblclick-wrap:not(.cw-chart-dblclick-wrap--fullscreen) .cw-chart-wrap {
@@ -4749,6 +4810,12 @@ body.cw-chart-fullscreen-active .fnb-bar {
 @media (max-width: 900px) {
   /* Also with drawing tools showing: the drawing canvas only takes touches
      while a tool is picked (pointer-events none in cursor mode). */
+  .cw-chart-dblclick-wrap:not(.cw-chart-dblclick-wrap--fullscreen) .cw-chart-wrap {
+    touch-action: pan-y;
+  }
+}
+/* Same on every touch screen at any width (unfolded Duo, iPads, landscape). */
+@media (hover: none) and (pointer: coarse) {
   .cw-chart-dblclick-wrap:not(.cw-chart-dblclick-wrap--fullscreen) .cw-chart-wrap {
     touch-action: pan-y;
   }

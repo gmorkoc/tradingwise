@@ -1,3 +1,53 @@
+/* Advance Chart order-book walls — exchange picker, docked top-right of
+   the plot (DepthWalls.tsx sets `right` to clear the price scale). */
+/* Narrower screens: the O/H/L/C line reaches the right edge — sit the walls
+   picker on the row below it instead of on top of the numbers. */
+@media (max-width: 1280px) {
+  .chart-depth-src.chart-depth-src { top: 44px; }
+}
+.chart-depth-src {
+  position: absolute;
+  top: 8px;
+  z-index: 6;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: rgba(15, 18, 30, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  color: rgba(255, 255, 255, 0.88);
+  cursor: pointer;
+}
+.chart-depth-src--light {
+  background: rgba(255, 255, 255, 0.82);
+  border-color: rgba(15, 23, 42, 0.1);
+  color: #1f2937;
+}
+.chart-depth-src select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: inherit;
+  font: 600 11.5px/1 -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+  padding: 0;
+  cursor: pointer;
+}
+.chart-depth-src select option { color: #111827; }
+.chart-depth-src-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #ef4444 0 50%, #14b8a6 50% 100%);
+  flex: none;
+}
+
 /* "Aurora Glass" — a fixed dark indigo aura behind the whole chart page
    (this component + Watchlist/FlashNewsBanner/OrderBook/CoinChat, scoped
    via the shared `.chart-active` wrapper App.tsx already applies),
@@ -344,8 +394,9 @@ html[data-theme="light"]
    one container, replacing it with a column flex layout so
    .chart-canvas-wrap's own flex:1 (set inline in PriceChart.tsx for
    pageMode) can actually claim "whatever's left" instead of there being
-   no bounded parent height to fill. */
-@media (min-width: 769px) {
+   no bounded parent height to fill. From 641px (where the Advance Chart
+   switches to this layout) so the Duo / iPad mini upright fill too. */
+@media (min-width: 641px) {
   .price-chart-container--page.price-chart-container--fs .price-chart-fs-scroll {
     overflow-y: hidden;
     display: flex;
@@ -411,8 +462,10 @@ html[data-theme="light"]
 /* Advance Chart, phones: the page is a fixed full-screen layer, but the app
    header floats over it (glass, taller since the 44pt buttons) — start the
    layer right below the header so the price/legend line isn't hidden.
-   --mch-h (App.tsx) is the header's live height, status bar included. */
-@media (max-width: 768px) {
+   --mch-h (App.tsx) is the header's live height, status bar included.
+   900px = same width the floating header uses (App.css), so the Duo held
+   sideways (~800px) gets the offset too. */
+@media (max-width: 900px) {
   html .price-chart-container--page.price-chart-container--fs {
     top: var(--mch-h, 0px);
   }
@@ -3559,6 +3612,263 @@ html[data-theme="light"] .interval-pill--active.interval-pill--active-bear {
 }
 /* Advance Chart: the chart page's interval row (1m 30m 1h D W M). */
 .chart-tv-ivs { display: inline-flex; align-items: center; gap: 2px; margin: 0 2px; }
+.chart-tv-toolbar .chart-tv-save-btn { white-space: nowrap; }
+.chart-tv-save-btn .chart-tv-alerts-bell { display: none; }
+
+/* Advance Chart (desktop only): chart + order-book column on the right.
+   Other charts get .adv-chart-row--plain = no box at all. */
+.adv-chart-row--plain { display: contents; }
+.adv-chart-row:not(.adv-chart-row--plain) {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  align-items: stretch;
+}
+.adv-chart-row:not(.adv-chart-row--plain) > .chart-canvas-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto !important;
+}
+.adv-book-col {
+  flex: 0 0 320px;
+  /* A little air between the chart's price scale and the book. */
+  margin-left: 8px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  /* Full height: from the top toolbar down through the bottom bar. */
+  margin-top: calc(-1 * var(--adv-book-lift, 0px));
+  margin-bottom: calc(-1 * var(--adv-book-drop, 0px));
+  position: relative;
+  z-index: 4;
+  /* A touch lighter than the page so the book reads as its own panel. */
+  background: color-mix(in srgb, var(--color-text) 3.5%, var(--color-surface));
+  overflow: hidden;
+  padding: 6px 10px 0 12px;
+  box-sizing: border-box;
+}
+.adv-book-col .ob-embedded { flex: 1; min-height: 0; }
+/* Continue the stats row's bottom line across the column (its background
+   now covers the row's own line). */
+.adv-book-col::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--adv-stats-h, 0px) - 1px);
+  height: 1px;
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+/* Stats row's pills stop where the order-book column begins, but the row
+   itself (and its bottom line) still runs the full width — the column is
+   see-through, so that line continues across it. */
+.chart-tv-stats-bar.chart-tv-stats-bar--book { padding-right: 344px; }
+/* Top toolbar + bottom bar stay inside the chart's column too — Save /
+   Reset / Close end at the chart's right edge, next to the order book. */
+.chart-tv-toolbar.chart-tv-toolbar--book { padding-right: 342px; }
+.chart-range-bar.chart-range-bar--book { padding-right: 340px; }
+@media (max-width: 1280px) {
+  .adv-book-col { flex-basis: 280px; }
+  .chart-tv-stats-bar.chart-tv-stats-bar--book { padding-right: 304px; }
+  .chart-tv-toolbar.chart-tv-toolbar--book { padding-right: 302px; }
+  .chart-range-bar.chart-range-bar--book { padding-right: 300px; }
+}
+/* Touch screens that get this layout (iPhone Duo / tablets held
+   sideways): a narrower book with smaller rows, so the chart keeps room. */
+@media (hover: none) and (pointer: coarse) {
+  .adv-book-col { flex-basis: 210px; margin-left: 6px; padding: 4px 6px 0 8px; }
+  .chart-tv-stats-bar.chart-tv-stats-bar--book { padding-right: 228px; }
+  .chart-tv-toolbar.chart-tv-toolbar--book { padding-right: 226px; }
+  .chart-range-bar.chart-range-bar--book { padding-right: 222px; }
+  .adv-book-col .ob-terminal .ob-row { height: 18px; padding: 0 3px; }
+  .adv-book-col .ob-terminal .ob-cell { font-size: 10.5px; line-height: 18px; }
+  .adv-book-col .ob-terminal .ob-col-headers { font-size: 9px; padding: 0 3px 4px; }
+  .adv-book-col .ob-mid-row--term { padding: 5px 3px; }
+  .adv-book-col .ob-mid-row--term .ob-mid-price { font-size: 12px; }
+  .adv-book-col .ob-mid-row--term .ob-spread-label { font-size: 9px; }
+  .adv-book-col .ob-tabs .ob-tab { font-size: 12px; }
+  .adv-book-col .ob-dropdown-row { gap: 5px; margin-bottom: 6px; }
+  .adv-book-col .ob-pill-btn { padding: 4px 7px; font-size: 10.5px; }
+}
+
+/* Advance Chart toolbar: quick hover tooltip under each icon button
+   (mouse only — touch has no hover and it would stick after a tap). */
+@media (hover: hover) {
+  .chart-tv-toolbar [data-tooltip] { position: relative; }
+  .chart-tv-toolbar [data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translate(-50%, -2px);
+    white-space: nowrap;
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.2;
+    padding: 5px 9px;
+    border-radius: 7px;
+    border: 1px solid var(--color-border);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.12s ease, transform 0.12s ease;
+    z-index: 1160;
+  }
+  .chart-tv-toolbar [data-tooltip]:hover::after {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* Advance Chart bottom bar: Ask Agent ready + ProVision, left of the
+   clock. Same outlined 8px-rounded look as the toolbar buttons, sized
+   to the bar. */
+.chart-range-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 4px;
+}
+.chart-range-actions .chart-ask-agent-btn {
+  height: 28px;
+  gap: 6px;
+  padding: 0 10px 0 5px;
+  font-size: 12px;
+}
+.chart-range-actions .chart-ask-agent-btn .ta-trigger-orb.chart-ask-agent-orb { width: 18px; height: 18px; }
+.chart-range-actions .pv-toggle.pv-toggle--toolbar {
+  height: 28px;
+  gap: 6px;
+  padding: 0 4px 0 10px;
+  font-size: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+}
+.chart-range-actions .pv-toggle.pv-toggle--toolbar:hover { background: var(--color-input-bg); }
+.chart-range-actions .pv-toggle--toolbar .pv-toggle-track { width: 30px; height: 18px; }
+.chart-range-actions .pv-toggle--toolbar .pv-toggle-knob { top: 2px; left: 2px; width: 14px; height: 14px; }
+.chart-range-actions .pv-toggle--toolbar.pv-toggle--on .pv-toggle-knob { transform: translateX(12px); }
+/* ProVision switch in the toolbar: same outlined, 8px-rounded box as
+   Ask Agent ready / Price Alerts instead of a filled pill. */
+.chart-tv-toolbar .pv-toggle.pv-toggle--toolbar {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+}
+.chart-tv-toolbar .pv-toggle.pv-toggle--toolbar:hover { background: var(--color-input-bg); }
+
+/* Laptop widths (MacBook 14" default = 1512px): the full toolbar doesn't
+   fit, so the self-explanatory icon buttons drop their text (hover still
+   names them) and spacing tightens. Ask Agent ready, Price Alerts,
+   ProVision and Close keep their labels. From 641px so the iPhone Duo held
+   sideways (~800px, desktop chart layout) gets the compact icons too. */
+@media (min-width: 641px) and (max-width: 1680px) {
+  .chart-tv-toolbar { padding: 8px 14px; gap: 10px; }
+  .chart-tv-toolbar-left { gap: 6px; min-width: 0; }
+  .chart-tv-toolbar .chart-tv-ivs { margin: 0 4px; }
+  .chart-tv-toolbar .chart-style-btn,
+  .chart-tv-toolbar .chart-indicators-btn,
+  .chart-tv-toolbar .chart-grid-toggle-btn {
+    font-size: 0;
+    gap: 0;
+    padding: 0 9px;
+  }
+  /* The ⏱ selector keeps its label: it only appears for an interval
+     outside the quick row (e.g. "30m"), so it must stay readable. */
+  .chart-tv-toolbar .chart-style-btn .chart-icon-label,
+  .chart-tv-toolbar .chart-indicators-btn .chart-icon-label,
+  .chart-tv-toolbar .chart-grid-toggle-btn .chart-icon-label,
+  .chart-tv-toolbar .adv-layout-label { display: none; }
+  /* Save + Reset → icons; Close keeps its word. */
+  .chart-tv-toolbar .chart-tv-segment-btn:nth-child(-n+2) {
+    font-size: 0;
+    gap: 0;
+    padding: 0 10px;
+  }
+  .chart-tv-toolbar .chart-tv-ivs .cmct-btn { padding-left: 7px; padding-right: 7px; }
+  /* Ask Agent ready / Price Alerts / ProVision: same 32px height as the
+     icon buttons, smaller text and orb. */
+  .chart-tv-toolbar .chart-ask-agent-btn {
+    height: 32px;
+    gap: 6px;
+    padding: 0 10px 0 6px;
+    font-size: 12px;
+  }
+  .chart-tv-toolbar .chart-ask-agent-btn .ta-trigger-orb.chart-ask-agent-orb { width: 18px; height: 18px; }
+  .chart-tv-toolbar .chart-tv-save-btn {
+    height: 32px;
+    box-sizing: border-box;
+    gap: 4px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .chart-tv-toolbar .chart-tv-save-btn svg { width: 15px; height: 15px; }
+  /* Price Alerts → icon-only bell (hover names it), like Save / Reset. */
+  .chart-tv-toolbar .chart-tv-save-btn { padding: 0 9px; gap: 0; }
+  .chart-tv-toolbar .chart-tv-alerts-text,
+  .chart-tv-toolbar .chart-tv-save-btn .chart-tv-alerts-dollar { display: none; }
+  .chart-tv-toolbar .chart-tv-save-btn .chart-tv-alerts-bell { display: block; }
+  .chart-tv-toolbar .pv-toggle--toolbar {
+    height: 32px;
+    gap: 6px;
+    padding: 0 4px 0 10px;
+    font-size: 12px;
+  }
+  .chart-tv-toolbar .pv-toggle--toolbar .pv-toggle-track { width: 30px; height: 20px; }
+  .chart-tv-toolbar .pv-toggle--toolbar .pv-toggle-knob { top: 3px; left: 3px; width: 14px; height: 14px; }
+  .chart-tv-toolbar .pv-toggle--toolbar.pv-toggle--on .pv-toggle-knob { transform: translateX(10px); }
+}
+/* iPhone Duo held sideways (~800px): even tighter — every toolbar button
+   is icon-only (Close / Upgrade too), Ask Agent ready is just its orb, and
+   the ProVision switch drops its word. */
+@media (min-width: 641px) and (max-width: 960px) {
+  .chart-tv-toolbar { padding: 6px 8px; gap: 6px; }
+  .chart-tv-toolbar-left { gap: 4px; }
+  .chart-tv-toolbar-right { gap: 4px; }
+  .chart-tv-toolbar .chart-tv-ivs { margin: 0 2px; gap: 0; }
+  .chart-tv-toolbar .chart-tv-ivs .cmct-btn { padding-left: 5px; padding-right: 5px; }
+  .chart-tv-toolbar .chart-tv-symbol { padding: 0 8px; }
+  .chart-tv-toolbar .chart-style-btn,
+  .chart-tv-toolbar .chart-indicators-btn,
+  .chart-tv-toolbar .chart-grid-toggle-btn { padding: 0 7px; }
+  .chart-tv-toolbar .chart-tv-segment-btn { font-size: 0; gap: 0; padding: 0 9px; }
+  .chart-tv-toolbar .chart-tv-segmented-group { height: 32px; }
+  .chart-range-actions { gap: 6px; }
+  .chart-range-actions .chart-ask-agent-btn { padding: 0 5px; gap: 0; }
+  .chart-range-actions .chart-ask-agent-text { display: none; }
+  .chart-range-actions .pv-toggle--toolbar .pv-toggle-label { display: none; }
+  .chart-range-actions .pv-toggle.pv-toggle--toolbar { padding: 0 4px; }
+}
+/* Order-book toggle (≤960px only, rendered from PriceChart.tsx). */
+.chart-tv-book-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  flex-shrink: 0;
+  padding: 0;
+}
+.chart-tv-book-btn svg { display: block; flex-shrink: 0; width: 16px; height: 16px; }
+.chart-tv-book-btn--on {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
 /* Text as before; border/height/background match the toolbar's other
    bordered buttons (.chart-depth-btn). */
 .chart-tv-symbol {
