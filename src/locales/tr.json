@@ -519,7 +519,7 @@
         "label": "Yükseltme Hatırlatıcıları",
         "desc": "Pro ve Elite'in neler sunduğuna dair ara sıra hatırlatmalar."
       },
-      "permissionDenied": "Push bildirimleri iOS Ayarları'nda Coinhintziçin kapalı — orada etkinleştirmediğiniz sürece aşağıdaki anahtarlar hiçbir işe yaramaz.",
+      "permissionDenied": "Push bildirimleri iOS Ayarları'nda Coinhintz için kapalı — orada etkinleştirmediğiniz sürece aşağıdaki anahtarlar hiçbir işe yaramaz.",
       "openSettings": "Ayarları Aç",
       "permissionPrompt": "Bu cihazda push bildirimlerini henüz etkinleştirmediniz.",
       "enable": "Etkinleştir",
@@ -1171,7 +1171,7 @@
   "etf": {
     "pageTitle": "Bitcoin Spot ETF Takipçisi",
     "chartTitle": "Günlük Net Giriş — 30 Gün (USD)",
-    "source": "Coinhintzaracılığıyla",
+    "source": "Coinhintz aracılığıyla",
     "loading": "ETF verileri yükleniyor…",
     "error": "Veri yok.",
     "retry": "Yeniden Dene",

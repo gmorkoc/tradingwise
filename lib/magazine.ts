@@ -87,12 +87,16 @@ const motifOf = (title: string): Motif => {
 // Editorial type cover: the headline itself, set big in white over a dark
 // glowing gradient whose colours follow the story's tone (red/orange for
 // drops, green/teal for gains, brand indigo/violet otherwise).
+let coverSeq = 0;
 function cover(slug: string, ticker: string, topic = '', title = '', w = 1200, h = 672): string {
   const r = rng(hash(slug));
   const motif = motifOf(title);
   const pool = motif === 'down' ? MOODS.down : motif === 'up' ? MOODS.up : MOODS.calm;
   const m = pool[hash(slug + 'm') % pool.length];
-  const id = 'c' + hash(slug + 'id').toString(36);
+  // Unique per instance: the same post can appear twice on a page (search shows
+  // copies while the originals are hidden), and gradients whose ids live in a
+  // display:none SVG stop rendering.
+  const id = 'c' + hash(slug + 'id').toString(36) + '_' + (coverSeq++).toString(36);
   // Headline: the part before a colon reads best; wrap to at most 4 lines.
   let head = (title.split(/:\s/)[0] || title || ticker).trim();
   if (head.length > 70) head = head.slice(0, 68).replace(/\s+\S*$/, '') + '…';
@@ -211,7 +215,7 @@ html[data-theme="dark"] .round .sun{display:none}html[data-theme="dark"] .round 
 .dup{display:none}
 body.filtering .dup{display:grid}
 body.filtering .top-sec{display:none}
-body.filtering .recent{margin-top:40px}
+body.filtering .recent{margin-top:0}
 .none{display:none;margin:0;color:var(--muted)}
 .discover{padding:100px 0 40px;text-align:center}
 .discover h2{margin:0 0 16px;font-size:clamp(36px,3.6vw,56px);line-height:1.05}
@@ -246,8 +250,8 @@ body.filtering .recent{margin-top:40px}
 .foot .logo img{width:28px;height:28px}
 @media (max-width:1100px){
   .nav{display:none}
-  .sub .row{flex-wrap:wrap;height:auto;padding:14px 0;gap:12px}
-  .tabs{margin-left:0;order:3;width:100%}
+  .sub .row{flex-wrap:wrap;height:auto;padding-top:14px;padding-bottom:14px;gap:12px}
+  .tabs{margin-left:-12px;order:3;width:calc(100% + 12px)}
   .search{margin-left:auto;width:240px}
   .row-item{grid-template-columns:300px minmax(0,1fr)}
 }
