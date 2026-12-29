@@ -122,6 +122,12 @@ textarea {
   background: rgba(102, 126, 234, 0.7);
 }
 
+/* Android app: its WebView draws the styled desktop scrollbar above as a
+   permanent 10px band down the right edge (iOS ignores it). Phones scroll
+   by touch, so no scrollbar there at all. */
+html.is-android-app ::-webkit-scrollbar { width: 0; height: 0; background: transparent; }
+html.is-android-app * { scrollbar-width: none; }
+
 @media (prefers-color-scheme: light) {
   :root {
     color: #213547;

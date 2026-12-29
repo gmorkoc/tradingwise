@@ -4151,7 +4151,7 @@ html[data-theme="light"] .top-nav-bar {
   /* News page only: header content sits in the same centred 1520px column
      as the page (FinanceNews.css .fn-body). */
   .top-nav-bar.top-nav-bar--centered {
-    padding-inline: max(13px, calc((100% - 1520px) / 2 + 20px));
+    padding-inline: max(20px, calc((100% - 1520px) / 2 + 20px));
   }
   /* Animated switch: the header content glides in to the centred column
      when opening News and back out to full width when leaving it. */
@@ -9903,3 +9903,127 @@ html:not([data-theme="light"]) .agent-convo-msg--user .agent-convo-bubble { back
 @keyframes agent-convo-dot { 0%, 60%, 100% { opacity: 0.3; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .agent-convo-msg, .agent-convo-typing i { animation: none; } }
 .top-nav-mega-pro-cta:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
+
+/* ── News page header row 1 (Yahoo layout): logo · wide search pill with a
+   green search button · main menu · (push) icons · Sign in. Row 2 lives in
+   FinanceNews (.fn-subnav). ── */
+html .top-nav-bar.top-nav-bar--centered { border-bottom: 1px solid color-mix(in srgb, var(--color-text) 9%, transparent); }
+html .top-nav-bar.top-nav-bar--centered > .top-nav-search,
+html .top-nav-bar.top-nav-bar--centered > .top-nav-search:hover {
+  order: 1 !important;
+  flex: 1 1 1000px !important;
+  width: auto !important;
+  min-width: 150px !important;
+  max-width: 1000px !important;
+  height: 40px !important;
+  margin: 0 4px 0 -2px !important;
+  padding: 0 0 0 22px !important;
+  justify-content: flex-start !important;
+  gap: 10px;
+  border-radius: 999px !important;
+  background: #f0f3f5 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+html:not([data-theme="light"]) .top-nav-bar.top-nav-bar--centered > .top-nav-search { background: #1d2025 !important; }
+html .top-nav-bar.top-nav-bar--centered .top-nav-search :is(.top-nav-search-ic, .top-nav-search-kbd) { display: none !important; }
+html .top-nav-bar.top-nav-bar--centered .top-nav-search .top-nav-search-text {
+  display: block !important; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  text-align: left; font-size: 15px; font-weight: 400; color: #5b636a;
+}
+html:not([data-theme="light"]) .top-nav-bar.top-nav-bar--centered .top-nav-search .top-nav-search-text { color: #8b9096; }
+/* Green button: a full-height pill fused to the field's right end. */
+html .top-nav-bar.top-nav-bar--centered .top-nav-search-go {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 72px; height: 40px; border-radius: 999px; background: #06a35e; color: #fff;
+}
+html .top-nav-bar.top-nav-bar--centered .top-nav-search:hover .top-nav-search-go { background: #05935a; }
+html .top-nav-bar.top-nav-bar--centered .top-nav-search-go svg { width: 17px !important; height: 17px !important; }
+/* Menu: centred in the free space between search and icons; small grey
+   semibold labels, the current page in green. */
+html .top-nav-bar.top-nav-bar--centered > .top-nav-guest { order: 2; margin: 0 auto; gap: 0; flex: 0 0 auto; }
+html .top-nav-bar.top-nav-bar--centered .top-nav-guest .top-nav-gl,
+html .top-nav-bar.top-nav-bar--centered .top-nav-guest .top-nav-gl:hover {
+  height: 38px; padding: 0 11px; gap: 4px; font-size: 14px; font-weight: 600; color: #232a31; background: none;
+}
+html .top-nav-bar.top-nav-bar--centered .top-nav-guest .top-nav-gl:hover { color: #06a35e; }
+html:not([data-theme="light"]) .top-nav-bar.top-nav-bar--centered .top-nav-guest .top-nav-gl { color: #c7cad0; }
+html:not([data-theme="light"]) .top-nav-bar.top-nav-bar--centered .top-nav-guest .top-nav-gl:hover { color: #fff; }
+html .top-nav-bar.top-nav-bar--centered .top-nav-guest .top-nav-gl--on { color: #06a35e !important; }
+html:not([data-theme="light"]) .top-nav-bar.top-nav-bar--centered .top-nav-guest .top-nav-gl--on { color: #1ec07a !important; }
+html .top-nav-bar.top-nav-bar--centered .top-nav-guest .top-nav-gl svg { width: 10px; height: 10px; opacity: .8; margin-top: 1px; }
+html .top-nav-bar.top-nav-bar--centered > .top-nav-link { order: 2; }
+html .top-nav-bar.top-nav-bar--centered > .top-nav-icons { order: 5; margin-left: 0 !important; flex: none; }
+html .top-nav-bar.top-nav-bar--centered > .top-nav-auth { flex: none; }
+/* Right side (Yahoo): bare icons — an outlined light-blue pill only on
+   hover/focus — and Sign in / Sign up as outlined pills. */
+html .top-nav-bar.top-nav-bar--centered .top-nav-icons :is(.mch-search-btn, .top-nav-icon-btn, .buysig-bell) {
+  width: 44px !important; min-width: 44px !important; max-width: 44px !important; flex: 0 0 44px !important;
+  height: 40px !important; border-radius: 999px !important;
+  background: transparent !important; border: 1px solid transparent !important; box-shadow: none !important;
+  color: #232a31 !important; transition: border-color .15s ease, background .15s ease;
+}
+html:not([data-theme="light"]) .top-nav-bar.top-nav-bar--centered .top-nav-icons :is(.mch-search-btn, .top-nav-icon-btn, .buysig-bell) { color: #fff !important; }
+html .top-nav-bar.top-nav-bar--centered .top-nav-icons :is(.mch-search-btn, .top-nav-icon-btn, .buysig-bell):is(:hover, :focus-visible) {
+  border-color: #1a62d6 !important; background: rgba(26, 98, 214, .08) !important;
+}
+html:not([data-theme="light"]) .top-nav-bar.top-nav-bar--centered .top-nav-icons :is(.mch-search-btn, .top-nav-icon-btn, .buysig-bell):is(:hover, :focus-visible) {
+  border-color: #8ab4f8 !important; background: rgba(138, 180, 248, .08) !important;
+}
+html .top-nav-bar.top-nav-bar--centered .top-nav-icons svg { width: 17px !important; height: 17px !important; }
+html .top-nav-bar.top-nav-bar--centered .top-nav-icons { gap: 6px !important; }
+html .top-nav-bar.top-nav-bar--centered :is(.top-nav-login, .top-nav-signup),
+html .top-nav-bar.top-nav-bar--centered :is(.top-nav-login, .top-nav-signup):hover {
+  height: 40px !important; padding: 0 18px !important; border-radius: 999px !important;
+  background: transparent !important; color: #232a31 !important; box-shadow: none !important;
+  border: 1px solid #c5cad0 !important;
+  font-size: 14.5px !important; font-weight: 600 !important;
+}
+html:not([data-theme="light"]) .top-nav-bar.top-nav-bar--centered :is(.top-nav-login, .top-nav-signup) { color: #fff !important; border-color: #4a4f56 !important; }
+html .top-nav-bar.top-nav-bar--centered :is(.top-nav-login, .top-nav-signup):hover { border-color: #8b9096 !important; }
+html .top-nav-bar.top-nav-bar--centered .top-nav-auth { gap: 8px !important; margin-left: 12px !important; }
+
+/* News wordmark: "coinhintzNews" beside the C (Yahoo's "yahoo!finance").
+   "coinhintz" wears the logo disc's own gradient (#4f46e5 → #2563eb). */
+/* News logo holds still on hover: same gap and margin in both states, and
+   no "ink" replay on the C. */
+html .top-nav-bar.top-nav-bar--centered > .top-nav-logo,
+html .top-nav-bar.top-nav-bar--centered > .top-nav-logo:hover { gap: 9px; margin-right: 18px; }
+html .top-nav-bar.top-nav-bar--centered > .top-nav-logo:hover .top-nav-logo-hover .st-logo-icon > * { animation: none !important; }
+.top-nav-logo-word {
+  display: inline-flex; align-items: baseline; white-space: nowrap;
+  font-size: 23px; font-weight: 700; letter-spacing: -0.035em; line-height: 1;
+  -webkit-font-smoothing: antialiased;
+  font-style: italic; padding-right: 2px; /* room for the last letter's lean */
+}
+.top-nav-logo-word em {
+  font-style: normal; padding-right: 1px;
+  background: linear-gradient(90deg, #4f46e5, #2563eb);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: #4f46e5;
+}
+.top-nav-logo-word b { font-style: normal; font-weight: 700; color: #232a31; }
+/* Yahoo's "!": italic, leaning, in the logo blue, between the two words. */
+.top-nav-logo-word i { display: inline-block; font-style: italic; font-weight: 800; transform: skewX(-10deg); margin: 0 3px 0 1px; color: #2563eb; }
+html:not([data-theme="light"]) .top-nav-logo-word i { color: #4f7df5; }
+html:not([data-theme="light"]) .top-nav-logo-word b { color: #fff; }
+@media (max-width: 1280px) { .top-nav-logo-word { font-size: 19px; } }
+
+/* News "More": the whole menu in one panel — a column per group. */
+html .top-nav-mega--more .top-nav-mega-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; max-width: 1520px; margin: 0 auto; padding: 26px 20px 30px; }
+html .top-nav-mega--more .top-nav-mega-col { max-width: none; }
+html .top-nav-mega--more .top-nav-mega-head { margin: 0 0 10px 16px; }
+.top-nav-mega-list { display: flex; flex-direction: column; gap: 2px; }
+html .top-nav-mega--more .top-nav-mega-item { align-items: center; padding: 9px 16px; }
+/* Narrower desktops: tighter menu, then the search keeps only its button. */
+@media (max-width: 1440px) {
+  html .top-nav-bar.top-nav-bar--centered .top-nav-guest .top-nav-gl,
+  html .top-nav-bar.top-nav-bar--centered .top-nav-guest .top-nav-gl:hover { padding: 0 10px; }
+  html .top-nav-bar.top-nav-bar--centered > .top-nav-search { margin: 0 4px 0 -2px !important; }
+}
+@media (max-width: 1280px) {
+  html .top-nav-bar.top-nav-bar--centered > .top-nav-search,
+  html .top-nav-bar.top-nav-bar--centered > .top-nav-search:hover { flex: 0 0 auto !important; min-width: 0 !important; padding: 0 !important; }
+  html .top-nav-bar.top-nav-bar--centered .top-nav-search .top-nav-search-text { display: none !important; }
+}

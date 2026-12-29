@@ -5,6 +5,45 @@
   color: var(--color-text); padding: 0 0 48px; }
 .fn .up { color: var(--fn-up); } .fn .down { color: var(--fn-down); }
 
+/* Header row 2 (desktop web): section links · ⋯ … Agent ready · Get Pro. */
+/* Yahoo's sub-nav: 56px row, grey 14px semibold links ~32px apart, a thin
+   divider, icon links, bold ⋯; right: outlined pill + green gradient pill. */
+.fn-subnav { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px;
+  padding: 0 max(20px, calc((100% - 1520px) / 2 + 20px)); border-bottom: 1px solid var(--fn-line); }
+/* -16px: the first link's text lines up with the logo and the ticker label. */
+.fn-subnav-links { display: flex; align-items: center; gap: 0; min-width: 0; overflow: hidden; margin-left: -16px; }
+.fn-subnav-links > a { text-decoration: none; }
+.fn-subnav-links > :is(button, a) { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 16px;
+  border: 0; border-radius: 0; background: none; color: #232a31; font: inherit; font-size: 14px; font-weight: 600;
+  letter-spacing: 0; cursor: pointer; white-space: nowrap; transition: color .15s ease; }
+.fn-subnav-links > :is(button, a):hover { color: #06a35e; }
+html:not([data-theme="light"]) .fn-subnav-links > :is(button, a) { color: #c7cad0; }
+html:not([data-theme="light"]) .fn-subnav-links > :is(button, a):hover { color: #fff; }
+/* Small round icon chips (Yahoo's icon links). */
+.fn-subnav-glyph { width: 16px; height: 16px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center; color: #fff; }
+.fn-subnav-glyph--blog { background: #f97316; }
+.fn-subnav-glyph--learn { background: #2563eb; }
+.fn-subnav-sep { flex: none; width: 1px; height: 22px; margin: 0 16px; background: color-mix(in srgb, var(--color-text) 16%, transparent); }
+.fn-subnav-coin { width: 14px; height: 14px; border-radius: 50%; flex: none; background: radial-gradient(circle at 35% 30%, #d9ccff, #8c7ae6 70%); }
+.fn-subnav-links > .fn-subnav-more { justify-content: center; width: auto; padding: 0 16px; }
+html .fn-subnav-links > .fn-subnav-more { color: #232a31; }
+html:not([data-theme="light"]) .fn-subnav-links > .fn-subnav-more { color: #fff; }
+.fn-subnav-pills { flex: none; display: flex; align-items: center; gap: 16px; }
+.fn-pill { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 22px; border-radius: 999px;
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: border-color .15s ease, filter .15s ease; }
+.fn-pill--agent { border: 1px solid #c5cad0; background: transparent; color: #232a31; padding: 0 20px 0 18px; }
+.fn-pill--agent:hover { border-color: #8b9096; }
+html:not([data-theme="light"]) .fn-pill--agent { border-color: #3b4047; background: #0f1215; color: #fff; }
+html:not([data-theme="light"]) .fn-pill--agent:hover { border-color: #5b6067; }
+/* The real Agent ready orb (.ta-trigger-orb, TradingAgent.css), pill-sized. */
+.fn-pill .ta-trigger-orb.fn-pill-orb { width: 20px; height: 20px; margin-left: -4px;
+  box-shadow: 0 0 6px 1px rgba(130, 180, 255, 0.45), 0 0 12px 3px rgba(80, 140, 255, 0.22); }
+.fn-pill--pro { border: 0; padding: 0 26px 0 22px; color: #fff; background: linear-gradient(90deg, #20b86c, #0e8f55); }
+.fn-pill--pro:hover { filter: brightness(1.07); }
+.fn-pill-pro-ic { width: 17px; height: 17px; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  background: #fff; color: #0e8f55; }
+@media (max-width: 768px) { .fn-subnav { display: none; } }
+
 /* Market strip: label · scrolling quotes (name, price, change, sparkline) · arrows */
 .fn-stripwrap { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--fn-line); padding: 12px max(20px, calc((100% - 1520px) / 2 + 20px)); margin-bottom: 22px; }
 .fn-strip-lbl { flex: none; display: inline-flex; align-items: center; gap: 9px; font-weight: 700; font-size: .9rem; line-height: 1; color: var(--color-text); padding-right: 10px; align-self: stretch; }
@@ -14,26 +53,42 @@
 .fn-strip-nav { flex: none; display: inline-flex; gap: 6px; padding-left: 8px; align-self: stretch; align-items: center; }
 /* Ticker tape: the track holds two copies and slides left by one copy's
    width, looping seamlessly; edges fade out; hover pauses it. */
-.fn-strip { flex: 1; min-width: 0; overflow: hidden; scrollbar-width: none; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent); mask-image: linear-gradient(to right, transparent, #000 3%, #000 97%, transparent); }
+.fn-strip { flex: 1; min-width: 0; overflow: hidden; scrollbar-width: none; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .fn-strip::-webkit-scrollbar { display: none; }
 /* Moved by FinanceNews.tsx (drifts left, arrows nudge it). */
 .fn-strip-track { display: flex; width: max-content; will-change: transform; }
-.fn-strip-arr { flex: none; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
-  border: 1px solid var(--fn-line); background: var(--color-surface); color: var(--color-text); transition: background .15s, border-color .15s; }
+/* Plain chevrons, no circle. */
+.fn-strip-arr { flex: none; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border-radius: 8px; cursor: pointer;
+  border: 0; background: transparent; color: var(--fn-muted, var(--color-text-secondary)); transition: color .15s, background .15s; }
 .fn-strip-arr svg { display: block; }
-.fn-strip-arr:hover { background: color-mix(in srgb, var(--color-text) 7%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-text) 20%, transparent); }
+.fn-strip-arr:hover { color: var(--color-text); background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+/* Group switch on the left: live-signal icon · "US Markets" · chevron. */
+.fn-grp { position: relative; flex: none; align-self: center; margin-right: 18px; }
+.fn-grp-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 6px; border-radius: 8px; cursor: pointer;
+  font-weight: 700; font-size: .92rem; color: var(--color-text); white-space: nowrap; }
+.fn-grp-btn:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.fn-grp-btn:focus-visible { outline: 2px solid var(--color-primary, #4f46e5); outline-offset: 2px; }
+.fn-grp-ic { color: var(--fn-up); }
+.fn-grp-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; margin: 0; padding: 6px; list-style: none; min-width: 170px;
+  background: var(--color-surface, var(--color-background)); border: 1px solid var(--fn-line); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .25); }
+.fn-grp-menu button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 9px 12px; border-radius: 8px; cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--color-text); }
+.fn-grp-menu button:hover { background: color-mix(in srgb, var(--color-text) 7%, transparent); }
+.fn-grp-menu button.on { color: var(--fn-up); }
 .fn-strip-arr:focus-visible { outline: 2px solid var(--color-primary, #4f46e5); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .fn-live::after { animation: none; } }
-.fn-q { all: unset; cursor: pointer; flex: none; display: grid; gap: 3px; padding: 0 18px; min-width: 150px; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.fn-q { all: unset; cursor: pointer; flex: none; display: grid; gap: 2px; padding: 0 14px; min-width: 128px; font-size: .78rem; font-variant-numeric: tabular-nums; }
 .fn-q:first-child { padding-left: 0; }
 .fn-q--glob { cursor: default; min-width: 110px; }
 .fn-q--idx { cursor: default; }
-.fn-q-n { font-weight: 700; color: var(--color-primary, #4f46e5); font-size: .76rem; }
-.fn-q-v { display: flex; align-items: center; gap: 10px; }
+/* Name in a light link blue (deeper on light theme). */
+.fn-q-n { font-weight: 400; color: #8ab4f8; font-size: .78rem; }
+html[data-theme="light"] .fn-q-n { color: #1a62d6; }
+.fn-q-v { display: flex; align-items: center; gap: 8px; }
 .fn-q-txt { display: grid; gap: 2px; }
-.fn-q-txt span { font-size: .74rem; font-weight: 600; white-space: nowrap; }
-.fn-q b { font-weight: 700; font-size: .84rem; }
+.fn-q-txt span { font-size: .74rem; font-weight: 400; white-space: nowrap; }
+.fn-q b { font-weight: 400; font-size: .84rem; }
+/* Tape sparklines: small, tight to the numbers. */
+.fn-q .fn-spark { width: 48px; height: 26px; }
 .fn-spark { display: inline-block; width: 60px; height: 22px; flex: none; }
 .fn-row .fn-spark { width: 52px; height: 22px; }
 @media (max-width: 760px) { .fn-strip-lbl, .fn-strip-nav { display: none; } }

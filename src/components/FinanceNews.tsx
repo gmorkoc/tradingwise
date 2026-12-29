@@ -50,8 +50,8 @@ function tickersOf(s: Story): { sym: string; coin: boolean }[] {
 // today's 5-minute line against the previous close.
 const INDICES: { sym: string; key: string; dp: number }[] = [
   { sym: "^GSPC", key: "spx", dp: 2 }, { sym: "^DJI", key: "dji", dp: 2 }, { sym: "^IXIC", key: "ixic", dp: 2 },
-  { sym: "^RUT", key: "rut", dp: 2 }, { sym: "^TNX", key: "tnx", dp: 3 }, { sym: "^VIX", key: "vix", dp: 2 },
-  { sym: "GC=F", key: "gold", dp: 2 }, { sym: "CL=F", key: "oil", dp: 2 },
+  { sym: "^RUT", key: "rut", dp: 2 }, { sym: "^TNX", key: "tnx", dp: 2 }, { sym: "^VIX", key: "vix", dp: 2 },
+  { sym: "BTC-USD", key: "btc", dp: 2 }, { sym: "GC=F", key: "gold", dp: 2 }, { sym: "CL=F", key: "oil", dp: 2 },
   { sym: "NVDA", key: "nvda", dp: 2 }, { sym: "ANT", key: "ant", dp: 2 },
 ];
 interface IndexQuote { key: string; dp: number; price: number; prev: number; pts: number[] }
@@ -120,13 +120,17 @@ const Img = memo(function Img({ s, cls }: { s: Story; cls: string }) {
     : null;
 });
 
-export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
+export function FinanceNews({ onSelectCoin, onOpenAuth, onOpenUpgrade, onOpenWatchlist, recentCoins = [] }: {
   onSelectCoin: (sym: string) => void;
   onOpenAuth: () => void;
+  onOpenUpgrade?: () => void;
+  onOpenWatchlist?: () => void;
   recentCoins?: string[];
 }) {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, tier } = useAuth();
+  // Desktop sub-nav: jump to a section of this page.
+  const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
   const [feeds, setFeeds] = useState<Partial<Record<FeedId, Story[]>>>({});
   const [failed, setFailed] = useState(false);
   const [coins, setCoins] = useState<MarketCoin[]>([]);
@@ -136,6 +140,18 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   const [q, setQ] = useState("");
   const [tick, setTick] = useState(0);
   const [indices, setIndices] = useState<IndexQuote[]>([]);
+  // Ticker group: US markets (default) or crypto, remembered on this device.
+  const [group, setGroup] = useState<"us" | "crypto">(() => { try { return localStorage.getItem("fn-tape-group") === "crypto" ? "crypto" : "us"; } catch { return "us"; } });
+  const [grpOpen, setGrpOpen] = useState(false);
+  const grpRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!grpOpen) return;
+    const off = (e: PointerEvent) => { if (!grpRef.current?.contains(e.target as Node)) setGrpOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setGrpOpen(false); };
+    document.addEventListener("pointerdown", off);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", off); document.removeEventListener("keydown", esc); };
+  }, [grpOpen]);
   // US markets: every minute (Yahoo quotes; the proxy caches 60s).
   useEffect(() => {
     let alive = true;
@@ -189,6 +205,11 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, []);
+  const pickGroup = (g: "us" | "crypto") => {
+    setGroup(g); setGrpOpen(false);
+    tape.current.x = 0; tape.current.nudge = 0;
+    try { localStorage.setItem("fn-tape-group", g); } catch { /* ignore */ }
+  };
   const nudgeTape = (d: 1 | -1) => { tape.current.wait = 0; tape.current.nudge += d * (tapeRef.current?.clientWidth ?? 600) * 0.8; };
   // Manual moves: sideways wheel/trackpad and a finger or mouse drag shift
   // the tape directly. A drag longer than a few px swallows the click, so
@@ -296,8 +317,8 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   );
   const Skel = ({ n }: { n: number }) => <>{Array.from({ length: n }).map((_, i) => <div key={i} className="fn-skel" />)}</>;
   // A full-width section: a row of photo cards, then a two-column list.
-  const Section = ({ title, sec }: { title: string; sec: { cards: Story[]; items: Story[] } }) => (
-    <section className="fn-sec">
+  const Section = ({ id, title, sec }: { id: string; title: string; sec: { cards: Story[]; items: Story[] } }) => (
+    <section className="fn-sec" id={id}>
       <h2 className="fn-h">{title} <span aria-hidden="true">›</span></h2>
       {sec.cards.length + sec.items.length === 0 ? (
         // Loading: placeholders shaped like the real cards and list rows.
@@ -375,17 +396,82 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
 
   return (
     <div className="fn">
+      {/* Desktop web only: the header's second row — page sections on the
+          left, Agent ready and Get Pro pills on the right. */}
+      {!Capacitor.isNativePlatform() && (
+        <nav className="fn-subnav" aria-label={t("financeNews.sections")}>
+          <div className="fn-subnav-links">
+            <button type="button" onClick={() => jumpTo("fn-top")}>{t("financeNews.topStories")}</button>
+            <button type="button" onClick={() => jumpTo("fn-economy")}>{t("financeNews.economy")}</button>
+            <button type="button" onClick={() => jumpTo("fn-tech")}>{t("financeNews.tech")}</button>
+            {onOpenWatchlist && <button type="button" onClick={onOpenWatchlist}>{t("financeNews.watchlist")}</button>}
+            <span className="fn-subnav-sep" aria-hidden="true" />
+            <button type="button" className="fn-subnav-ic" onClick={() => jumpTo("fn-crypto")}>
+              <span className="fn-subnav-coin" aria-hidden="true" />{t("financeNews.crypto")}
+            </button>
+            {/* Promote the blog and the Learn guides (static pages: full loads). */}
+            <a className="fn-subnav-ic" href="/blog">
+              <span className="fn-subnav-glyph fn-subnav-glyph--blog" aria-hidden="true">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round"><path d="M5 7h14M5 12h14M5 17h9" /></svg>
+              </span>{t("financeNews.blog")}
+            </a>
+            <a className="fn-subnav-ic" href="/learn">
+              <span className="fn-subnav-glyph fn-subnav-glyph--learn" aria-hidden="true">
+                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11v5c2 2 10 2 12 0v-5" /></svg>
+              </span>{t("financeNews.learn")}
+            </a>
+            <button type="button" className="fn-subnav-more" onClick={() => jumpTo("fn-side")} aria-label={t("financeNews.more")}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2" /><circle cx="12" cy="12" r="2.2" /><circle cx="19" cy="12" r="2.2" /></svg>
+            </button>
+          </div>
+          <div className="fn-subnav-pills">
+            <button type="button" className="fn-pill fn-pill--agent" onClick={() => window.dispatchEvent(new CustomEvent("open-trading-agent"))}>
+              <span className="ta-trigger-orb fn-pill-orb" aria-hidden="true" />Agent ready
+            </button>
+            {tier === "free" && onOpenUpgrade && (
+              <button type="button" className="fn-pill fn-pill--pro" onClick={onOpenUpgrade}>
+                <span className="fn-pill-pro-ic" aria-hidden="true">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 17l6-6 4 4 6-8" /><path d="M15 7h5v5" /></svg>
+                </span>
+                {t("financeNews.getPro")}
+              </button>
+            )}
+          </div>
+        </nav>
+      )}
       <div className="fn-stripwrap">
-      {/* Ticker tape: US markets, market cap + the top 10 coins. It stays put;
-          the viewer moves it (arrows, swipe/drag, sideways scroll). Two copies
-          back to back make it loop seamlessly. */}
+      {/* Group switch: US markets or crypto (remembered on this device). */}
+      <div className="fn-grp" ref={grpRef}>
+        <button type="button" className="fn-grp-btn" aria-haspopup="listbox" aria-expanded={grpOpen} onClick={() => setGrpOpen((v) => !v)}>
+          <svg className="fn-grp-ic" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="2" fill="currentColor" stroke="none" />
+            <path d="M8.1 8.1a5.5 5.5 0 0 0 0 7.8M15.9 8.1a5.5 5.5 0 0 1 0 7.8M5.2 5.2a9.6 9.6 0 0 0 0 13.6M18.8 5.2a9.6 9.6 0 0 1 0 13.6" />
+          </svg>
+          <span>{group === "us" ? t("financeNews.usMarkets") : t("financeNews.cryptoMarkets")}</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        {grpOpen && (
+          <ul className="fn-grp-menu" role="listbox">
+            {(["us", "crypto"] as const).map((g) => (
+              <li key={g}>
+                <button type="button" role="option" aria-selected={group === g} className={group === g ? "on" : ""} onClick={() => pickGroup(g)}>
+                  {g === "us" ? t("financeNews.usMarkets") : t("financeNews.cryptoMarkets")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {/* Ticker tape for the chosen group. It stays put; the viewer moves it
+          (arrows, swipe/drag, sideways scroll). Two copies back to back make
+          it loop seamlessly. */}
       <div className="fn-strip" ref={tapeRef}
         onPointerDown={onTapeDown} onPointerMove={onTapeMove} onPointerUp={onTapeUp} onPointerCancel={onTapeUp}
         onClickCapture={onTapeClickCapture}>
         <div className="fn-strip-track" ref={trackRef}>
           {[0, 1].map((copy) => (
             <Fragment key={copy}>
-              {indices.map((ix) => {
+              {group === "us" && indices.map((ix) => {
                 const d = ix.price - ix.prev, pct = (d / ix.prev) * 100, up = d >= 0;
                 return (
                   <div key={`${copy}-${ix.key}`} className="fn-q fn-q--idx" aria-hidden={copy === 1 || undefined}>
@@ -394,20 +480,20 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
                   </div>
                 );
               })}
-              {glob && (
+              {group === "crypto" && glob && (
                 <div className="fn-q fn-q--glob" aria-hidden={copy === 1 || undefined}>
                   <span className="fn-q-n">{t("financeNews.mcap")}</span>
                   <b>{fmtBig(glob.total_market_cap.usd)}</b>
                   <span className={glob.market_cap_change_percentage_24h_usd >= 0 ? "up" : "down"}>{glob.market_cap_change_percentage_24h_usd >= 0 ? "+" : ""}{glob.market_cap_change_percentage_24h_usd.toFixed(2)}%</span>
                 </div>
               )}
-              {strip.map((c) => {
+              {group === "crypto" && strip.map((c) => {
                 const ch = c.price_change_percentage_24h ?? 0;
                 return (
                   <button key={`${copy}-${c.id}`} type="button" className="fn-q" onClick={() => onSelectCoin(c.symbol.toUpperCase())}
                     aria-hidden={copy === 1 || undefined} tabIndex={copy === 1 ? -1 : undefined}>
                     <span className="fn-q-n">{c.name}</span>
-                    <span className="fn-q-v"><span className="fn-q-txt"><b>{fmtPrice(c.current_price)}</b><span className={ch >= 0 ? "up" : "down"}>{chgAbs(c)} {ch >= 0 ? "+" : ""}{ch.toFixed(2)}%</span></span><Spark data={c.sparkline_in_7d?.price} /></span>
+                    <span className="fn-q-v"><span className="fn-q-txt"><b>{fmtPrice(c.current_price).slice(1)}</b><span className={ch >= 0 ? "up" : "down"}>{chgAbs(c)} {ch >= 0 ? "+" : ""}{ch.toFixed(2)}%</span></span><Spark data={c.sparkline_in_7d?.price} /></span>
                   </button>
                 );
               })}
@@ -458,14 +544,14 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
             {/* Called as functions, not <Section/>: an inner component type is
                 new on every render, so React would remount (and Safari
                 re-flash) every card photo whenever the page re-renders. */}
-            {Section({ title: t("financeNews.topStories"), sec: topSec })}
-            {Section({ title: t("financeNews.crypto"), sec: cryptoSec })}
-            {Section({ title: t("financeNews.economy"), sec: econSec })}
-            {Section({ title: t("financeNews.tech"), sec: techSec })}
+            {Section({ id: "fn-top", title: t("financeNews.topStories"), sec: topSec })}
+            {Section({ id: "fn-crypto", title: t("financeNews.crypto"), sec: cryptoSec })}
+            {Section({ id: "fn-economy", title: t("financeNews.economy"), sec: econSec })}
+            {Section({ id: "fn-tech", title: t("financeNews.tech"), sec: techSec })}
           </div>
         </div>
 
-        <aside className="fn-side">
+        <aside className="fn-side" id="fn-side">
           <div className="fn-box">
             <label className="fn-look">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>

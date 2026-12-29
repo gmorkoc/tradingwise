@@ -1,0 +1,78 @@
+/* News header search (NewsHeaderSearch.tsx) — Yahoo Finance's search:
+   grey pill + fused green button; on focus one rounded panel wraps the
+   field and drops down with trending ticker chips. */
+.nhs {
+  --nhs-bg: #f0f3f5; --nhs-chip: #fff; --nhs-text: #232a31; --nhs-muted: #5b636a;
+  --nhs-up: #0b8c50; --nhs-down: #d6293e;
+  position: relative;
+  order: 1;
+  flex: 1 1 1000px;
+  min-width: 150px;
+  max-width: 1000px;
+  height: 40px;
+  margin: 0 4px 0 -2px;
+}
+html:not([data-theme="light"]) .nhs {
+  --nhs-bg: #1d2025; --nhs-chip: #0f1215; --nhs-text: #fff; --nhs-muted: #8b9096;
+  --nhs-up: #1ec07a; --nhs-down: #ff5c6c;
+}
+.nhs-bar {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; height: 40px; margin: 0;
+  border-radius: 999px; background: var(--nhs-bg); overflow: hidden;
+}
+.nhs-input {
+  flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 12px 0 22px;
+  border: 0; outline: none; background: transparent; color: var(--nhs-text);
+  font: inherit; font-size: 15px; font-weight: 400;
+}
+.nhs-input::placeholder { color: var(--nhs-muted); opacity: 1; }
+.nhs-go {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 72px; height: 40px; border: 0; border-radius: 999px; padding: 0;
+  background: #06a35e; color: #fff; cursor: pointer; transition: background .15s ease;
+}
+.nhs-go:hover { background: #05935a; }
+.nhs-go:focus-visible { outline: 2px solid #8ab4f8; outline-offset: 2px; }
+
+/* The panel starts under the field's top edge, so field + panel read as one
+   rounded box. */
+.nhs-panel {
+  position: absolute; z-index: 1; top: -8px; left: -8px; right: -8px;
+  padding: 58px 18px 18px;
+  border-radius: 26px; background: var(--nhs-bg);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, .28);
+  animation: nhs-in .16s ease-out both;
+}
+@keyframes nhs-in { from { opacity: 0; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .nhs-panel { animation: none; } }
+
+.nhs-h { margin: 0 0 12px; font-size: 16px; font-weight: 700; color: var(--nhs-text); }
+.nhs-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.nhs-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 4px;
+  border: 0; border-radius: 999px; background: var(--nhs-chip); color: var(--nhs-text);
+  font: inherit; font-size: 13px; cursor: pointer; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme="light"] .nhs-chip { box-shadow: inset 0 0 0 1px rgba(15, 23, 42, .1); }
+.nhs-chip:hover { filter: brightness(1.15); }
+html[data-theme="light"] .nhs-chip:hover { filter: none; background: #e6eaee; }
+.nhs-chip b { font-weight: 700; }
+.nhs-chip--skel { width: 150px; opacity: .5; cursor: default; }
+.nhs-logo { width: 22px; height: 22px; border-radius: 50%; flex: none; background: color-mix(in srgb, var(--nhs-text) 12%, transparent); object-fit: cover; }
+.nhs-up { color: var(--nhs-up); }
+.nhs-down { color: var(--nhs-down); }
+
+.nhs-list { display: flex; flex-direction: column; gap: 2px; margin: 0 -8px; }
+.nhs-row {
+  display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px;
+  border: 0; border-radius: 12px; background: none; color: var(--nhs-text);
+  font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.nhs-row:hover { background: var(--nhs-chip); }
+.nhs-row b { font-weight: 700; min-width: 52px; }
+.nhs-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--nhs-muted); }
+.nhs-price { margin-left: auto; }
+.nhs-empty { margin: 2px 0; font-size: 14px; color: var(--nhs-muted); }

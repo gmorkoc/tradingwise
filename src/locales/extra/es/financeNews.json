@@ -9,7 +9,8 @@
     "via": "Titulares de Yahoo Finance", "loadFailed": "No se pudieron cargar los titulares. Inténtalo en un minuto.",
     "retry": "Reintentar", "noRecent": "Las monedas que abras aparecerán aquí.",
     "ago": { "m": "hace {{n}} min", "h": "hace {{n}} h", "d": "hace {{n}} d" },
-    "mcap": "Capitalización", "btcDom": "Dominancia BTC", "cryptoMarkets": "Mercados cripto", "prev": "Anterior", "next": "Siguiente",
-    "idx": { "spx": "S&P 500", "dji": "Dow 30", "ixic": "Nasdaq", "rut": "Russell 2000", "tnx": "Bono a 10 años", "vix": "VIX", "gold": "Oro", "oil": "Petróleo crudo", "nvda": "NVIDIA", "ant": "Anthropic" }
+    "mcap": "Capitalización", "btcDom": "Dominancia BTC", "cryptoMarkets": "Mercados cripto", "usMarkets": "Mercados de EE. UU.", "prev": "Anterior", "next": "Siguiente",
+    "sections": "Secciones de noticias", "watchlist": "Lista de seguimiento", "more": "Más", "getPro": "Hazte Pro", "blog": "Blog", "learn": "Aprende", "trendingTickers": "Tickers en tendencia", "noMatch": "Ninguna moneda coincide", "searchPh": "Busca noticias, monedas o tickers",
+    "idx": { "spx": "S&P 500", "dji": "Dow 30", "ixic": "Nasdaq", "rut": "Russell 2000", "tnx": "Bono a 10 años", "vix": "VIX", "gold": "Oro", "btc": "Bitcoin USD", "oil": "Petróleo crudo", "nvda": "NVIDIA", "ant": "Anthropic" }
   }
 }

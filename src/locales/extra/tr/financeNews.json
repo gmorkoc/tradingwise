@@ -9,7 +9,8 @@
     "via": "Haberler Yahoo Finance'ten", "loadFailed": "Haberler şu an yüklenemedi. Bir dakika sonra tekrar dene.",
     "retry": "Tekrar dene", "noRecent": "Açtığın coinler burada görünecek.",
     "ago": { "m": "{{n}} dk önce", "h": "{{n}} sa önce", "d": "{{n}} g önce" },
-    "mcap": "Piyasa değeri", "btcDom": "BTC dominansı", "cryptoMarkets": "Kripto piyasaları", "prev": "Önceki", "next": "Sonraki",
-    "idx": { "spx": "S&P 500", "dji": "Dow 30", "ixic": "Nasdaq", "rut": "Russell 2000", "tnx": "10 Yıllık Tahvil", "vix": "VIX", "gold": "Altın", "oil": "Ham Petrol", "nvda": "NVIDIA", "ant": "Anthropic" }
+    "mcap": "Piyasa değeri", "btcDom": "BTC dominansı", "cryptoMarkets": "Kripto piyasaları", "usMarkets": "ABD Piyasaları", "prev": "Önceki", "next": "Sonraki",
+    "sections": "Haber bölümleri", "watchlist": "İzleme listesi", "more": "Daha fazla", "getPro": "Pro'ya geç", "blog": "Blog", "learn": "Öğren", "trendingTickers": "Trend semboller", "noMatch": "Eşleşen coin yok", "searchPh": "Haber, coin veya sembol ara",
+    "idx": { "spx": "S&P 500", "dji": "Dow 30", "ixic": "Nasdaq", "rut": "Russell 2000", "tnx": "10 Yıllık Tahvil", "vix": "VIX", "gold": "Altın", "btc": "Bitcoin USD", "oil": "Ham Petrol", "nvda": "NVIDIA", "ant": "Anthropic" }
   }
 }

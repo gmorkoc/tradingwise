@@ -198,6 +198,7 @@ const OptionsAnalytics = lazy(() => import("./components/OptionsAnalytics").then
 const StrategyAlerts = lazy(() => import("./components/StrategyAlerts").then(m => ({ default: m.StrategyAlerts })));
 const MarketHeatmap = lazy(() => import("./components/MarketHeatmap").then(m => ({ default: m.MarketHeatmap })));
 const FinanceNews = lazy(() => import("./components/FinanceNews").then(m => ({ default: m.FinanceNews })));
+const NewsHeaderSearch = lazy(() => import("./components/NewsHeaderSearch").then(m => ({ default: m.NewsHeaderSearch })));
 
 // Shown briefly the first time a section's chunk is fetched — negligible
 // on subsequent visits since the chunk stays cached.
@@ -2468,7 +2469,7 @@ function AppDashboard({
   const [coinPickerPos, setCoinPickerPos] = useState({ top: 0, left: 0 });
   const mainContentRef = useRef<HTMLDivElement>(null);
   // Signed-out header menu: which group's dropdown is open.
-  const [guestMenu, setGuestMenu] = useState<NavCategoryId | null>(null);
+  const [guestMenu, setGuestMenu] = useState<NavCategoryId | "more" | null>(null);
   const megaCloseRef = useRef<number | undefined>(undefined);
   // Signed-out header on smaller desktops: the ☰ menu.
   const [guestBurger, setGuestBurger] = useState(false);
@@ -4462,6 +4463,10 @@ function AppDashboard({
                   <span key={`logo-spin:${refreshTrigger}`} className="top-nav-logo-ic chart-tab-logo-spin" aria-hidden="true">
                     <span className="top-nav-logo-hover"><LogoIcon size={38} /></span>
                   </span>
+                  {/* News page: Yahoo-style wordmark next to the C. */}
+                  {activeSection === "news" && (
+                    <span className="top-nav-logo-word" aria-hidden="true"><em>coinhintz</em><i>!</i><b>news</b></span>
+                  )}
                 </button>
               )}
               {/* Signed out (Coinbase style): the side menu lives in the
@@ -4538,7 +4543,8 @@ function AppDashboard({
                       {t(i.labelKey)}{i.id === "candleai" && <span className="top-nav-gl-ai">ai</span>}
                     </button>
                   ))}
-                  {NAV_CATEGORIES.map((cat) => {
+                  {/* News page: only the first menu (Data) here; the rest sit under "More". */}
+                  {NAV_CATEGORIES.filter((_, idx) => activeSection !== "news" || idx === 0).map((cat) => {
                     const items = NAV_ITEMS.filter((i) => !i.hidden && i.category === cat.id);
                     const open = guestMenu === cat.id;
                     return (
@@ -4665,9 +4671,74 @@ function AppDashboard({
                       </div>
                     );
                   })}
-                  <button type="button" className="top-nav-gl" onClick={() => setChartAnalyzeOpen(true)}>
-                    {t("nav.analyzeChart")}<span className="top-nav-gl-ai">ai</span>
-                  </button>
+                  {activeSection !== "news" && (
+                    <button type="button" className="top-nav-gl" onClick={() => setChartAnalyzeOpen(true)}>
+                      {t("nav.analyzeChart")}<span className="top-nav-gl-ai">ai</span>
+                    </button>
+                  )}
+                  {/* News page: "More" — hover shows the whole menu (every
+                      group in its own column, plus Chart Analyzer) as one mega menu. */}
+                  {activeSection === "news" && (
+                    <div
+                      className="top-nav-gdd"
+                      onMouseEnter={(e) => {
+                        const bar = e.currentTarget.closest(".top-nav-bar");
+                        if (bar) document.documentElement.style.setProperty("--tnm-top", `${Math.round(bar.getBoundingClientRect().bottom)}px`);
+                        window.clearTimeout(megaCloseRef.current);
+                        setGuestMenu("more");
+                      }}
+                      onMouseLeave={() => {
+                        window.clearTimeout(megaCloseRef.current);
+                        megaCloseRef.current = window.setTimeout(() => setGuestMenu((m) => (m === "more" ? null : m)), 120);
+                      }}
+                    >
+                      <button
+                        type="button"
+                        className="top-nav-gl"
+                        aria-expanded={guestMenu === "more"}
+                        onClick={() => setGuestMenu((m) => (m === "more" ? null : "more"))}
+                      >
+                        {t("appShell.topNav.more")}
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+                      </button>
+                      {guestMenu === "more" && (
+                        <div className="top-nav-mega top-nav-mega--more" role="menu">
+                          <div className="top-nav-mega-inner top-nav-mega-cols">
+                            {NAV_CATEGORIES.map((cat, ci) => (
+                              <div key={cat.id} className="top-nav-mega-col">
+                                <div className="top-nav-mega-head">{t(cat.labelKey)}</div>
+                                <div className="top-nav-mega-list">
+                                  {NAV_ITEMS.filter((i) => !i.hidden && i.category === cat.id).map((i) => (
+                                    <button
+                                      key={i.id}
+                                      type="button"
+                                      role="menuitem"
+                                      className={`top-nav-mega-item${activeSection === i.id ? " top-nav-mega-item--on" : ""}`}
+                                      onClick={() => { setGuestMenu(null); openSection(i.id); }}
+                                    >
+                                      <span className="top-nav-mega-ic" aria-hidden="true"><NavIcon d={i.d} size={18} /></span>
+                                      <span className="top-nav-mega-txt"><b>{t(i.labelKey)}</b></span>
+                                    </button>
+                                  ))}
+                                  {ci === NAV_CATEGORIES.length - 1 && (
+                                    <button
+                                      type="button"
+                                      role="menuitem"
+                                      className="top-nav-mega-item"
+                                      onClick={() => { setGuestMenu(null); setChartAnalyzeOpen(true); }}
+                                    >
+                                      <span className="top-nav-mega-ic" aria-hidden="true"><NavIcon d={["M4 9V4h5", "M15 4h5v5", "M20 15v5h-5", "M9 20H4v-5", "M8 15l3-4 3 2 3-4"]} size={18} /></span>
+                                      <span className="top-nav-mega-txt"><b>{t("nav.analyzeChart")}<span className="top-nav-gl-ai">ai</span></b></span>
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </nav>
               )}
               {/* Portfolio → the asset calculator (CMC's "Portfolio" link). */}
@@ -4699,6 +4770,15 @@ function AppDashboard({
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3 6.6 7 .7-5.3 4.7 1.6 7L12 17.3 5.7 21l1.6-7L2 9.3l7-.7z" /></svg>
                 {t("appShell.topNav.watchlist")}
               </button>
+              {activeSection === "news" ? (
+                // News page: Yahoo-style inline search with trending tickers.
+                <Suspense fallback={<div className="nhs" />}>
+                  <NewsHeaderSearch
+                    onSelectCoin={(symbol) => { openChartCoin(symbol, { recent: true, navigate: true }); }}
+                    onOpenFull={openGlobalSearch}
+                  />
+                </Suspense>
+              ) : (
               <button
                 ref={topNavSearchRef}
                 className="top-nav-search"
@@ -4717,6 +4797,7 @@ function AppDashboard({
                 </span>
                 <kbd className="top-nav-search-kbd" aria-hidden="true">⌘K</kbd>
               </button>
+              )}
               <div className="top-nav-icons">
                 {/* Every icon-button moved up here from .mch-right (the
                     ticker-strip row below) — this row (.top-nav-bar) only
@@ -5922,6 +6003,11 @@ function AppDashboard({
                 <FinanceNews
                   onSelectCoin={(symbol) => { openChartCoin(symbol, { recent: true, navigate: true }); }}
                   onOpenAuth={() => onOpenAuth()}
+                  onOpenUpgrade={onOpenUpgrade}
+                  onOpenWatchlist={() => {
+                    setActiveSection("markets");
+                    window.setTimeout(() => document.querySelector(".mst")?.scrollIntoView({ behavior: "smooth", block: "start" }), 120);
+                  }}
                   recentCoins={recentCoins}
                 />
               )}

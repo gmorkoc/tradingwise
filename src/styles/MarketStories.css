@@ -1,4 +1,8 @@
 /* Markets page (desktop): Coinbase-style stories carousel. */
+/* Android app: a flick's momentum carried the track past several cards
+   before snapping (iOS stops at the next one). Stop at every card. */
+html.is-android-app .mkst-panel,
+html.is-android-app .gmh-block .gmh > .gmh-card { scroll-snap-stop: always; }
 .mkst {
   --mkst-line: color-mix(in srgb, var(--color-text) 5%, transparent);
   --mkst-muted: color-mix(in srgb, var(--color-text) 62%, transparent);
