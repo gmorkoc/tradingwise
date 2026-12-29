@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import ReactDOM from "react-dom";
 import { BottomSheet } from "./BottomSheet";
+import { requestPaperTrade } from "./PaperTradingCard";
 import { isIAPAvailable, knownProVisionTrialEligible } from "../services/revenuecat";
 // iOS: Apple says this Apple ID gets no free trial (subscribed before).
 const pvNoAppleTrial = () => isIAPAvailable() && knownProVisionTrialEligible() === false;
@@ -55,6 +56,7 @@ import { analyseLiquidations, LEVERAGES_ALL } from "../utils/liquidationClusters
 import { starPattern, engulfing, threeSoldiers } from "../utils/candleShape";
 import { AstroSuggestions } from "./AstroSuggestions";
 import { CompactPriceView } from "./CompactPriceView";
+import { CompactChart } from "./CompactChart";
 import { CmcChart, CMC_RANGES, type CmcRange } from "./CmcChart";
 import { ProVisionHud, ProVisionSignalPanel } from "./ProVisionHud";
 import { useAIQuota } from "../hooks/useAIQuota";
@@ -374,6 +376,9 @@ export const TV_MENU_INTERVALS: TimeInterval[] = [
 ];
 // Phones (CMC app row): six in the row, the rest in Chart tools (⚙).
 const PHONE_IVS: TimeInterval[] = ["1min", "30min", "1h", "1day", "1week", "1month"];
+// Coin page's "Bitcoin to USD Chart" row only: no 1M there (still in
+// Chart tools → Interval), leaving room for the Compact icon.
+const CMC_ROW_IVS: TimeInterval[] = ["1min", "30min", "1h", "1day", "1week"];
 const TV_INTERVAL_LABEL: Record<TimeInterval, string> = {
   "1sec": "1s", "1min": "1m", "5min": "5m", "15min": "15m", "30min": "30m", "1h": "1h", "2h": "2h", "4h": "4h", "6h": "6h",
   "1day": "24h", "1week": "1W", "1month": "1M", "all": "All",
@@ -756,7 +761,8 @@ function calcEMALine(
 function paintLivePriceTag(series: any, bar: { open: number; close: number } | undefined) {
   if (!series || !bar) return;
   series.applyOptions({
-    lastValueVisible: true,
+    // The axis tag itself is the bigger, live .chart-live-tag overlay.
+    lastValueVisible: false,
     priceLineVisible: true,
     priceLineWidth: 1,
     priceLineStyle: 2,
@@ -1706,15 +1712,9 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   const [tvMenu, setTvMenu] = useState<null | "int" | "set">(null);
   // Phones, chart page: last tap on the chart (double-tap → Advance Chart).
   const phoneTapRef = useRef<{ t: number; x: number; y: number } | null>(null);
-  // Phones, chart page: an interval picked outside the visible row (e.g. 5m
-  // from Chart tools) takes the row's last slot until another one is picked.
-  const [phoneExtraIv, setPhoneExtraIv] = useState<TimeInterval | null>(null);
   // Phones, chart page: the header price row, and whether it's scrolled away.
   const cmchPriceRef = useRef<HTMLDivElement>(null);
   const [priceOff, setPriceOff] = useState(false);
-  useEffect(() => {
-    if (!PHONE_IVS.slice(0, -1).includes(interval)) setPhoneExtraIv(interval === PHONE_IVS[PHONE_IVS.length - 1] ? null : interval);
-  }, [interval]);
   // Desktop interval bar: the fixed TV_MAIN_INTERVALS row, then the ⌄
   // selector — it shows the picked interval only when that isn't in the row.
   const deskIv4: TimeInterval | null = TV_MAIN_INTERVALS.includes(interval) ? null : interval;
@@ -1933,6 +1933,26 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   const [toolsIndOpen, setToolsIndOpen] = useState(false);
   // Advance chart (mobile): the top-right Menu's dropdown (Reset / Save / Close).
   const [advMenuOpen, setAdvMenuOpen] = useState(false);
+  // Advance chart (phones / Duo folded): "Compact" view — a glanceable
+  // price + line screen (CompactChart.tsx) instead of the trading chart.
+  // Picked from that Menu; remembered.
+  // NOT remembered: the Advance Chart (e.g. double-tap from the coin page)
+  // always opens on the full chart; Compact only when switched on here.
+  const [advCompact, setAdvCompact] = useState(false);
+  useEffect(() => {
+    // Clear the old saved flag so nobody stays stuck in Compact.
+    try { localStorage.removeItem("advChart.compact"); localStorage.removeItem("chart.compact"); } catch { /* private mode */ }
+  }, []);
+  // Coin page (phones / Duo folded): Compact opens in a full-screen
+  // bottom sheet from the Chart tools sheet; closing the sheet turns it off.
+  const [compactSheetOpen, setCompactSheetOpen] = useState(false);
+  // Page-level flag while Compact is showing: the trading chart's bottom
+  // dock is rendered outside this container, so CSS hides it from <html>.
+  const advCompactShown = !!pageMode && !isDesktopWidth && advCompact;
+  useEffect(() => {
+    document.documentElement.classList.toggle("adv-compact", advCompactShown);
+    return () => document.documentElement.classList.remove("adv-compact");
+  }, [advCompactShown]);
   // Custom date range picker sits below the sheet — close the sheet so
   // it's visible when picked from the sheet's Date range row.
   useEffect(() => {
@@ -2244,6 +2264,12 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   // Desktop chart page: TradingView-style OHLC line (top-left of the chart).
   const ohlcRef = useRef<HTMLDivElement>(null);
   const ohlcRenderLatestRef = useRef<(() => void) | null>(null);
+  // Callback ref for the phone Advance Chart readout: that slot mounts after
+  // the chart's first OHLC write, so fill it the moment it appears.
+  const setOhlcEl = useCallback((el: HTMLDivElement | null) => {
+    (ohlcRef as { current: HTMLDivElement | null }).current = el;
+    if (el) requestAnimationFrame(() => ohlcRenderLatestRef.current?.());
+  }, []);
   const chartRef = useRef<IChartApi | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const candleRef = useRef<any>(null);
@@ -2359,9 +2385,10 @@ export const PriceChart: React.FC<PriceChartProps> = ({
   // 3 intervals (1h D W), the 4th slot is the ⌄ picker for the rest.
   const cmctIvs: TimeInterval[] = bookCompact ? ["1h", "1day", "1week"] : TV_MAIN_INTERVALS;
   const cmctIv4: TimeInterval | null = cmctIvs.includes(interval) ? null : interval;
-  // No order book at all on touch tablets / the Duo (iPad mini is 1133px
-  // sideways) — desktop and laptops only.
-  const NO_BOOK_MQ = "(hover: none) and (pointer: coarse) and (max-width: 1180px)";
+  // Touch tablets / the Duo get no book column: it's hidden by default and the
+  // toolbar's book icon opens it as a drawer. Covers iPad mini (1133px
+  // sideways) up to iPad Pro 13" (1376px sideways).
+  const NO_BOOK_MQ = "(hover: none) and (pointer: coarse) and (max-width: 1400px)";
   const [noBook, setNoBook] = useState(() => window.matchMedia(NO_BOOK_MQ).matches);
   useEffect(() => {
     const mql = window.matchMedia(NO_BOOK_MQ);
@@ -2369,7 +2396,18 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     mql.addEventListener("change", handler);
     return () => mql.removeEventListener("change", handler);
   }, []);
-  const showBook = !!pageMode && isDesktopWidth && !noBook && (!bookCompact || bookOpen);
+  // Any screen up to 1400px (iPad Pro 13" sideways is 1376px; also small
+  // laptops and browser device previews, which often don't report touch):
+  // the book column starts hidden and the toolbar's book icon shows it.
+  const BOOK_TOGGLE_MQ = "(max-width: 1400px)";
+  const [bookToggle, setBookToggle] = useState(() => window.matchMedia(BOOK_TOGGLE_MQ).matches);
+  useEffect(() => {
+    const mql = window.matchMedia(BOOK_TOGGLE_MQ);
+    const handler = (e: MediaQueryListEvent) => setBookToggle(e.matches);
+    mql.addEventListener("change", handler);
+    return () => mql.removeEventListener("change", handler);
+  }, []);
+  const showBook = !!pageMode && isDesktopWidth && !noBook && (!(bookCompact || bookToggle) || bookOpen);
   // Order-book column lift (see advStatsRef): re-measured whenever the
   // stats row or chart row changes size, or the window resizes.
   useEffect(() => {
@@ -3756,6 +3794,26 @@ export const PriceChart: React.FC<PriceChartProps> = ({
       cancelled = true;
     };
   }, [interval, refreshTrigger, coin]);
+
+  // ── Warm the other quick intervals in the background ────────────────────
+  // Once this chart has loaded, quietly fetch the interval-bar choices for
+  // the same coin, one at a time, so tapping one is instant (served from
+  // the candle cache). Starts a moment later and stops on coin change.
+  useEffect(() => {
+    if (loading || !hasLoadedOnce) return;
+    let stop = false;
+    const id = window.setTimeout(async () => {
+      for (const iv of TV_MAIN_INTERVALS) {
+        if (stop) return;
+        if (iv === interval) continue;
+        try {
+          if (FULL_HISTORY_IVS.has(iv)) await coinglass.getFullHistoryCandles(iv as "1day" | "1week" | "1month", coin);
+          else await coinglass.getHistoricalCandles(iv, coin, Number.MAX_SAFE_INTEGER);
+        } catch { /* best effort */ }
+      }
+    }, 1200);
+    return () => { stop = true; window.clearTimeout(id); };
+  }, [coin, loading, hasLoadedOnce, interval]);
 
   // ── Clear prediction + divergence on interval/coin change ────────────────
   useEffect(() => {
@@ -5160,7 +5218,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
       <button
         ref={intervalBtnRef}
         type="button"
-        className={`chart-depth-btn chart-fs-interval-btn${(isDesktopWidth ? intervalMenuOpen : intervalSheetOpen) ? " chart-depth-btn--active" : ""}`}
+        className={`chart-depth-btn chart-fs-interval-btn${(isDesktopWidth ? intervalMenuOpen : intervalSheetOpen) ? " chart-depth-btn--active" : ""}${pageMode && isDesktopWidth && !ADV_TV_INTERVALS.includes(interval) ? " chart-fs-interval-btn--on" : ""}`}
         onClick={() => {
           if (isDesktopWidth) {
             if (!intervalMenuOpen && intervalBtnRef.current) {
@@ -5728,28 +5786,25 @@ export const PriceChart: React.FC<PriceChartProps> = ({
               </button>
             ))}
           </div>
-          {/* Every interval (1s … All) — PRO ones open the upgrade. */}
-          <div className="cts-section-label">{t("priceChart.c.interval")}</div>
-          <div className="cts-ivs">
-            {TV_MENU_INTERVALS.map((iv) => {
-              const pro = PRO_INTERVALS.has(iv) && !isPaid;
-              return (
-                <button
-                  type="button"
-                  key={iv}
-                  className={`cts-iv${interval === iv ? " active" : ""}`}
-                  onClick={() => {
-                    hapticTap();
-                    if (pro) { setToolsSheetOpen(false); onOpenUpgrade?.("pro"); return; }
-                    setInterval(iv);
-                  }}
-                >
-                  {TV_INTERVAL_LABEL[iv]}
-                  {pro && <span className="cts-iv-pro">PRO</span>}
-                </button>
-              );
-            })}
-          </div>
+          {/* Interval: same dropdown row as the Advance Chart sheet →
+              the shared interval picker sheet. */}
+          <button
+            type="button"
+            className="date-range-sheet-item cts-row cts-select"
+            onClick={() => { hapticTap(); setToolsSheetOpen(false); setIntervalSheetOpen(true); }}
+          >
+            <span className="cts-row-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+            </span>
+            <span className="cts-row-text">
+              <span className="date-range-sheet-label">{t("priceChart.c.interval")}</span>
+              <span className="date-range-sheet-sub">{t(`priceChart.ivDesc.${interval}`)}</span>
+            </span>
+            <span className="cts-select-value">
+              {INTERVAL_SHORT[interval]}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><polyline points="6 9 12 15 18 9" /></svg>
+            </span>
+          </button>
           {/* "Indicators" row → opens its own sheet with the list.
               Not on the #trade chart (candle type + ProVision only). */}
           {!tradeChartLocked && (
@@ -5859,6 +5914,32 @@ export const PriceChart: React.FC<PriceChartProps> = ({
             </span>
             {toolsSwitch(showCompactView)}
           </button>
+          {/* Compact view (phones / Duo folded): name, big price and a
+              clean line chart in place of the candles. Remembered. */}
+          {!isDesktopWidth && (
+            <button
+              type="button"
+              className="date-range-sheet-item cts-row"
+              role="switch"
+              aria-checked={pageMode ? advCompact : compactSheetOpen}
+              onClick={() => {
+                hapticTap();
+                if (!pageMode) { setToolsSheetOpen(false); setCompactSheetOpen(true); return; }
+                const on = !advCompact;
+                setAdvCompact(on);
+                if (on) setToolsSheetOpen(false);
+              }}
+            >
+              <span className="cts-row-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M7 15l3-3 3 2 4-5" /></svg>
+              </span>
+              <span className="cts-row-text">
+                <span className="date-range-sheet-label">{t("priceChart.ts.compact")}</span>
+                <span className="date-range-sheet-sub">{t("priceChart.ts.compactSub")}</span>
+              </span>
+              {toolsSwitch(pageMode ? advCompact : compactSheetOpen)}
+            </button>
+          )}
           {onOpenDrawingTools && (
             <button
               type="button"
@@ -6173,6 +6254,26 @@ export const PriceChart: React.FC<PriceChartProps> = ({
               </span>
               <span className={`cts-switch${showGrid ? " cts-switch--on" : ""}`} aria-hidden="true"><i /></span>
             </button>
+            {/* Compact view (phones / Duo folded) — same switch as the
+                ☰ Menu item; the Menu's "Full chart" switches back. */}
+            {!isDesktopWidth && (
+              <button
+                type="button"
+                className="date-range-sheet-item cts-row"
+                role="switch"
+                aria-checked={advCompact}
+                onClick={() => { hapticTap(); setAdvCompact(!advCompact); }}
+              >
+                <span className="cts-row-icon">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="3" /><path d="M7 15l3-3 3 2 4-5" /></svg>
+                </span>
+                <span className="cts-row-text">
+                  <span className="date-range-sheet-label">{t("priceChart.ts.compact")}</span>
+                  <span className="date-range-sheet-sub">{t("priceChart.ts.compactSub")}</span>
+                </span>
+                <span className={`cts-switch${advCompact ? " cts-switch--on" : ""}`} aria-hidden="true"><i /></span>
+              </button>
+            )}
             {/* Indicators: one row (like Grid) → the shared Indicators screen. */}
             <button
               type="button"
@@ -7247,11 +7348,83 @@ export const PriceChart: React.FC<PriceChartProps> = ({
     />
   ) : null;
 
+  // Live price tag on the Y axis: a bigger, glowing pill that follows the
+  // last price and flashes green/red on each tick. Drawn over the price
+  // scale (the chart's own small last-value label is turned off in
+  // paintLivePriceTag; its dotted price line stays).
+  useEffect(() => {
+    const wrap = containerRef.current;
+    if (!wrap) return;
+    const tag = document.createElement("div");
+    tag.className = "chart-live-tag";
+    tag.setAttribute("aria-hidden", "true");
+    wrap.appendChild(tag);
+    let raf = 0, lastText = "", lastClose = NaN, flashT = 0;
+    // Glide: when the PRICE moves, the tag eases from where it was to the
+    // new level (offset decays each frame). Pans/zooms move the target
+    // itself, so the tag stays locked to the axis while you drag.
+    let shownY = NaN, offset = 0, glideClose = NaN, glideFrom = 0, glideAt = 0;
+    const GLIDE_MS = 520;
+    const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2); // easeInOutCubic
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const tick = () => {
+      raf = requestAnimationFrame(tick);
+      const series = candleRef.current, chart = chartRef.current;
+      const bar = lastCandlesRef.current[lastCandlesRef.current.length - 1];
+      const y = series && bar ? series.priceToCoordinate(bar.close) : null;
+      let w = 0;
+      try { w = chart ? chart.priceScale("right").width() : 0; } catch { w = 0; }
+      if (y == null || !(w > 0) || y < 0 || y > wrap.clientHeight) { tag.style.display = "none"; shownY = NaN; offset = 0; return; }
+      if (bar.close !== glideClose) {
+        // New price: slide from where the tag is now, eased in and out.
+        glideFrom = Number.isFinite(shownY) && !reduce ? shownY - y : 0;
+        glideAt = performance.now();
+        glideClose = bar.close;
+      }
+      const t = Math.min(1, (performance.now() - glideAt) / GLIDE_MS);
+      offset = glideFrom * (1 - ease(t));
+      shownY = y + offset;
+      tag.style.display = "";
+      tag.style.transform = `translateY(${shownY.toFixed(2)}px) translateY(-50%)`;
+      const up = bar.close >= bar.open;
+      tag.classList.toggle("chart-live-tag--down", !up);
+      let text = "";
+      try { text = series.priceFormatter().format(bar.close); } catch { text = String(bar.close); }
+      const widthChanged = tag.style.width !== `${w}px`;
+      if (widthChanged) tag.style.width = `${w}px`;
+      if (text !== lastText || widthChanged) {
+        if (text !== lastText) tag.textContent = text;
+        // Fit every digit inside the pill: start at the CSS size and step
+        // down (to 8px at most) until the number no longer overflows.
+        tag.style.fontSize = "";
+        let fs = parseFloat(getComputedStyle(tag).fontSize) || 13;
+        while (tag.scrollWidth > tag.clientWidth + 0.5 && fs > 8) {
+          fs -= 0.5;
+          tag.style.fontSize = `${fs}px`;
+        }
+      }
+      if (text !== lastText) {
+        lastText = text;
+        // Flash the direction of this tick (not the candle).
+        if (Number.isFinite(lastClose) && bar.close !== lastClose) {
+          tag.classList.remove("chart-live-tag--tick-up", "chart-live-tag--tick-down");
+          void tag.offsetWidth; // restart the animation
+          tag.classList.add(bar.close > lastClose ? "chart-live-tag--tick-up" : "chart-live-tag--tick-down");
+          window.clearTimeout(flashT);
+          flashT = window.setTimeout(() => tag.classList.remove("chart-live-tag--tick-up", "chart-live-tag--tick-down"), 700);
+        }
+        lastClose = bar.close;
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(flashT); tag.remove(); };
+  }, []);
+
   // ── Render ───────────────────────────────────────────────────────────────
   return (
     <div
       ref={chartSectionRef}
-      className={`price-chart-container${mobileTabs && mobileView !== "chart" ? " price-chart-container--mview-book" : ""}${sideColumn && !isFullscreen ? " price-chart-container--split" : ""}${isFullscreen ? " price-chart-container--fs" : ""}${loading ? " price-chart-container--loading" : ""}${pageMode ? " price-chart-container--page" : ""}${(pageTabContent || cmcHidesCandles) && !isFullscreen ? " price-chart-container--ctab" : ""}${phoneCmc ? " price-chart-container--phonecmc" : ""}`}
+      className={`price-chart-container${mobileTabs && mobileView !== "chart" ? " price-chart-container--mview-book" : ""}${sideColumn && !isFullscreen ? " price-chart-container--split" : ""}${isFullscreen ? " price-chart-container--fs" : ""}${loading ? " price-chart-container--loading" : ""}${pageMode ? " price-chart-container--page" : ""}${(pageTabContent || cmcHidesCandles) && !isFullscreen ? " price-chart-container--ctab" : ""}${phoneCmc ? " price-chart-container--phonecmc" : ""}${pageMode && !isDesktopWidth && advCompact ? " price-chart-container--compact" : ""}`}
     >
       <div
         ref={isFullscreen ? fsScrollRef : undefined}
@@ -7306,21 +7479,26 @@ export const PriceChart: React.FC<PriceChartProps> = ({
         {pageMode && isDesktopWidth && (
           <div ref={advToolbarRef} className={`chart-tv-toolbar${showBook ? " chart-tv-toolbar--book" : ""}`}>
             <div className="chart-tv-toolbar-left">
+              {/* Coin picker: the soft pill the chart overlay used to carry
+                  (icon · "BTCUSD" · chevron). */}
               <button
                 type="button"
-                className="chart-tv-symbol"
+                className="chart-tv-coinpill chart-tv-ohlc-pick chart-coin-pick"
+                aria-label={t("priceChart.switchCoin")}
                 onClick={(e) => onOpenCoinPicker?.(e.currentTarget)}
               >
                 <span
-                  className="chart-tv-symbol-icon"
+                  className="chart-tv-ohlc-icon"
                   style={{ background: COIN_COLORS[coin] ?? "var(--pc-accent)" }}
                 >
                   {COIN_GLYPHS[coin] ?? coin[0]}
                 </span>
-                {coin}USD
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="6 9 12 15 18 9" />
-                </svg>
+                <span className="chart-tv-ohlc-title">
+                  {coin}USD
+                </span>
+                <span className="chart-coin-pick-chev" aria-hidden="true">
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                </span>
               </button>
               {/* Four quick picks (1h D W M), then the ⏱ full menu. */}
               <span className="chart-tv-ivs">
@@ -7370,7 +7548,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                   (left of the clock) — see .chart-range-bar below. */}
             </div>
             <div className="chart-tv-toolbar-right">
-              {bookCompact && !noBook && (
+              {(bookCompact || bookToggle || noBook) && (
                 <button
                   type="button"
                   className={`chart-tv-book-btn${bookOpen ? " chart-tv-book-btn--on" : ""}`}
@@ -7892,7 +8070,8 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                 ⚙ always stays. */}
             {phoneCmc && !cmcLineView && (
               <div className="cmct-ranges cmct-ivrow" role="tablist" aria-label={t("chartBar.interval", "Interval")}>
-                {[...PHONE_IVS.slice(0, -1), phoneExtraIv ?? PHONE_IVS[PHONE_IVS.length - 1]].map((iv) => {
+                {/* Fixed five — 1M and the rest are picked in Chart tools. */}
+                {CMC_ROW_IVS.map((iv) => {
                   const pro = PRO_INTERVALS.has(iv) && !isPaid;
                   return (
                     <button
@@ -7945,6 +8124,27 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" /></svg>
                   </button>
                 )}
+                {/* Compact view — opens the full-screen Compact sheet. */}
+                <button
+                  type="button"
+                  className={`cmct-rbtn cmct-rbtn--icon${(pageMode ? advCompact : compactSheetOpen) ? " cmct-rbtn--on" : ""}`}
+                  aria-label={t("priceChart.ts.compact")}
+                  onClick={() => {
+                    hapticTap();
+                    if (pageMode) setAdvCompact(!advCompact); else setCompactSheetOpen(true);
+                  }}
+                >
+                  {/* Blue, like ⚡ (green) and ✦ (purple) have their own. */}
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="url(#cmctCompactGrad)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="cmctCompactGrad" x1="12" y1="2" x2="12" y2="22" gradientUnits="userSpaceOnUse">
+                        <stop offset="0" stopColor="#60a5fa" />
+                        <stop offset="1" stopColor="#2563eb" />
+                      </linearGradient>
+                    </defs>
+                    <rect x="3" y="3" width="18" height="18" rx="3" /><path d="M7 15l3-3 3 2 4-5" />
+                  </svg>
+                </button>
                 <button
                   type="button"
                   className="cmct-rbtn cmct-rbtn--icon"
@@ -8873,6 +9073,26 @@ export const PriceChart: React.FC<PriceChartProps> = ({
               <OrderBook coin={coin} embedded terminal />
             </aside>
           )}
+          {/* Touch tablets (iPad mini, iPhone Duo): no book column — the
+              toolbar's book icon opens it as a drawer over the chart, the
+              same way the ProVision panel opens. Tap the backdrop to close. */}
+          {pageMode && isDesktopWidth && noBook && bookOpen && ReactDOM.createPortal(
+            <>
+              <div className="adv-book-backdrop" onClick={() => setBookOpen(false)} aria-hidden="true" />
+              <aside className="adv-book-drawer" role="dialog" aria-label={t("priceChart.tabs.orderbook")}>
+                <button
+                  type="button"
+                  className="adv-book-drawer-close"
+                  onClick={() => setBookOpen(false)}
+                  aria-label={t("common.close")}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                </button>
+                <OrderBook coin={coin} embedded terminal />
+              </aside>
+            </>,
+            document.body,
+          )}
           </div>
           {/* Reference-match (TradingView desktop chart) — interval-range
               bar docked at the bottom of the page instead of only living
@@ -9020,29 +9240,8 @@ export const PriceChart: React.FC<PriceChartProps> = ({
             const changeUp = (dayChangeAbs ?? 0) >= 0;
             return (
               <div className="chart-tv-ohlc-overlay">
+                {/* No coin pill here: the toolbar / app header already has the picker. */}
                 <div className="chart-tv-ohlc-row">
-                  {/* Coin icon + title: tap to switch coin. */}
-                  <span
-                    className="chart-tv-ohlc-pick chart-coin-pick"
-                    role="button"
-                    tabIndex={0}
-                    aria-label={t("priceChart.switchCoin")}
-                    onClick={(e) => onOpenCoinPicker?.(e.currentTarget)}
-                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpenCoinPicker?.(e.currentTarget); } }}
-                  >
-                    <span
-                      className="chart-tv-ohlc-icon"
-                      style={{ background: COIN_COLORS[coin] ?? "var(--pc-accent)" }}
-                    >
-                      {COIN_GLYPHS[coin] ?? coin[0]}
-                    </span>
-                    <span className="chart-tv-ohlc-title">
-                      {t("priceChart.tvTitle", { name: COIN_FULL_NAME[coin] ?? coin, iv: INTERVAL_SHORT[interval] })}
-                    </span>
-                    <span className="chart-coin-pick-chev" aria-hidden="true">
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
-                    </span>
-                  </span>
                   <span className={`chart-tv-ohlc-dot${changeUp ? " up" : " down"}`} />
                   <span className="chart-tv-ohlc-values">
                     {t("priceChart.ohlc.o")}<b>{formatLivePrice(lastCandle.open)}</b>{" "}
@@ -9058,23 +9257,18 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                     </span>
                   </span>
                 </div>
+                {/* Paper trade: opens the Paper Trading panel on that side
+                    (sign-in prompt there when signed out). */}
                 <div className="chart-tv-ticket-row">
-                  <button
-                    type="button"
-                    className="chart-tv-sell-box"
-                    onClick={() => document.querySelector<HTMLButtonElement>(".ta-trigger")?.click()}
-                  >
-                    <span className="chart-tv-ticket-price">{formatLivePrice(live)}</span>
-                    <span className="chart-tv-ticket-label">{t("priceChart.sellCaps")}</span>
-                  </button>
-                  <span className="chart-tv-ticket-mid">0.00</span>
-                  <button
-                    type="button"
-                    className="chart-tv-buy-box"
-                    onClick={() => document.querySelector<HTMLButtonElement>(".ta-trigger")?.click()}
-                  >
-                    <span className="chart-tv-ticket-price">{formatLivePrice(live)}</span>
+                  <span className="chart-tv-ticket-title">{t("paperTrading.title")}</span>
+                  <button type="button" className="chart-tv-buy-box" onClick={() => requestPaperTrade("buy")}>
                     <span className="chart-tv-ticket-label">{t("priceChart.buyCaps")}</span>
+                    <span className="chart-tv-ticket-price">{formatLivePrice(live)}</span>
+                  </button>
+                  <span className="chart-tv-ticket-mid">{t("common.or")}</span>
+                  <button type="button" className="chart-tv-sell-box" onClick={() => requestPaperTrade("sell")}>
+                    <span className="chart-tv-ticket-label">{t("priceChart.sellCaps")}</span>
+                    <span className="chart-tv-ticket-price">{formatLivePrice(live)}</span>
                   </button>
                 </div>
               </div>
@@ -9103,7 +9297,7 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                 </div>
               )}
               {!cmcHidesCandles && (
-                <div className="chart-ohlc chart-ohlc--phone chart-ohlc--inline" ref={ohlcRef} aria-live="off" />
+                <div className="chart-ohlc chart-ohlc--phone chart-ohlc--inline" ref={setOhlcEl} aria-live="off" />
               )}
             </div>
           )}
@@ -9124,6 +9318,17 @@ export const PriceChart: React.FC<PriceChartProps> = ({
               {t("priceChart.menu")}
             </button>
           )}
+          {pageMode && !isDesktopWidth && advCompact && (
+            <CompactChart
+              coin={coin}
+              name={COIN_FULL_NAME[coin] ?? coin}
+              glyph={COIN_GLYPHS[coin] ?? coin[0]}
+              color={COIN_COLORS[coin] ?? "#6366f1"}
+              theme={theme === "light" ? "light" : "dark"}
+              isPaid={isPaid}
+              onUpgrade={() => onOpenUpgrade?.("pro")}
+            />
+          )}
           {pageMode && !isDesktopWidth && advMenuOpen && (
             <>
               {/* Tap outside closes it. */}
@@ -9137,6 +9342,13 @@ export const PriceChart: React.FC<PriceChartProps> = ({
                         <path key="a" d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z" />,
                       ] as const]
                     : []),
+                  [
+                    advCompact ? t("priceChart.advMenu.compactOff") : t("priceChart.advMenu.compactOn"),
+                    () => setAdvCompact(!advCompact),
+                    advCompact
+                      ? <><path key="a" d="M8 3v4M6 7h4v9H6zM8 16v5M16 4v5M14 9h4v6h-4zM16 15v4" /></>
+                      : <><path key="a" d="M3 3v18h18" /><path key="b" d="m7 15 4-5 3 3 5-7" /></>,
+                  ],
                   [t("priceChart.advMenu.reset"), () => handleResetView(), <><path key="a" d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path key="b" d="M3 3v5h5" /></>],
                   [t("chart.save"), () => handleScreenshot(), <><path key="a" d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle key="b" cx="12" cy="13" r="4" /></>],
                   [t("priceChart.advMenu.close"), () => toggleFullscreen(), <><line key="a" x1="18" y1="6" x2="6" y2="18" /><line key="b" x1="6" y1="6" x2="18" y2="18" /></>],
@@ -10530,6 +10742,34 @@ export const PriceChart: React.FC<PriceChartProps> = ({
         )}
         {intervalSheetPortal}
         {toolsSheetPortal}
+        {compactSheetOpen && !pageMode && (
+          <BottomSheet
+            open
+            onClose={() => setCompactSheetOpen(false)}
+            // No title — just ← back to the chart (closes the sheet).
+            title={
+              <button type="button" className="cc-back" aria-label={t("common.back", "Back")} onClick={() => setCompactSheetOpen(false)}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>
+              </button>
+            }
+            hideClose
+            ariaLabel={t("priceChart.ts.compact")}
+            className="cc-sheet"
+            bodyClassName="cc-sheet-body"
+            startFull
+          >
+            <CompactChart
+              coin={coin}
+              name={COIN_FULL_NAME[coin] ?? coin}
+              glyph={COIN_GLYPHS[coin] ?? coin[0]}
+              color={COIN_COLORS[coin] ?? "#6366f1"}
+              theme={theme === "light" ? "light" : "dark"}
+              isPaid={isPaid}
+              onUpgrade={() => { setCompactSheetOpen(false); onOpenUpgrade?.("pro"); }}
+              inline
+            />
+          </BottomSheet>
+        )}
         <IndicatorPicker
           open={toolsIndOpen}
           onClose={() => setToolsIndOpen(false)}

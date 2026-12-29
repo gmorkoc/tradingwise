@@ -124,7 +124,6 @@ export function DepthWalls({ chartRef, seriesRef, hostRef, coin, isDark }: Props
     return s === "all" || (s && s in EX_NAME) ? s : "all";
   });
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const [scaleW, setScaleW] = useState(60);
 
   useEffect(() => {
     const el = hostRef.current;
@@ -224,7 +223,6 @@ export function DepthWalls({ chartRef, seriesRef, hostRef, coin, isDark }: Props
       const key = `${w}x${h}|${sw}|${topPrice}|${botPrice}|${isDark}|${version}`;
       if (key === lastKey) return;
       lastKey = key;
-      setScaleW((cur) => (cur === sw ? cur : sw));
 
       const dpr = window.devicePixelRatio || 1;
       if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
@@ -322,11 +320,12 @@ export function DepthWalls({ chartRef, seriesRef, hostRef, coin, isDark }: Props
   }, [chartRef, seriesRef, hostRef, coin, isDark, labels, source]);
 
   if (!host) return null;
-  // Exchange picker, docked top-right of the plot (left of the price scale).
+  // Exchange picker, docked top-right over the price scale, right above its
+  // first labels (clear of the level tags that hang off the scale).
   return createPortal(
     <label
       className={`chart-depth-src${isDark ? "" : " chart-depth-src--light"}`}
-      style={{ right: scaleW + 8 }}
+      style={{ right: 6 }}
       onPointerDown={(e) => e.stopPropagation()}
     >
       <span className="chart-depth-src-dot" aria-hidden="true" />

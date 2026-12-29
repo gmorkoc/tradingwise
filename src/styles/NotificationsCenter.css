@@ -20,9 +20,6 @@
   z-index: 600001;
   width: 100%;
   max-width: 420px;
-  /* Not full-height anymore — sized to comfortably fit ~10 items (header
-     + 10 × ~64px rows), capped against short windows too; .notif-list
-     below already has its own overflow-y:auto for anything past that. */
   max-height: min(720px, 90vh);
   box-sizing: border-box;
   background: var(--color-background);
@@ -61,6 +58,8 @@
     border-top-left-radius: 3px;
     z-index: 1;
   }
+  /* The dropdown keeps its rounded corners on the scrolling list. */
+  .notif-panel--drop .notif-list { border-radius: 0 0 14px 14px; }
 }
 @keyframes notif-drop-in { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
 @media (max-width: 640px) {
@@ -79,150 +78,203 @@
   to   { transform: translateY(0); }
 }
 
-.notif-panel-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-  padding: max(16px, var(--native-safe-area-top, env(safe-area-inset-top))) 18px 12px;
-  border-bottom: 1px solid var(--color-border);
-  flex-shrink: 0;
-}
-.notif-panel-title {
-  display: block;
-  font-size: 1rem;
-  font-weight: 800;
-  color: var(--color-text);
-}
-.notif-panel-sub {
-  display: block;
-  font-size: 0.72rem;
-  color: var(--color-text-muted);
-  margin-top: 2px;
-}
-.notif-panel-header-actions {
-  display: flex;
+/* ── Header: round ← back · centred title · round ⚙ settings ── */
+.notif-head {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  padding: max(14px, var(--native-safe-area-top, env(safe-area-inset-top))) 16px 10px;
   flex-shrink: 0;
 }
-.notif-mark-all {
-  border: none;
-  background: transparent;
-  color: var(--color-text-secondary);
-  font-size: 0.7rem;
-  font-weight: 700;
-  padding: 5px 8px;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: color 0.15s;
-}
-.notif-mark-all:hover { color: var(--color-text); }
-.notif-panel-close {
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  font-size: 1.15rem;
-  cursor: pointer;
-  padding: 4px 6px;
-  flex-shrink: 0;
-}
-.notif-panel-close:hover { color: var(--color-text); }
-
-.notif-list {
-  flex: 1;
-  padding: 8px 8px max(8px, var(--native-safe-area-bottom, env(safe-area-inset-bottom)));
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  overflow-y: auto;
-}
-
-.notif-empty {
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
+.notif-head-title {
   text-align: center;
-  padding: 28px 16px;
-  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--color-text);
+  letter-spacing: -0.01em;
 }
-
-.notif-item {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  width: 100%;
+.notif-round-btn {
+  all: unset;
   box-sizing: border-box;
-  text-align: left;
-  border: none;
-  background: transparent;
-  border-radius: 12px;
-  padding: 10px 12px;
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.notif-item:hover { background: var(--color-input-bg); }
-.notif-item--unread { background: color-mix(in srgb, var(--color-primary) 7%, transparent); }
-.notif-item--unread:hover { background: color-mix(in srgb, var(--color-primary) 12%, transparent); }
-
-.notif-item-icon {
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
+  color: var(--color-text);
+  background: var(--color-surface-alt, rgba(127, 127, 127, 0.14));
+  border: 1px solid color-mix(in srgb, var(--color-text) 10%, transparent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s, transform 0.1s;
+}
+.notif-round-btn:active { transform: scale(0.94); }
+.notif-round-btn--ghost { visibility: hidden; }
+
+/* ── Tabs: plain labels, the selected one in a grey pill ── */
+.notif-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px 16px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.notif-tabs::-webkit-scrollbar { display: none; }
+.notif-tab {
+  all: unset;
+  flex-shrink: 0;
+  padding: 0 16px;
+  height: 38px;
+  line-height: 38px;
+  border-radius: 999px;
   font-size: 0.95rem;
-  background: var(--color-surface-alt);
+  font-weight: 500;
+  color: var(--color-text);
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Selected tab: a clearly visible pill (the surface colour alone was too
+   close to the page background to read as selected). */
+.notif-tab { color: var(--color-text-muted); }
+.notif-tab--on {
+  background: color-mix(in srgb, var(--color-text) 14%, transparent);
+  color: var(--color-text);
+  font-weight: 700;
 }
 
-.notif-item-body {
+/* ── List ── */
+.notif-list {
+  flex: 1;
+  min-height: 0;
+  padding: 2px 16px calc(96px + var(--native-safe-area-bottom, env(safe-area-inset-bottom)));
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.notif-panel--drop .notif-list { padding-bottom: 14px; }
+
+.notif-empty {
+  font-size: 0.88rem;
+  color: var(--color-text-muted);
+  text-align: center;
+  padding: 36px 16px;
+  margin: 0;
+}
+
+.notif-group { display: flex; flex-direction: column; gap: 0; }
+.notif-group + .notif-group { margin-top: 14px; }
+.notif-group-head { padding: 0 6px 4px; }
+.notif-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 20px;
+}
+.notif-group-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--color-text);
+  letter-spacing: -0.01em;
+}
+.notif-mark-all {
+  all: unset;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.notif-mark-all:hover { color: var(--color-text); }
+
+/* ── Card: avatar · title (+ time, blue unread dot) · body ── */
+.notif-card {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  width: 100%;
+  /* No border, tighter padding — rows instead of boxed cards. */
+  padding: 12px 6px;
+  gap: 12px;
+  border-radius: 16px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s;
+}
+/* Thin divider between rows (not after the last in a section). */
+.notif-card + .notif-card { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--color-text) 5%, transparent); border-radius: 0; }
+.notif-card:active { background: color-mix(in srgb, var(--color-text) 5%, transparent); }
+@media (hover: hover) { .notif-card:hover { background: color-mix(in srgb, var(--color-text) 4%, transparent); } }
+
+.notif-card-avatar {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+.notif-card-avatar--type { background: var(--color-surface-alt, rgba(127, 127, 127, 0.18)); color: var(--color-text); font-weight: 400; }
+.notif-card-avatar--whale { background: #2563eb; font-size: 1.05rem; }
+
+.notif-card-main {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 6px;
 }
-.notif-item-title {
-  font-size: 0.85rem;
-  font-weight: 700;
+.notif-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.notif-card-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
   color: var(--color-text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.notif-item-text {
-  font-size: 0.76rem;
-  color: var(--color-text-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* A plain flex row, not the dot's own absolute positioning over the top-
-   right corner — that collided with this text directly (the dot doesn't
-   know how wide "8m ago" vs. "2d ago" actually renders, so it just sat on
-   top of whatever was there). Gap between them keeps the two apart
-   regardless of timestamp length. */
-.notif-item-meta {
+.notif-card-title--up { color: var(--color-text); }
+.notif-card-title--down { color: var(--color-text); }
+.notif-card-when {
   flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-top: 2px;
-}
-.notif-item-time {
-  font-size: 0.68rem;
+  font-size: 0.7rem;
   color: var(--color-text-muted);
   white-space: nowrap;
 }
-
-.notif-item-dot {
+.notif-card-dot {
   flex-shrink: 0;
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--color-primary);
+  background: #6b8cff;
+}
+.notif-card-body {
+  font-size: 0.8rem;
+  line-height: 1.38;
+  color: var(--color-text-secondary, var(--color-text));
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }

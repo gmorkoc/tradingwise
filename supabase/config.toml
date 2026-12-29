@@ -398,6 +398,9 @@ verify_jwt = false
 [functions.macro-news-push]
 verify_jwt = false
 
+[functions.live-activity-push]
+verify_jwt = false
+
 [functions.upgrade-reminder-push]
 verify_jwt = false
 

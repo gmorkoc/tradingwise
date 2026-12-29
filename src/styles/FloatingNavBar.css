@@ -207,6 +207,16 @@ html[data-theme="light"] .fnb-item--active { color: #1e1b2e; }
    "News" past its rounded end. Items may shrink and the orb's margins
    tighten there. Regular iPhones never get the class — unchanged. */
 html.has-side-strip .fnb-item { min-width: 0; }
+/* Folded Duo: the nav runs vertically in the native side strip instead
+   (html.has-strip-nav, set by MainViewController.swift), so the floating
+   bar is hidden. */
+html.has-strip-nav .fnb-bar { display: none; }
+/* …and the header's ☰ menu (the ‹ back state stays) and notifications bell
+   move up into the strip too. */
+/* (!important + full selector: the phone header forces these buttons to
+   display: inline-flex !important in App.css.) */
+html.has-strip-nav body .main-coin-header .mch-left .mch-menu-btn.mch-nav-btn:not(.mch-nav-btn--back),
+html.has-strip-nav body .main-coin-header .mch-right .mch-notif-feed-btn { display: none !important; }
 @media (max-width: 400px) {
   html.has-side-strip .fnb-agent-item { margin: 0 8px; }
 }

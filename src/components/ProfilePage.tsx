@@ -27,6 +27,8 @@ import "../styles/ProfilePage.css";
 
 interface ProfilePageProps {
   isOpen: boolean;
+  /** Open on this tab (e.g. Notifications ⚙ → "notifications"). */
+  initialTab?: "notifications";
   onClose: () => void;
   onOpenUpgrade: () => void;
 }
@@ -127,7 +129,7 @@ function eventLabel(t: (k: string, opts?: Record<string, unknown>) => string, ev
 }
 
 
-export const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, onOpenUpgrade }) => {
+export const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, initialTab, onClose, onOpenUpgrade }) => {
   const { t } = useTranslation();
   const { user, profile: authProfile, tier, refreshProfile, session, signOut } = useAuth();
   const { used, limit, isPaid } = useAIQuota();
@@ -266,7 +268,8 @@ export const ProfilePage: React.FC<ProfilePageProps> = ({ isOpen, onClose, onOpe
   // keeping the form fields themselves up to date instead.
   useEffect(() => {
     if (!isOpen) return;
-    setTab("overview");
+    // Opened from Notifications ⚙ → straight to the Notifications tab.
+    setTab(initialTab ?? "overview");
     setProfileSaved(false); setProfileError("");
     setPwSaved(false); setPwError("");
     setNewPw(""); setConfirmPw("");

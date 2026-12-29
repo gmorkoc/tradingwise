@@ -185,13 +185,20 @@
       "gettingReady": "Ses hazırlanıyor…",
       "speaking": "Konuşuyor — durdurmak için dokun"
     },
+    "quick": {
+      "greeting": "Bugün sana nasıl yardımcı olabilirim? Herhangi bir coini sor.",
+      "openChart": "{{coin}} grafiğini aç",
+      "openChat": "Sohbeti aç",
+      "askMore": "Daha fazla sor",
+      "now": "şimdi"
+    },
     "composer": {
       "pendingImageAlt": "Analiz edilecek grafik ekran görüntüsü",
       "removeImage": "Eklenen görseli kaldır",
       "cancelRecording": "Kaydı iptal et",
       "attachImage": "Görsel ekle",
       "listening": "Dinleniyor…",
-      "placeholder": "Agent ready'ye sor",
+      "placeholder": "Kriptoyla ilgili bana her şeyi sor",
       "stopRecording": "Kaydı durdur",
       "speakToAgent": "Agent ile konuş",
       "send": "Gönder",

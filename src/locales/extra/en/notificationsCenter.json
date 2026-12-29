@@ -9,6 +9,17 @@
     "now": "now",
     "minsAgo": "{{n}}m ago",
     "hoursAgo": "{{n}}h ago",
-    "daysAgo": "{{n}}d ago"
+    "daysAgo": "{{n}}d ago",
+    "back": "Back",
+    "settings": "Notification settings",
+    "tabs": { "all": "All", "prices": "Prices", "signals": "Signals", "news": "News", "whales": "Whale alerts" },
+    "today": "Today",
+    "last7": "Last 7 Days",
+    "earlier": "Earlier",
+    "emptyTab": "Nothing here yet.",
+    "emptyWhales": "No whale alerts yet — large BTC transfers spotted while the app is open will show up here.",
+    "whaleTitle": "{{amount}} BTC whale transfer",
+    "bullish": "Bullish",
+    "bearish": "Bearish"
   }
 }

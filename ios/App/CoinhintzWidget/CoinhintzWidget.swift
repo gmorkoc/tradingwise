@@ -1,6 +1,8 @@
 import WidgetKit
 import SwiftUI
 import AppIntents
+import ActivityKit
+import Charts
 
 // Coinhintz Home Screen widgets (Coinbase-style: clean system background,
 // coin logo left, price + change right, "As of … ago" footer).
@@ -107,6 +109,16 @@ private func tr(_ key: String, _ lang: String) -> String {
                          "tr": "Agent ready Elite'e dahildir"],
         "signIn": ["en": "Sign in", "es": "Iniciar sesión", "it": "Accedi", "tr": "Giriş yap"],
         "seePlans": ["en": "See Elite", "es": "Ver Elite", "it": "Vedi Elite", "tr": "Elite'i gör"],
+        // Live Activity
+        "live": ["en": "Live", "es": "En vivo", "it": "Live", "tr": "Canlı"],
+        "h24": ["en": "24h", "es": "24 h", "it": "24h", "tr": "24s"],
+        "livePrice": ["en": "%@ Live Price", "es": "Precio de %@ en vivo", "it": "Prezzo live di %@", "tr": "%@ Canlı Fiyat"],
+        "price": ["en": "Price", "es": "Precio", "it": "Prezzo", "tr": "Fiyat"],
+        "high": ["en": "24h High", "es": "Máx. 24 h", "it": "Max 24h", "tr": "24s Yüksek"],
+        "low": ["en": "24h Low", "es": "Mín. 24 h", "it": "Min 24h", "tr": "24s Düşük"],
+        "vol": ["en": "24h Vol", "es": "Vol. 24 h", "it": "Vol 24h", "tr": "24s Hacim"],
+        "updated": ["en": "Updated", "es": "Actualizado", "it": "Aggiornato", "tr": "Güncellendi"],
+        "now": ["en": "Now", "es": "Ahora", "it": "Ora", "tr": "Şimdi"],
     ]
     return table[key]?[lang] ?? table[key]?["en"] ?? key
 }
@@ -952,5 +964,415 @@ struct CoinhintzWidgets: WidgetBundle {
         SearchWidget()
         AgentWidget()
         AppIconWidget()
+        PriceLiveActivity()
+    }
+}
+
+// MARK: - Live Activity: live price in the Dynamic Island / Lock Screen
+//
+// Started by the app (WidgetBridgePlugin.startPriceActivity) when it goes
+// to the background; updated by the app while open and by server pushes
+// (live-activity-push) while it's closed. The attributes type must match
+// the copy in WidgetBridgePlugin.swift exactly (same name and fields).
+
+struct PriceActivityAttributes: ActivityAttributes {
+    public struct ContentState: Codable, Hashable {
+        var price: Double
+        var changePct: Double
+        var updatedAt: Date
+        // 24h stats (optional: older pushes / app builds don't send them).
+        var high: Double? = nil
+        var low: Double? = nil
+        var volume: Double? = nil
+        // Last 24h of hourly closes (oldest first) and the first one's time.
+        var spark: [Double]? = nil
+        var sparkStart: Date? = nil
+    }
+    var symbol: String
+    var name: String
+}
+
+private func liveChange(_ c: Double) -> Color { c >= 0 ? up : down }
+
+/// The coin's logo (cached in the App Group by the app); a lettered circle
+/// until it's there.
+private struct LiveCoinAvatar: View {
+    var symbol: String
+    var size: CGFloat
+    var body: some View {
+        if let f = iconFile(symbol), let img = UIImage(contentsOfFile: f.path) {
+            Image(uiImage: img).resizable().scaledToFit()
+                .frame(width: size, height: size)
+                .clipShape(Circle())
+        } else {
+            Circle().fill(Color.white.opacity(0.18))
+                .frame(width: size, height: size)
+                .overlay(Text(String(symbol.prefix(1))).font(.system(size: size * 0.5, weight: .bold)).foregroundStyle(.white))
+        }
+    }
+}
+
+/// "● Live" — green dot that pulses, plus the word.
+private struct LiveBadge: View {
+    var lang: String
+    var body: some View {
+        HStack(spacing: 4) {
+            // Glowing "on air" dot: soft halo, ring, bright core.
+            let g = Color(red: 0.2, green: 0.86, blue: 0.45)
+            ZStack {
+                Circle().fill(g.opacity(0.22)).frame(width: 13, height: 13)
+                Circle().stroke(g.opacity(0.5), lineWidth: 1).frame(width: 10, height: 10)
+                Circle().fill(g).frame(width: 6, height: 6).shadow(color: g, radius: 3)
+            }
+            .frame(width: 13, height: 13)
+            Text(tr("live", lang)).font(.caption2.weight(.semibold))
+        }
+    }
+}
+
+/// The Coinhintz "C" (mint top arc, white bottom arc, open on the right)
+/// with the live coin's logo sitting inside it — the island's brand mark.
+private struct LiveBrandCoin: View {
+    var symbol: String
+    var size: CGFloat = 20
+    var body: some View {
+        let w = size * 0.13
+        let r = size / 2 - w / 2
+        let c = CGPoint(x: size / 2, y: size / 2)
+        ZStack {
+            Path { p in p.addArc(center: c, radius: r, startAngle: .degrees(-40), endAngle: .degrees(-180), clockwise: true) }
+                .stroke(mint, style: StrokeStyle(lineWidth: w, lineCap: .round))
+            Path { p in p.addArc(center: c, radius: r, startAngle: .degrees(180), endAngle: .degrees(40), clockwise: true) }
+                .stroke(Color.white, style: StrokeStyle(lineWidth: w, lineCap: .round))
+            LiveCoinAvatar(symbol: symbol, size: size * 0.56)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// One stat column on the Lock Screen activity: small label over value.
+private struct LiveStat: View {
+    var label: String
+    var value: String
+    var color: Color = .white
+    var body: some View {
+        VStack(spacing: 3) {
+            Text(label).font(.caption2).foregroundStyle(.white.opacity(0.6)).lineLimit(1)
+            Text(value).font(.subheadline.weight(.semibold)).monospacedDigit().foregroundStyle(color)
+                .lineLimit(1).minimumScaleFactor(0.7)
+        }
+    }
+}
+
+/// 24h price line: hourly closes, then the live price at "Now". Hour labels
+/// along the bottom (7PM · 1AM · 7AM · Now), a soft fill under the line and
+/// a dot on the live price — like the meteor-shower activity.
+private struct LiveSparkChart: View {
+    var closes: [Double]
+    var start: Date
+    var price: Double
+    var now: Date
+    var color: Color
+    var nowLabel: String
+    var body: some View {
+        let pts: [(Date, Double)] = closes.enumerated().map { (start.addingTimeInterval(Double($0.offset) * 3600), $0.element) }
+            + [(max(now, start.addingTimeInterval(Double(closes.count - 1) * 3600)), price)]
+        let ys = pts.map(\.1)
+        let lo = ys.min() ?? 0, hi = ys.max() ?? 1
+        let pad = max((hi - lo) * 0.12, hi * 0.0005)
+        let last = pts[pts.count - 1]
+        Chart {
+            ForEach(Array(pts.enumerated()), id: \.offset) { _, p in
+                AreaMark(x: .value("t", p.0), yStart: .value("lo", lo - pad), yEnd: .value("p", p.1))
+                    .interpolationMethod(.catmullRom)
+                    .foregroundStyle(LinearGradient(colors: [color.opacity(0.35), color.opacity(0)], startPoint: .top, endPoint: .bottom))
+                LineMark(x: .value("t", p.0), y: .value("p", p.1))
+                    .interpolationMethod(.catmullRom)
+                    .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round))
+                    .foregroundStyle(color)
+            }
+            // Live price: glowing halo, coloured ring, white core.
+            PointMark(x: .value("t", last.0), y: .value("p", last.1))
+                .symbolSize(260).foregroundStyle(color.opacity(0.22))
+            PointMark(x: .value("t", last.0), y: .value("p", last.1))
+                .symbolSize(90).foregroundStyle(color.opacity(0.55))
+            PointMark(x: .value("t", last.0), y: .value("p", last.1))
+                .symbolSize(34).foregroundStyle(.white)
+        }
+        .chartYScale(domain: (lo - pad)...(hi + pad))
+        .chartYAxis(.hidden)
+        .chartXAxis {
+            AxisMarks(values: .stride(by: .hour, count: 6)) { v in
+                AxisValueLabel {
+                    if let d = v.as(Date.self) {
+                        Text(d, format: .dateTime.hour())
+                            .font(.system(size: 10, weight: .medium)).foregroundStyle(.white.opacity(0.55))
+                    }
+                }
+            }
+            AxisMarks(values: [last.0]) { _ in
+                AxisValueLabel(anchor: .topTrailing) {
+                    Text(nowLabel).font(.system(size: 10, weight: .bold)).foregroundStyle(.white.opacity(0.85))
+                }
+            }
+        }
+    }
+}
+
+/// Live Activity prices: whole dollars for big coins from $1,000 up
+/// (BTC $47,299, ETH $3,412); cheaper coins keep their cents.
+private func statPrice(_ p: Double?) -> String {
+    guard let p else { return "—" }
+    if p >= 1000 {
+        let f = NumberFormatter()
+        f.numberStyle = .currency; f.currencyCode = "USD"; f.locale = Locale(identifier: "en_US")
+        f.maximumFractionDigits = 0
+        return f.string(from: NSNumber(value: p)) ?? "—"
+    }
+    return priceText(p)
+}
+
+/// $1.23B / $456.7M / $12.3K
+private func compactUSD(_ v: Double) -> String {
+    switch v {
+    case 1e12...: return String(format: "$%.2fT", v / 1e12)
+    case 1e9...: return String(format: "$%.2fB", v / 1e9)
+    case 1e6...: return String(format: "$%.1fM", v / 1e6)
+    case 1e3...: return String(format: "$%.1fK", v / 1e3)
+    default: return String(format: "$%.0f", v)
+    }
+}
+
+/// "+2.31% 24h" — the change with its time frame.
+private func liveChangeLine(_ c: Double, _ lang: String) -> some View {
+    HStack(spacing: 3) {
+        Text(changeText(c)).foregroundStyle(liveChange(c))
+        Text(tr("h24", lang)).foregroundStyle(.secondary)
+    }
+    .font(.caption.weight(.semibold)).monospacedDigit()
+}
+
+/// Lock Screen / banner layout (the iPhone "medium" family), two-tone:
+///   [logo] Zcash Live Price ............ ● Live
+///   Price                24h     24h High  24h Low
+///   $713.80             -8.79%   $784.50   $683.70
+///   ───────── footer: 24h Vol $1.2B · Updated 7:04 PM ─────────
+private struct LiveLockView: View {
+    let context: ActivityViewContext<PriceActivityAttributes>
+    var body: some View {
+            let lang = deviceLang()
+            let s = context.state
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(spacing: 8) {
+                        LiveCoinAvatar(symbol: context.attributes.symbol, size: 18)
+                        Text(String(format: tr("livePrice", lang), context.attributes.name))
+                            .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                        Spacer(minLength: 6)
+                        LiveBadge(lang: lang).foregroundStyle(.white.opacity(0.75))
+                    }
+                    HStack(alignment: .bottom, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(tr("price", lang)).font(.caption2).foregroundStyle(.white.opacity(0.6))
+                            Text(statPrice(s.price)).font(.system(size: 26, weight: .bold)).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                        }
+                        .layoutPriority(1)
+                        Spacer(minLength: 4)
+                        LiveStat(label: tr("h24", lang), value: changeText(s.changePct), color: liveChange(s.changePct))
+                        LiveStat(label: tr("high", lang), value: statPrice(s.high))
+                        LiveStat(label: tr("low", lang), value: statPrice(s.low))
+                    }
+                    if let pts = s.spark, pts.count >= 2, let start = s.sparkStart {
+                        LiveSparkChart(closes: pts, start: start, price: s.price, now: s.updatedAt,
+                                       color: liveChange(s.changePct), nowLabel: tr("now", lang))
+                            .frame(height: 50)
+                    }
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+                .padding(.bottom, 6)
+
+                // Footer band: a lighter second tone, edge to edge.
+                HStack(spacing: 6) {
+                    if let v = s.volume {
+                        Text("\(tr("vol", lang)) \(compactUSD(v))")
+                        Text("•")
+                    }
+                    Text("\(tr("updated", lang)) ") + Text(s.updatedAt, style: .time)
+                }
+                .font(.caption2.weight(.medium)).monospacedDigit()
+                .foregroundStyle(.white.opacity(0.7))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+                .background(Color.white.opacity(0.09))
+            }
+    }
+}
+
+/// The same design in the "small" family: CarPlay's dashboard and the Apple
+/// Watch Smart Stack. Header (logo, "Zcash Live Price", ● Live), the price
+/// with its 24h change, the 24h line when there's room, then the footer band.
+private struct LiveSmallView: View {
+    let context: ActivityViewContext<PriceActivityAttributes>
+    var body: some View {
+        let lang = deviceLang()
+        let s = context.state
+        let head = HStack(spacing: 6) {
+            LiveCoinAvatar(symbol: context.attributes.symbol, size: 16)
+            Text(String(format: tr("livePrice", lang), context.attributes.name))
+                .font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
+            Spacer(minLength: 4)
+            LiveBadge(lang: lang).foregroundStyle(.white.opacity(0.75))
+        }
+        let price = HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(statPrice(s.price)).font(.system(size: 24, weight: .bold)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.6)
+            Spacer(minLength: 4)
+            liveChangeLine(s.changePct, lang)
+        }
+        let footer = HStack(spacing: 6) {
+            if let hi = s.high, let lo = s.low {
+                Text("\(tr("high", lang)) \(statPrice(hi))")
+                Text("•")
+                Text("\(tr("low", lang)) \(statPrice(lo))")
+            } else {
+                Text("\(tr("updated", lang)) ") + Text(s.updatedAt, style: .time)
+            }
+        }
+        .font(.caption2.weight(.medium)).monospacedDigit()
+        .foregroundStyle(.white.opacity(0.7)).lineLimit(1).minimumScaleFactor(0.8)
+
+        // Biggest version that fits: with the 24h line and footer, then
+        // without the line, then just header + price.
+        ViewThatFits(in: .vertical) {
+            VStack(alignment: .leading, spacing: 4) {
+                head
+                price
+                if let pts = s.spark, pts.count >= 2, let start = s.sparkStart {
+                    LiveSparkChart(closes: pts, start: start, price: s.price, now: s.updatedAt,
+                                   color: liveChange(s.changePct), nowLabel: tr("now", lang))
+                        .frame(height: 38)
+                }
+                footer
+            }
+            VStack(alignment: .leading, spacing: 4) { head; price; footer }
+            VStack(alignment: .leading, spacing: 2) { head; price }
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+    }
+}
+
+/// Picks the layout for where the activity is shown (iOS 18+ knows the
+/// family; earlier systems only ever ask for the Lock Screen one).
+private struct LiveActivityContent: View {
+    let context: ActivityViewContext<PriceActivityAttributes>
+    var body: some View {
+        Group {
+            if #available(iOS 18.0, *) {
+                FamilyPicked(context: context)
+            } else {
+                LiveLockView(context: context)
+            }
+        }
+        .activityBackgroundTint(Color.black.opacity(0.85))
+        .activitySystemActionForegroundColor(.white)
+        .widgetURL(URL(string: "io.coinhintz.app://chart/\(context.attributes.symbol.lowercased())"))
+    }
+}
+
+@available(iOS 18.0, *)
+private struct FamilyPicked: View {
+    let context: ActivityViewContext<PriceActivityAttributes>
+    @Environment(\.activityFamily) private var family
+    var body: some View {
+        if family == .small { LiveSmallView(context: context) } else { LiveLockView(context: context) }
+    }
+}
+
+private func liveIsland(_ context: ActivityViewContext<PriceActivityAttributes>) -> DynamicIsland {
+            let lang = deviceLang()
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    HStack(spacing: 8) {
+                        LiveCoinAvatar(symbol: context.attributes.symbol, size: 28)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(context.attributes.symbol).font(.headline)
+                            Text(context.attributes.name).font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.leading, 4)
+                }
+                // Expanded (long press): the Lock Screen activity's content —
+                // price with its 24h change, the 24h line, High / Low.
+                DynamicIslandExpandedRegion(.trailing) {
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text(statPrice(context.state.price))
+                            .font(.system(size: 22, weight: .bold)).monospacedDigit()
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                        liveChangeLine(context.state.changePct, lang)
+                    }
+                    .padding(.trailing, 4)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    let s = context.state
+                    VStack(spacing: 6) {
+                        if let pts = s.spark, pts.count >= 2, let start = s.sparkStart {
+                            LiveSparkChart(closes: pts, start: start, price: s.price, now: s.updatedAt,
+                                           color: liveChange(s.changePct), nowLabel: tr("now", lang))
+                                .frame(height: 46)
+                        }
+                        HStack(spacing: 8) {
+                            LiveBadge(lang: lang).foregroundStyle(.white.opacity(0.75))
+                            Spacer(minLength: 4)
+                            if let hi = s.high, let lo = s.low {
+                                Group {
+                                    Text("\(tr("high", lang)) \(statPrice(hi))")
+                                    Text("\(tr("low", lang)) \(statPrice(lo))")
+                                }
+                                .font(.caption2.weight(.medium)).monospacedDigit()
+                                .foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+                            }
+                            Text(s.updatedAt, style: .time).font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.horizontal, 4)
+                }
+            } compactLeading: {
+                LiveBrandCoin(symbol: context.attributes.symbol, size: 22)
+            } compactTrailing: {
+                EmptyView()
+            } minimal: {
+                LiveBrandCoin(symbol: context.attributes.symbol, size: 22)
+            }
+            .widgetURL(URL(string: "io.coinhintz.app://chart/\(context.attributes.symbol.lowercased())"))
+            .keylineTint(Color(red: 0.44, green: 0.64, blue: 0.91))
+}
+
+struct PriceLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: PriceActivityAttributes.self) { context in
+            LiveActivityContent(context: context)
+        } dynamicIsland: { context in
+            liveIsland(context)
+        }
+        .withSmallFamily()
+    }
+}
+
+extension WidgetConfiguration {
+    /// iOS 18+: also offer the small layout, which CarPlay's dashboard and
+    /// the Apple Watch use. Without it CarPlay falls back to the island's
+    /// compact view (just the logo). iOS 17 keeps Lock Screen + island.
+    func withSmallFamily() -> some WidgetConfiguration {
+        if #available(iOS 18.0, *) {
+            return self.supplementalActivityFamilies([.small, .medium])
+        } else {
+            return self
+        }
     }
 }

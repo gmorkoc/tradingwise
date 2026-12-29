@@ -9,6 +9,17 @@
     "now": "ora",
     "minsAgo": "{{n}} min fa",
     "hoursAgo": "{{n}} h fa",
-    "daysAgo": "{{n}} g fa"
+    "daysAgo": "{{n}} g fa",
+    "back": "Indietro",
+    "settings": "Impostazioni notifiche",
+    "tabs": { "all": "Tutte", "prices": "Prezzi", "signals": "Segnali", "news": "Notizie", "whales": "Avvisi balene" },
+    "today": "Oggi",
+    "last7": "Ultimi 7 giorni",
+    "earlier": "Precedenti",
+    "emptyTab": "Ancora niente qui.",
+    "emptyWhales": "Ancora nessun avviso balene: qui compariranno i grandi trasferimenti di BTC rilevati mentre l'app è aperta.",
+    "whaleTitle": "Trasferimento balena da {{amount}} BTC",
+    "bullish": "Rialzista",
+    "bearish": "Ribassista"
   }
 }

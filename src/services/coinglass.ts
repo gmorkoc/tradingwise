@@ -578,6 +578,13 @@ async function fetchCoinbaseKlines(
       Number.isFinite(c.high) && Number.isFinite(c.low) && Number.isFinite(c.close));
 }
 
+// Length of each Binance candle in ms (months vary, so 1M has none).
+const KLINE_MS: Partial<Record<string, number>> = {
+  '1s': 1_000, '1m': 60_000, '3m': 180_000, '5m': 300_000, '15m': 900_000, '30m': 1_800_000,
+  '1h': 3_600_000, '2h': 7_200_000, '4h': 14_400_000, '6h': 21_600_000, '8h': 28_800_000,
+  '12h': 43_200_000, '1d': 86_400_000, '3d': 259_200_000, '1w': 604_800_000,
+};
+
 async function fetchBinanceKlines(
   coin: CoinSymbol | string,
   interval: string,
@@ -585,7 +592,10 @@ async function fetchBinanceKlines(
 ): Promise<CandleDataPoint[]> {
   const symbol = `${coin}USDT`;
   const key = `bn:${symbol}:${interval}:${limit}`;
-  const ttl = interval === '1s' ? 2_000 : CACHE_TTL;
+  // Longer candles stay valid longer (the live feed keeps the newest candle
+  // moving), so switching back to an interval is instant.
+  const stepMs = KLINE_MS[interval] ?? 0;
+  const ttl = interval === '1s' ? 2_000 : stepMs >= 3_600_000 ? 180_000 : stepMs >= 900_000 ? 90_000 : CACHE_TTL;
   const cached = candleCache.get(key);
   if (cached && Date.now() - cached.fetchedAt < ttl) return cached.data;
 
@@ -594,22 +604,51 @@ async function fetchBinanceKlines(
 
   const doFetch = async (): Promise<CandleDataPoint[]> => {
     const MAX_PER_REQ = 1000;
-    const raw: (string | number)[][] = [];
-    let remaining = limit;
-    let endTime: number | undefined = undefined;
+    let raw: (string | number)[][] = [];
+    const stepMs = KLINE_MS[interval];
 
-    while (remaining > 0) {
-      const params: Record<string, string | number> = {
-        symbol, interval, limit: Math.min(remaining, MAX_PER_REQ),
-      };
-      if (endTime !== undefined) params.endTime = endTime;
-      const res = await bnApi.get('/api/v3/klines', { params });
-      const page = res.data as (string | number)[][];
-      if (!page.length) break;
-      raw.unshift(...page);
-      remaining -= page.length;
-      endTime = (page[0][0] as number) - 1;
-      if (page.length < MAX_PER_REQ) break;
+    if (stepMs && limit > MAX_PER_REQ) {
+      // Fixed-length candles: every page's time window is known up front,
+      // so all pages load at once instead of one after another (each
+      // Binance page can take 2–3 s; 3 in a row was most of the wait).
+      const pages = Math.ceil(limit / MAX_PER_REQ);
+      const now = Date.now();
+      const results = await Promise.all(Array.from({ length: pages }, (_, k) => {
+        const n = k === pages - 1 ? limit - k * MAX_PER_REQ : MAX_PER_REQ;
+        const params: Record<string, string | number> = { symbol, interval, limit: n };
+        // Ends exactly where page k-1 starts (an overlap is dropped below).
+        if (k > 0) params.endTime = now - k * MAX_PER_REQ * stepMs;
+        return bnApi.get('/api/v3/klines', { params })
+          .then((r) => r.data as (string | number)[][])
+          // An older page failing (or not existing for a young coin) only
+          // shortens the history; the newest page must succeed.
+          .catch((e) => { if (k === 0) throw e; return [] as (string | number)[][]; });
+      }));
+      const seen = new Set<number>();
+      for (const page of results.reverse()) {
+        for (const row of page) {
+          const t = row[0] as number;
+          if (!seen.has(t)) { seen.add(t); raw.push(row); }
+        }
+      }
+      raw.sort((a, b) => (a[0] as number) - (b[0] as number));
+      raw = raw.slice(-limit);
+    } else {
+      let remaining = limit;
+      let endTime: number | undefined = undefined;
+      while (remaining > 0) {
+        const params: Record<string, string | number> = {
+          symbol, interval, limit: Math.min(remaining, MAX_PER_REQ),
+        };
+        if (endTime !== undefined) params.endTime = endTime;
+        const res = await bnApi.get('/api/v3/klines', { params });
+        const page = res.data as (string | number)[][];
+        if (!page.length) break;
+        raw = [...page, ...raw];
+        remaining -= page.length;
+        endTime = (page[0][0] as number) - 1;
+        if (page.length < MAX_PER_REQ) break;
+      }
     }
 
     // A malformed row (missing/non-numeric field from a truncated response,
@@ -2140,6 +2179,41 @@ export async function fetchCoin24hTickers(
       const quoteVolume = parseFloat(row.quoteVolume ?? '0');
       map.set(sym, { high, low, change: parseFloat(row.priceChangePercent ?? '0'), price, quoteVolume });
     }
+  }
+  // Fill whatever Binance didn't give us from OKX — one request for every
+  // spot ticker. Covers a Binance rate-limit/ban (the ban circuit breaker
+  // above rejects every chunk, which left the coin picker's price / 24h% /
+  // volume columns all "—") and coins Binance spot doesn't list (HYPE…).
+  if (coins.some(c => !map.has(c.symbol))) {
+    try {
+      const r = await fetch(`${OKX_BASE}/api/v5/market/tickers?instType=SPOT`);
+      const j = await r.json() as { data?: Record<string, string>[] };
+      const okx = new Map<string, Record<string, string>>();
+      for (const row of j.data ?? []) {
+        const m = /^([A-Z0-9]+)-(USDT|USD)$/.exec(row.instId ?? '');
+        // Prefer the USDT pair when both exist.
+        if (m && (m[2] === 'USDT' || !okx.has(m[1]))) okx.set(m[1], row);
+      }
+      for (const c of coins) {
+        if (map.has(c.symbol)) continue;
+        const row = okx.get(c.symbol);
+        if (!row) continue;
+        const price = parseFloat(row.last ?? '0');
+        const open = parseFloat(row.open24h ?? '0');
+        const high = parseFloat(row.high24h ?? '0');
+        const low = parseFloat(row.low24h ?? '0');
+        if (!price) continue;
+        map.set(c.symbol, {
+          high,
+          low,
+          change: open ? ((price - open) / open) * 100 : 0,
+          price,
+          // SPOT volCcy24h is in the quote currency (USDT) — same unit as
+          // Binance's quoteVolume.
+          quoteVolume: parseFloat(row.volCcy24h ?? '0'),
+        });
+      }
+    } catch { /* OKX down too — the stale-cache fallback below applies */ }
   }
   // Every chunk failed (e.g. fully offline) — fall back to stale cache
   // rather than wiping the table's price/24h%/volume columns to all "—".

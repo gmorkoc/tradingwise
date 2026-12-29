@@ -81,11 +81,32 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 // UIApplicationSceneManifest points here and loads Main.storyboard into
 // `window`. With scenes, UIKit stops calling the app-delegate URL /
 // user-activity methods, so they're forwarded to Capacitor here instead.
+/// Hands status bar, home indicator, edge gestures and orientations to the
+/// app's own view controller, so wrapping it changes nothing but the bar.
+final class AppNavigationController: UINavigationController {
+    override var childForStatusBarStyle: UIViewController? { topViewController }
+    override var childForStatusBarHidden: UIViewController? { topViewController }
+    override var childForHomeIndicatorAutoHidden: UIViewController? { topViewController }
+    override var childForScreenEdgesDeferringSystemGestures: UIViewController? { topViewController }
+    override var supportedInterfaceOrientations: UIInterfaceOrientationMask {
+        topViewController?.supportedInterfaceOrientations ?? .all
+    }
+}
+
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     var window: UIWindow?
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+        // The storyboard's MainViewController goes inside a navigation
+        // controller whose bar stays hidden, except on the folded iPhone
+        // Duo, where iOS shows it in the side strip with the native
+        // full-screen ⇄ fit toggle (see MainViewController.layoutFitButton).
+        if let root = window?.rootViewController, !(root is UINavigationController) {
+            let nav = AppNavigationController(rootViewController: root)
+            nav.setNavigationBarHidden(true, animated: false)
+            window?.rootViewController = nav
+        }
         // Cold launch from a URL or Universal Link.
         if let url = connectionOptions.urlContexts.first?.url {
             _ = ApplicationDelegateProxy.shared.application(UIApplication.shared, open: url, options: [:])

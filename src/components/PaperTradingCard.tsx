@@ -465,6 +465,16 @@ function OrderTypePicker() {
 // portfolio data (same service TradeManager.tsx/TradingAgent.tsx both
 // read/write), with positions opened, watched live, and closed directly
 // here instead of requiring a nav trip to the full page for any of it.
+// The chart's Sell / Buy boxes: `requestPaperTrade(side)` opens the Paper
+// Trading panel (App listens) and presets the side here — also when the
+// card is only mounting because of that tap (kept as `pendingSide`).
+export const PAPER_TRADE_EVENT = "paper-trade-request";
+let pendingSide: "buy" | "sell" | null = null;
+export function requestPaperTrade(side: "buy" | "sell") {
+  pendingSide = side;
+  window.dispatchEvent(new CustomEvent(PAPER_TRADE_EVENT, { detail: { side } }));
+}
+
 export function PaperTradingCard({ coin, onOpen, onOpenAuth, inTabRow, onViewClosed }: Props) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -512,7 +522,19 @@ export function PaperTradingCard({ coin, onOpen, onOpenAuth, inTabRow, onViewClo
   // Inline "open a position" form state.
   // Futures is the first tab, so it's also the default.
   const [market, setMarket] = useState<"spot" | "futures">("futures");
-  const [side, setSide] = useState<"buy" | "sell">("buy");
+  const [side, setSide] = useState<"buy" | "sell">(() => {
+    const s = pendingSide ?? "buy";
+    pendingSide = null;
+    return s;
+  });
+  useEffect(() => {
+    const onReq = (e: Event) => {
+      const s = (e as CustomEvent<{ side: "buy" | "sell" }>).detail?.side;
+      if (s) { setSide(s); pendingSide = null; }
+    };
+    window.addEventListener(PAPER_TRADE_EVENT, onReq);
+    return () => window.removeEventListener(PAPER_TRADE_EVENT, onReq);
+  }, []);
   // Starts empty (placeholder "0.00") — no preset amount.
   const [amountUsd, setAmountUsd] = useState("");
   const [showTpSl, setShowTpSl] = useState(false);

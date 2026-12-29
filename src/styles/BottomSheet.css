@@ -285,3 +285,27 @@ html:not([data-theme="light"]) .bs-backdrop { background: rgba(0, 0, 0, 0.7); }
 /* Phones: the page has no side padding of its own there (it uses the
    app's 16px gutter), so the sheet supplies it. */
 @media (max-width: 600px) { .cw-sheet-body { padding: 0 16px 16px; } }
+
+/* Folded iPhone Duo: the nav lives in the side strip (html.has-strip-nav),
+   so there is no floating bar to rest on. Floating sheets (Daily Brief)
+   become a normal sheet coming up from the bottom edge. */
+/* Extra `body` + !important: DailyBrief.css's own float rules (rounded
+   all round, glass border) have the same weight and load later. */
+html.has-strip-nav body .bs-backdrop--float { bottom: 0 !important; }
+html.has-strip-nav body .bs-sheet.bs-sheet--float {
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  margin: 0 !important;
+  border-radius: 22px 22px 0 0 !important;
+  border-bottom-width: 0 !important;
+  /* Flush with the screen edge: no band under the content. The scroll
+     area pads itself so the last item clears the home indicator. */
+  padding-bottom: 0 !important;
+  animation: bs-sheet-up-duo 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+html.has-strip-nav body .bs-sheet.bs-sheet--float .bs-scroll {
+  padding-bottom: var(--native-safe-area-bottom, env(safe-area-inset-bottom));
+}
+@keyframes bs-sheet-up-duo { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { html.has-strip-nav .bs-sheet.bs-sheet--float { animation: none; } }

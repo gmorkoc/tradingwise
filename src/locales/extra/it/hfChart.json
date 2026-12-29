@@ -1,5 +1,5 @@
 {
-  "nav": { "hfchart": "Grafico HF" },
+  "nav": { "hfchart": "Grafico ad alta frequenza" },
   "appShell": { "features": { "hfchart": "Grafico ad alta frequenza" } },
   "topNavMega": { "d": { "hfchart": "Candele da 1 secondo, delta live e direzione dei bot" } },
   "globalSearch": { "sections": { "hfchart": { "label": "Grafico ad alta frequenza", "desc": "Candele da 1 secondo, delta acquisti/vendite, CVD, direzione dei bot e grandi scambi su 35 coppie" } } },
@@ -11,7 +11,7 @@
     "dir": { "buy": "Bot in acquisto", "sell": "Bot in vendita", "neutral": "Neutrale" },
     "symbol": "Coppia",
     "timeframe": "Timeframe delle candele",
-    "tf": { "1": "1s", "5": "5s", "15": "15s" },
+    "tf": { "1": "1s", "5": "5s", "15": "15s", "60": "1m", "300": "5m" },
     "tools": {
       "pause": "Metti in pausa il grafico",
       "resume": "Riprendi il grafico live",
@@ -56,6 +56,7 @@
     },
     "flow": {
       "title": "Flusso degli ordini",
+      "now": "ora",
       "buy": "Acquisti {{usd}} · {{pct}}%",
       "sell": "Vendite {{usd}} · {{pct}}%",
       "tps": "Scambi / s",
@@ -78,6 +79,130 @@
       "t3": "Direzione dei bot",
       "p3": "Analizziamo l'ultimo minuto cercando la stessa taglia ripetuta, raffiche della stessa taglia a intervalli fissi e un prezzo che continua a ricaricarsi. ▲ ciano indica bot in acquisto, ▼ ambra bot in vendita."
     },
-    "disclaimer": "La direzione dei bot è una stima basata su schemi negli scambi pubblici. Non può sapere chi ha inserito un ordine e non è una consulenza finanziaria."
+    "disclaimer": "La direzione dei bot è una stima basata su schemi negli scambi pubblici. Non può sapere chi ha inserito un ordine e non è una consulenza finanziaria.",
+    "resizeSide": "Trascina per ridimensionare il pannello laterale · doppio clic per ripristinare",
+    "read": {
+      "title": "Lettura live",
+      "chip": "Ogni secondo",
+      "sellers": "Venditori",
+      "buyers": "Acquirenti",
+      "barsTip": "Forza del momentum {{pct}}%",
+      "level": {
+        "strongBuy": "Forte momentum in acquisto",
+        "buy": "Gli acquirenti spingono",
+        "chop": "Laterale, nessun lato chiaro",
+        "sell": "I venditori spingono",
+        "strongSell": "Forte momentum in vendita"
+      },
+      "reason": "Ultimi 10s: {{chg}} · delta {{delta}}",
+      "empty": "In attesa di rotture, raffiche, spike e assorbimenti…",
+      "ev": {
+        "breakUp": "Rotto sopra il massimo a 1 minuto a ${{price}}",
+        "breakDown": "Rotto sotto il minimo a 1 minuto a ${{price}}",
+        "wickTop": "Spike a ${{price}} respinto: i venditori l'hanno riportato giù",
+        "wickBottom": "Discesa a ${{price}} comprata: gli acquirenti l'hanno riportata su",
+        "burstBuy": "Raffica di volume: {{usd}} in 3s, {{pct}}% acquisti",
+        "burstSell": "Raffica di volume: {{usd}} in 3s, {{pct}}% vendite",
+        "burstMixed": "Raffica di volume: {{usd}} in 3s, entrambi i lati",
+        "absorbBuy": "Gli acquirenti spingono ({{usd}} di delta) ma il prezzo non sale: un venditore sta assorbendo",
+        "absorbSell": "I venditori spingono ({{usd}} di delta) ma il prezzo non scende: un acquirente sta assorbendo",
+        "streakUp": "{{n}} secondi verdi di fila",
+        "streakDown": "{{n}} secondi rossi di fila",
+        "fadeUp": "Il rialzo si sta spegnendo: i venditori hanno preso gli ultimi 10s",
+        "fadeDown": "Il ribasso si sta spegnendo: gli acquirenti hanno preso gli ultimi 10s",
+        "botBuy": "I bot sono passati agli acquisti (forza {{pct}}%)",
+        "botSell": "I bot sono passati alle vendite (forza {{pct}}%)",
+        "whaleBuy": "Acquisto whale: {{usd}} a ${{price}}",
+        "whaleSell": "Vendita whale: {{usd}} a ${{price}}",
+        "momUp": "Il momentum è girato con forza al rialzo ({{chg}} in 10s)",
+        "momDown": "Il momentum è girato con forza al ribasso ({{chg}} in 10s)",
+        "calm": "Il momentum si è raffreddato: ora nessun lato è chiaro"
+      }
+    },
+    "cluster": {
+      "sell": "Vendita",
+      "buy": "Acquisto",
+      "spot": "Spot",
+      "perps": "Perps",
+      "oi": "Open interest",
+      "minisWindow": "Spot, perps e open interest: ultima ora",
+      "gridLabel": "Momentum, flusso, leva e bot per intervallo",
+      "rows": {
+        "momentum": "Momentum",
+        "spot": "Flusso spot",
+        "perp": "Flusso perp",
+        "leverage": "Leva",
+        "bots": "Bot"
+      },
+      "legend": {
+        "buy": "acquisto",
+        "sell": "vendita",
+        "lev": "leva in apertura"
+      },
+      "noData": "Nessun dato live a questa velocità",
+      "na": "I bot sono monitorati solo nell'ultimo minuto"
+    },
+    "story": {
+      "head": {
+        "spot_up": "Gli acquirenti spot guidano il rialzo",
+        "spot_down": "I venditori spot guidano il ribasso",
+        "perps_up": "I trader dei perpetui spingono il prezzo al rialzo",
+        "perps_down": "I trader dei perpetui spingono il prezzo al ribasso",
+        "mixed": "Spot e perps tirano in direzioni opposte",
+        "squeeze_short": "Gli short vengono schiacciati",
+        "squeeze_long": "I long vengono spazzati via",
+        "build_short_spotBuy": "Gli acquirenti spot reggono mentre si accumulano short",
+        "build_short": "Si accumulano short mentre lo spot resta in disparte",
+        "build_long_spotSell": "I venditori spot spingono mentre si accumulano long",
+        "build_long": "Si accumulano long con denaro preso in prestito",
+        "build": "La leva cresce su entrambi i lati",
+        "quiet": "Un'ora tranquilla: nessun lato ha il controllo"
+      },
+      "spotBuy": "I desk spot hanno aggiunto <up>{{usd}}</up> nell'ultima ora.",
+      "spotSell": "I desk spot hanno venduto <down>{{usd}}</down> nell'ultima ora.",
+      "spotFlat": "Il flusso spot è rimasto piatto nell'ultima ora.",
+      "perpBuy": "I trader dei perpetui hanno comprato <up>{{usd}}</up>",
+      "perpSell": "I trader dei perpetui hanno venduto <down>{{usd}}</down>",
+      "perpFlat": "Il flusso dei perpetui è rimasto piatto",
+      "oiUp": "e aperto nuove posizioni, alzando l'open interest del <n>{{oi}}</n>.",
+      "oiDown": "e chiuso posizioni, riducendo l'open interest del <n>{{oi}}</n>.",
+      "oiFlat": "con l'open interest invariato.",
+      "priceFlat": "Il prezzo si è mosso appena.",
+      "priceUp": "Il prezzo è salito del <up>{{chg}}</up>.",
+      "priceDown": "Il prezzo è sceso del <down>{{chg}}</down>.",
+      "stat": { "momentum": "Momentum", "driver": "Motore", "bots": "Bot" },
+      "mom": {
+        "strongBuy": "Acquisti forti",
+        "buy": "In acquisto",
+        "chop": "Laterale",
+        "sell": "In vendita",
+        "strongSell": "Vendite forti",
+        "none": "In attesa"
+      },
+      "driver": {
+        "spot": "Guidato dallo spot",
+        "perps": "Guidato dai perps",
+        "mixed": "Misto",
+        "squeeze_short": "Short squeeze",
+        "squeeze_long": "Flush dei long",
+        "build_short": "Short in carico",
+        "build_long": "Long in carico",
+        "build": "Leva in crescita",
+        "quiet": "Tranquillo"
+      },
+      "bots": { "buy": "In acquisto", "sell": "In vendita", "quiet": "Tranquilli" },
+      "watchTitle": "Cosa osservare",
+      "watch": {
+        "spot": "I movimenti guidati da acquisti o vendite spot tendono a durare. Osserva se i perps si uniscono o se il flusso spot si spegne.",
+        "perps": "I movimenti guidati dai perps senza lo spot dietro spesso svaniscono. Osserva se lo spot li segue.",
+        "mixed": "Con spot e perps in disaccordo, aspetta che un lato prevalga prima di fidarti del movimento.",
+        "squeeze_short": "Gli squeeze si esauriscono in fretta. Osserva se gli acquirenti spot continuano una volta liquidati gli short.",
+        "squeeze_long": "I flush spesso vanno oltre. Osserva se entrano acquirenti spot quando le vendite si esauriscono.",
+        "build_short": "Se lo spot continua a comprare, i nuovi short diventano carburante per uno squeeze. Se si spegne, vincono loro.",
+        "build_long": "Se lo spot continua a vendere, i nuovi long potrebbero essere spazzati via. Se lo spot passa agli acquisti, hanno ragione.",
+        "build": "La leva cresce senza un lato chiaro. Un movimento brusco in qualsiasi direzione potrebbe innescare una cascata.",
+        "quiet": "Ancora niente muove il prezzo. Un'impennata nel flusso spot o nell'open interest sarebbe il primo segnale."
+      }
+    }
   }
 }

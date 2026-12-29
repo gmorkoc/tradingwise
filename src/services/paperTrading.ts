@@ -362,12 +362,22 @@ export async function fetchAgentMessages(userId: string, conversationId: string)
 // feature, not worth an RPC function for. Fine at the message volumes a
 // single user's paper-trading chat actually reaches.
 export async function fetchConversations(userId: string): Promise<ConversationSummary[]> {
-  const { data, error } = await supabase
-    .from("agent_messages")
-    .select("conversation_id, role, content, created_at")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: true });
-  if (error) throw new Error(error.message);
+  // Chats are unlimited, so read every page — one request stops at the
+  // API's 1,000-row cap and older chats would silently vanish from History.
+  const PAGE = 1000;
+  const data: { conversation_id: string; role: string; content: string; created_at: string }[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data: page, error } = await supabase
+      .from("agent_messages")
+      .select("conversation_id, role, content, created_at")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    data.push(...(page ?? []));
+    if (!page || page.length < PAGE) break;
+  }
 
   // preview favors the first USER message, not whichever message happens
   // to be first chronologically — the agent always speaks first (its own

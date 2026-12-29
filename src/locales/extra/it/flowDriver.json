@@ -13,12 +13,16 @@
     "stat": "Motore del movimento",
     "statTip": "Flusso spot vs perpetui, open interest e premio nell'ultima ora (OKX).",
     "note": "OKX spot vs perpetui · ultimi {{win}} · barre da 5 minuti",
+    "sourcesNote": "Spot: {{spot}} · Perpetui: {{perp}} · ultimi {{win}} · barre da 5 minuti",
     "verdict": {
       "spot": "Guidato dallo spot",
       "perps": "Guidato dai perpetui",
       "mixed": "Misto",
       "squeeze_short": "Short squeeze",
       "squeeze_long": "Flush dei long",
+      "build_short": "Short in accumulo",
+      "build_long": "Long in accumulo",
+      "build": "Leva in crescita",
       "quiet": "Calmo"
     },
     "short": {
@@ -27,7 +31,71 @@
       "mixed": "Misto",
       "squeeze_short": "Short squeeze",
       "squeeze_long": "Flush long",
+      "build_short": "Short in carico",
+      "build_long": "Long in carico",
+      "build": "Leva in crescita",
       "quiet": "Calmo"
+    },
+    "fuel": {
+      "title": "Carburante dello squeeze",
+      "level": { "lots": "Ne resta molto", "some": "Ne resta un po'", "little": "Quasi esaurito" },
+      "flushed": "{{pct}}% liquidato",
+      "left": "~{{pct}}% rimasto",
+      "text": "Della leva accumulata nelle ultime {{hours}}h, ne è ancora aperta circa {{left}}.",
+      "shortCrowded": "Gli short superano ancora i long (long/short {{ls}}): più carburante per lo squeeze.",
+      "shortThin": "I long superano già gli short (long/short {{ls}}): restano meno short da schiacciare.",
+      "longCrowded": "I long superano ancora gli short (long/short {{ls}}): più carburante per il flush.",
+      "longThin": "Gli short superano già i long (long/short {{ls}}): restano meno long da spazzare."
+    },
+    "target": {
+      "need": { "short": "Prezzo necessario per schiacciare gli short", "long": "Discesa necessaria per spazzare i long" },
+      "headed": "Dove probabilmente si dirige",
+      "run": {
+        "short": "Su verso ${{price}} ({{pct}}), dove circa {{usd}} di short sarebbero costretti a chiudere.",
+        "long": "Giù verso ${{price}} ({{pct}}), dove circa {{usd}} di long verrebbero liquidati."
+      },
+      "fade": {
+        "short": "Gran parte dello squeeze è esaurita. Se si spegne, la sacca più vicina di liquidazioni long è a ${{price}} ({{pct}}).",
+        "long": "Gran parte del flush è esaurita. Se rimbalza, la sacca più vicina di liquidazioni short è a ${{price}} ({{pct}})."
+      },
+      "clear": {
+        "short": "Nessuna grande sacca di liquidazioni short entro il 20% sopra: allo squeeze resta poco obiettivo.",
+        "long": "Nessuna grande sacca di liquidazioni long entro il 20% sotto: al flush resta poco obiettivo."
+      },
+      "bigger": {
+        "short": "Sacca più grande più in alto a ${{price}} ({{pct}}, circa {{usd}}).",
+        "long": "Sacca più grande più in basso a ${{price}} ({{pct}}, circa {{usd}})."
+      },
+      "fail": {
+        "short": "Se fallisce, l'obiettivo del ritracciamento è ${{price}} ({{pct}}), dove si accumulano i long.",
+        "long": "Se fallisce, l'obiettivo del rimbalzo è ${{price}} ({{pct}}), dove si accumulano gli short."
+      },
+      "reached": {
+        "short": "Obiettivo dello squeeze a ${{price}} raggiunto. Cerco la prossima sacca…",
+        "long": "Obiettivo del flush a ${{price}} raggiunto. Cerco la prossima sacca…"
+      },
+      "live": "Live: le distanze seguono ogni scambio · ricontrollato {{s}}s fa",
+      "note": "Stimato dai livelli di liquidazione e dall'open interest. Un percorso probabile, non una promessa."
+    },
+    "whyTitle": "Perché questa lettura · {{count}} motivi",
+    "mean": {
+      "title": "Cosa significa",
+      "spotVsLevUp": "Gli acquirenti spot alzano il prezzo mentre i trader dei perpetui aprono nuovi short contro di loro. Se lo spot continua a comprare, quegli short vengono schiacciati e il rialzo accelera. Se gli acquisti spot si spengono, vincono gli short e il prezzo ritraccia.",
+      "spotVsLevDown": "I venditori spot spingono giù il prezzo mentre i trader dei perpetui aprono nuovi long contro di loro. Se lo spot continua a vendere, quei long vengono spazzati e la discesa accelera. Se le vendite spot si spengono, vincono i long e il prezzo rimbalza.",
+      "crowdedUp": "Spot e perpetui comprano insieme, con nuova leva in entrata. Un movimento forte ma affollato: se si ferma, i long arrivati tardi chiudono e il ritracciamento può essere brusco.",
+      "crowdedDown": "Spot e perpetui vendono insieme, con nuovi short in entrata. Un movimento forte ma affollato: se si ferma, gli short arrivati tardi ricoprono e il rimbalzo può essere brusco.",
+      "healthyUp": "Acquisti spot reali sostengono il rialzo con poca leva nuova. È il tipo di movimento che tende a reggere.",
+      "healthyDown": "Vendite spot reali sostengono la discesa con poca leva nuova. È il tipo di movimento che tende a durare.",
+      "levOnlyUp": "Solo la leva spinge il prezzo su; gli acquirenti spot non seguono. Fragile: se quei long vengono scossi, il prezzo può restituire il guadagno in fretta.",
+      "levOnlyDown": "Solo la leva spinge il prezzo giù; i venditori spot non seguono. Fragile: se quegli short ricoprono, il prezzo può rimbalzare in fretta.",
+      "noFollowUp": "Il prezzo è salito, ma i taker su spot e perpetui vendevano. L'hanno alzato acquirenti passivi; senza acquisti attivi dietro, è improbabile che il rialzo duri.",
+      "noFollowDown": "Il prezzo è sceso, ma i taker su spot e perpetui compravano. L'hanno spinto venditori passivi; senza vendite attive dietro, è improbabile che la discesa duri.",
+      "split": "Spot e perpetui non concordano, quindi non c'è ancora un vantaggio chiaro. Aspetta che un lato prenda il controllo.",
+      "squeeze_short": "Questo rialzo è chiusura forzata degli short, non domanda nuova. È rapido, ma di solito finisce quando gli short intrappolati sono usciti.",
+      "squeeze_long": "Questa discesa è liquidazione forzata dei long, non vendita nuova. È rapida, ma di solito finisce quando i long intrappolati sono usciti.",
+      "build_short": "Gli short si accumulano mentre il prezzo tiene. Osserva una spinta al rialzo: è ciò che li costringerebbe a ricoprire.",
+      "build_long": "I long si accumulano mentre il prezzo tiene. Osserva un calo: è ciò che li farebbe uscire.",
+      "build": "La leva si accumula su entrambi i lati mentre il prezzo tiene. Il prossimo vero movimento sarà probabilmente brusco, in qualsiasi direzione."
     },
     "explain": {
       "spot": "Acquisti e vendite reali sullo spot guidano il movimento — di solito il tipo più duraturo.",
@@ -35,6 +103,9 @@
       "mixed": "Spot e perpetui contribuiscono entrambi — nessun motore unico.",
       "squeeze_short": "Il prezzo sale mentre l'open interest cala: gli short vengono costretti a chiudere.",
       "squeeze_long": "Il prezzo scende mentre l'open interest cala: i long vengono liquidati.",
+      "build_short": "Entrano nuovi short ma il prezzo non scende. Se sale, diventano carburante per uno squeeze.",
+      "build_long": "Entrano nuovi long ma il prezzo non sale. Se scende, diventano carburante per un flush.",
+      "build": "Molta leva nuova su entrambi i lati mentre il prezzo non va da nessuna parte. Un movimento brusco in qualsiasi direzione avrà carburante.",
       "quiet": "Nessun movimento rilevante in questa finestra."
     },
     "f": {
@@ -49,6 +120,12 @@
       "quiet": "Il prezzo si è mosso appena ({{p}}).",
       "squeezeShort": "Open interest {{o}} mentre il prezzo saliva.",
       "squeezeLong": "Open interest {{o}} mentre il prezzo scendeva.",
+      "buildShort": "Open interest {{o}} con il prezzo piatto ({{p}}), mentre i taker dei perpetui vendevano {{cvd}}: nuovi short.",
+      "buildLong": "Open interest {{o}} con il prezzo piatto ({{p}}), mentre i taker dei perpetui compravano {{cvd}}: nuovi long.",
+      "buildBoth": "Open interest {{o}} con il prezzo piatto ({{p}}); flusso perpetui bilanciato ({{cvd}}).",
+      "buildSpotBuy": "I taker spot comprano al netto: {{cvd}}.",
+      "buildSpotSell": "I taker spot vendono al netto: {{cvd}}.",
+      "buildSpotFlat": "Flusso spot bilanciato ({{cvd}} netto).",
       "spotWith": "I taker spot hanno spinto a favore: {{cvd}} netto ({{imb}} unilaterale).",
       "spotAgainst": "I taker spot sono andati contro: {{cvd}} netto ({{imb}}).",
       "spotFlat": "Flusso spot bilanciato ({{cvd}} netto).",

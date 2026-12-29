@@ -1,0 +1,287 @@
+/* Advance Chart → Compact view (CompactChart.tsx). Phones / Duo folded. */
+.cc {
+  --cc-tone: #16a34a;
+  --cc-fg: var(--color-text, #0f172a);
+  --cc-muted: var(--color-text-muted, #64748b);
+  --cc-bg: var(--color-background, #fff);
+  position: absolute;
+  inset: 0;
+  z-index: 45; /* under the Menu button (50) and its menu */
+  display: flex;
+  flex-direction: column;
+  background: var(--cc-bg);
+  color: var(--cc-fg);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+/* iPhone Duo (folded): still edge-to-edge, but the content keeps clear of
+   the side status strip (time / Wi-Fi) — avatar, vol, price tag, ⚙. */
+html.has-side-strip .cc-head {
+  padding-right: calc(18px + var(--native-safe-area-right, 0px));
+}
+/* Range row: always centred in the app's own width. Full screen on the Duo
+   that is the whole screen; with the strip's "fit" toggle on, it is the
+   narrowed area — no shift either way. */
+.cc--down { --cc-tone: #dc2626; }
+.cc--dark.cc--up { --cc-tone: #22c55e; }
+.cc--dark.cc--down { --cc-tone: #f87171; }
+
+/* While Compact is on, the trading chart's floating extras stay hidden. */
+.price-chart-container--compact :is(.chart-zone-btn-row, .chart-depth-src, .chart-mobile-top-header, .cdt-toolbar, .chart-depth-tip) { display: none !important; }
+html.adv-compact .fs-dock { display: none !important; }
+
+/* Header: name / big price / change on the left; icon + 24h vol on the
+   right, pushed down so the chart's Menu button keeps its corner. */
+.cc-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 18px 6px;
+  flex-shrink: 0;
+}
+.cc-name { font-size: 22px; font-weight: 500; line-height: 1.2; letter-spacing: -0.01em; }
+.cc-price { margin-top: 4px; font-size: 34px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; }
+.cc-change { margin-top: 6px; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.cc-change--up { color: #16a34a; }
+.cc-change--down { color: #dc2626; }
+.cc--dark .cc-change--up { color: #22c55e; }
+.cc--dark .cc-change--down { color: #f87171; }
+.cc-when { color: var(--cc-muted); font-weight: 400; }
+.cc-head-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  padding-top: 40px;
+  flex-shrink: 0;
+}
+.cc-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.cc-vol-label {
+  font-size: 12px;
+  color: var(--cc-muted);
+  border-bottom: 1px dotted currentColor;
+  line-height: 1.3;
+}
+.cc-vol { font-size: 13px; font-weight: 600; }
+
+/* Chart */
+.cc-chart {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 180px;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.cc-svg { display: block; }
+.cc-dot { fill: var(--cc-tone); opacity: 0.35; }
+.cc-line { stroke: var(--cc-tone); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.cc-hi { stroke: var(--cc-muted); stroke-width: 1.2; stroke-dasharray: 3 5; opacity: 0.8; }
+.cc-live { stroke: var(--cc-tone); stroke-width: 1.6; stroke-dasharray: 1.5 5; stroke-linecap: round; }
+.cc-live-dot { fill: var(--cc-tone); stroke: var(--cc-bg); stroke-width: 2; }
+.cc-cursor { stroke: var(--cc-muted); stroke-width: 1; opacity: 0.6; }
+.cc-axis { fill: var(--cc-muted); font-size: 12px; }
+.cc-tag { fill: var(--cc-tone); }
+.cc-tag-text { fill: #fff; font-size: 12px; font-weight: 600; }
+.cc-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--cc-muted);
+  font-size: 13px;
+}
+
+/* Ranges: plain bold labels, the picked one in a soft grey pill; ⚙ last. */
+.cc-ranges {
+  /* Seven equal columns, each label centred in its own — the row is
+     symmetric whatever each label's width (⚙ included). */
+  display: grid;
+  /* minmax(0, …): columns never grow past an equal share, so a narrow
+     (Duo "fit") width can't push the last ones off screen. */
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: center;
+  justify-items: center;
+  gap: 0;
+  padding: 8px 10px max(8px, calc(var(--native-safe-area-bottom, 0px) - 10px));
+  flex-shrink: 0;
+}
+.cc-range {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 46px;
+  height: 40px;
+  /* Roomy sides, easing off on narrow phones so all 7 still fit. */
+  padding: 0 clamp(9px, 4.2vw, 19px);
+  border-radius: 16px;
+  color: var(--cc-fg);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Picked range: no fill — just the app's green text (as the Interval tiles). */
+.cc-range { color: var(--cc-muted); }
+.cc-range--on { color: var(--action-green, #16a34a); }
+.cc-range--gear { color: var(--cc-fg); }
+.cc-range--gear { min-width: 40px; }
+/* Fits its column on narrow phones. */
+.cc-ranges .cc-range { min-width: 0; max-width: 100%; padding-left: clamp(4px, 3vw, 14px); padding-right: clamp(4px, 3vw, 14px); }
+.cc-range-pro {
+  position: absolute;
+  top: -3px;
+  right: -2px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #7c3aed;
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  line-height: 13px;
+}
+
+/* Candles */
+.cc-wick { stroke-width: 1.2; }
+.cc-c-up .cc-wick { stroke: #16a34a; }
+.cc-c-up .cc-body { fill: #16a34a; }
+.cc-c-down .cc-wick { stroke: #dc2626; }
+.cc-c-down .cc-body { fill: #dc2626; }
+.cc--dark .cc-c-up .cc-wick { stroke: #22c55e; }
+.cc--dark .cc-c-up .cc-body { fill: #22c55e; }
+.cc--dark .cc-c-down .cc-wick { stroke: #f87171; }
+.cc--dark .cc-c-down .cc-body { fill: #f87171; }
+
+/* ⚙ → "Chart display" sheet */
+.ccd { padding: 4px 22px calc(22px + var(--native-safe-area-bottom, 0px)); display: flex; flex-direction: column; }
+.ccd-label { margin: 18px 0 12px; font-size: 15px; font-weight: 700; color: var(--color-text); }
+.ccd-label:first-child { margin-top: 6px; }
+.ccd-types { display: flex; gap: 10px; }
+.ccd-type {
+  all: unset;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ccd-type--on { background: transparent; border-color: color-mix(in srgb, var(--color-text) 45%, transparent); }
+.ccd-row {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  color: var(--color-text);
+  font-size: 16px;
+  cursor: pointer;
+}
+.ccd-seg {
+  display: flex;
+  margin-top: 10px;
+  padding: 3px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+}
+.ccd-seg-btn {
+  all: unset;
+  flex: 1;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ccd-seg-btn--on { background: var(--color-background, #fff); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+html[data-theme="dark"] .ccd-seg-btn--on { background: #000; }
+.ccd-seg-btn:disabled { opacity: 0.4; cursor: default; }
+/* Sheet buttons: rounded 10px (inner segment 8px). */
+.ccd .ccd-type, .ccd .ccd-seg, .ccd .ccd-reset { border-radius: 16px; }
+.ccd .ccd-seg-btn { border-radius: 13px; }
+.ccd-reset {
+  all: unset;
+  box-sizing: border-box;
+  margin-top: 28px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--color-text) 14%, transparent);
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Coin page: opens in a full-screen bottom sheet (Chart tools → Compact
+   view) and fills it; no Menu-button corner to dodge. */
+.cc { pointer-events: auto; }
+.cc-sheet .bs-scroll { display: flex; flex-direction: column; }
+/* Compact sheet = simply full screen: 100% wide and tall (the generic
+   sheet caps at 560px wide over 640px, e.g. the folded Duo), square,
+   no border / shadow / handle. */
+html body .bs-sheet.cc-sheet,
+html body .bs-sheet.cc-sheet.bs-sheet--full {
+  width: 100vw;
+  max-width: none;
+  margin: 0;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none;
+  background: var(--color-background, var(--color-surface));
+  padding-top: var(--native-safe-area-top, env(safe-area-inset-top));
+  /* The range row already keeps clear of the home bar itself. */
+  padding-bottom: 0;
+}
+html body .bs-sheet.cc-sheet .bs-header { border: 0 !important; border-radius: 0 !important; background: transparent; }
+.cc-sheet .bs-handle { display: none; }
+.cc-sheet .bs-scroll { flex: 1 1 auto; min-height: 0; }
+.cc-back {
+  all: unset;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  margin-left: -6px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-text) 7%, transparent);
+  color: var(--color-text);
+  cursor: pointer;
+}
+.cc-sheet .bs-header { border-bottom: 0 !important; }
+.cc-sheet-body { flex: 1 1 0; display: flex; min-height: 0; padding: 0 !important; }
+.cc--inline { position: relative; inset: auto; flex: 1 1 0; min-height: 0; background: transparent; }
+.cc--inline .cc-chart { flex: 1 1 0; min-height: 0; }
+.cc--inline .cc-svg { position: absolute; inset: 0; }
+.cc--inline .cc-head { padding: 6px 18px 6px; }
+.cc--inline .cc-head-side { padding-top: 0; }

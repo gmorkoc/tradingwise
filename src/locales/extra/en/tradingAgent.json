@@ -185,13 +185,20 @@
       "gettingReady": "Getting audio ready…",
       "speaking": "Speaking — tap to stop"
     },
+    "quick": {
+      "greeting": "How can I help you today? Ask me about any coin.",
+      "openChart": "Open {{coin}} chart",
+      "openChat": "Open chat",
+      "askMore": "Ask more",
+      "now": "now"
+    },
     "composer": {
       "pendingImageAlt": "Chart screenshot to analyze",
       "removeImage": "Remove attached image",
       "cancelRecording": "Cancel recording",
       "attachImage": "Attach an image",
       "listening": "Listening…",
-      "placeholder": "Ask Agent ready",
+      "placeholder": "Ask me anything about crypto",
       "stopRecording": "Stop recording",
       "speakToAgent": "Speak to the agent",
       "send": "Send",

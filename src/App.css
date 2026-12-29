@@ -8670,17 +8670,8 @@ html.is-native-app [contenteditable="true"] * {
     padding-top: calc(var(--native-safe-area-top, env(safe-area-inset-top, 0px)) + 6px) !important;
     min-height: calc(64px + var(--native-safe-area-top, env(safe-area-inset-top, 0px))) !important;
   }
-  /* iPhone Duo: the page runs edge to edge under the side status strip;
-     only the top bar's buttons are kept clear of it. */
-  html.has-side-strip .main-panel > .main-coin-header {
-    padding-left: calc(16px + var(--native-safe-area-left, 0px)) !important;
-    padding-right: calc(16px + var(--native-safe-area-right, 0px)) !important;
-  }
-  /* …and the centred pill moves with that padding, so it stays midway
-     between the menu button and the bell (not the screen's centre). */
-  html.has-side-strip .main-panel > .main-coin-header .mode-switch {
-    left: var(--mch-mid, calc(50% + (var(--native-safe-area-left, 0px) - var(--native-safe-area-right, 0px)) / 2));
-  }
+  /* iPhone Duo: the top bar is full width like every other iPhone (no
+     side-strip padding), its pill centred on the screen. */
   /* The pill is centred on its own (absolute, top 50%) — shift it by half
      the status-bar padding so it lines up with the menu and bell again. */
   html .main-panel > .main-coin-header .mode-switch {
@@ -9727,6 +9718,25 @@ html:not([data-theme="light"]) .agent-try { color: #c4b5fd; }
   background: linear-gradient(145deg, #5b5f6b 0%, #1a1b21 18%, #0b0b0f 45%, #24262e 75%, #6b6f7b 100%);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
+/* Laptops (≤1680px, e.g. a 14" MacBook at 1512): phone at its original
+   size so it doesn't cover the headline. Must come after the base rule
+   above — the earlier copy of this override lost to it. */
+@media (max-width: 1680px) {
+  html .mar-phone { --mar-s: 1; width: 262px; }
+}
+/* In the mega menu the phone reads as a background image, not a card:
+   its left edge and bottom melt into the panel (two masks, intersected),
+   slightly muted, and it sits behind the copy. */
+.mega-banner--agent .mar-phone {
+  z-index: 0;
+  opacity: 0.92;
+  -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, 0.55) 0%, #000 9%), linear-gradient(to bottom, #000 80%, rgba(0, 0, 0, 0.25) 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, rgba(0, 0, 0, 0.55) 0%, #000 9%), linear-gradient(to bottom, #000 80%, rgba(0, 0, 0, 0.25) 100%);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+.mega-banner--agent .mega-banner-copy { position: relative; z-index: 1; }
 .mar {
   display: flex;
   flex-direction: column;

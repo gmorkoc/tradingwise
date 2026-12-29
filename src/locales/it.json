@@ -691,24 +691,27 @@
       "free": {
         "label": "Gratuito",
         "features": [
-          "Grafici prezzo live",
-          "Order book",
-          "Lista osservazione",
-          "Indicatore Paura e Avidità",
-          "Banner notizie flash"
+          "Grafici live, strumenti di disegno e indicatori",
+          "Panoramica mercati e lista osservazione",
+          "Order book, order flow e mappa delle liquidazioni",
+          "Dati on-chain, funding e long/short",
+          "Top Trader e calcolatore dimensione posizione",
+          "Notizie Market Pulse e avvisi balene",
+          "Paper Trading (account gratuito)"
         ]
       },
       "pro": {
         "label": "Pro",
         "features": [
           "Tutto in Gratuito",
-          "Segnali di Acquisto e Vendita",
-          "HTF Multi-Timeframe IA",
-          "Intelligence di Mercato IA",
-          "Analisi IA On-Chain",
-          "Grafico Previsione Prezzo",
-          "Mappa di Calore Liquidazioni IA",
+          "Segnali di Acquisto e Vendita con notifiche push",
           "Analisi Candele",
+          "Analizzatore di grafici per qualsiasi screenshot",
+          "Indicatori personalizzati creati con IA",
+          "Analisi Alt, Opzioni e Matrice di Correlazione",
+          "Avvisi Strategia",
+          "IA su HTF, On-Chain e Mappa Liquidazioni",
+          "Grafico Previsione Prezzo",
           "Coinbase Premium IA",
           "100 richieste IA / settimana"
         ]
@@ -717,6 +720,7 @@
         "label": "Elite",
         "features": [
           "Tutto in Pro — richieste IA illimitate",
+          "Scansioni IA di Analisi Alt",
           "Accesso anticipato a nuove funzionalità"
         ]
       }
@@ -1934,8 +1938,10 @@
       "title": "Inside the Candle",
       "desc": "Analisi in tempo reale delle candele con IA. Legge ogni candela, identifica cosa stanno facendo i market maker e prevede la prossima mossa.",
       "tags": [
-        "Pattern Candele",
-        "Lettura Mercato",
+        "Onde di Elliott",
+        "ICT / SMC",
+        "Wyckoff",
+        "Volume Profile",
         "Solo Elite"
       ]
     },

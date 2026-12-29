@@ -185,13 +185,20 @@
       "gettingReady": "Preparando el audio…",
       "speaking": "Hablando — toca para detener"
     },
+    "quick": {
+      "greeting": "¿En qué puedo ayudarte hoy? Pregúntame por cualquier moneda.",
+      "openChart": "Abrir gráfico de {{coin}}",
+      "openChat": "Abrir chat",
+      "askMore": "Preguntar más",
+      "now": "ahora"
+    },
     "composer": {
       "pendingImageAlt": "Captura del gráfico para analizar",
       "removeImage": "Quitar imagen adjunta",
       "cancelRecording": "Cancelar grabación",
       "attachImage": "Adjuntar una imagen",
       "listening": "Escuchando…",
-      "placeholder": "Pregunta a Agent ready",
+      "placeholder": "Pregúntame lo que quieras sobre cripto",
       "stopRecording": "Detener grabación",
       "speakToAgent": "Hablar con el agente",
       "send": "Enviar",

@@ -2,7 +2,10 @@ import { Fragment, useState, useEffect, useLayoutEffect, useRef, useCallback, us
 import { CoinUnavailableSheet } from "./components/CoinUnavailableSheet";
 import ReactDOM from "react-dom";
 import { useTranslation, Trans } from "react-i18next";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
+
+// Folded iPhone Duo: menu / notifications state for the native side strip.
+const DuoNavStrip = registerPlugin<{ setExtras(o: { menu: boolean; notifications: boolean; unread: number }): Promise<void> }>("DuoNav");
 import { App as CapacitorApp } from "@capacitor/app";
 import { Keyboard } from "@capacitor/keyboard";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
@@ -48,7 +51,7 @@ import { MagazineSheet } from "./components/MagazineSheet";
 // its call site below; replaced there by OrderFlowPanel.
 // import { OrderBook } from "./components/OrderBook";
 import { OrderFlowPanel } from "./components/OrderFlowPanel";
-import { PaperTradingCard } from "./components/PaperTradingCard";
+import { PaperTradingCard, PAPER_TRADE_EVENT } from "./components/PaperTradingCard";
 import type { ChartEvent } from "./components/ChartEventAnnotations";
 import { CoinChat } from "./components/CoinChat";
 import { TradingAgent } from "./components/TradingAgent";
@@ -142,12 +145,14 @@ import { FlowDriverStat } from "./components/FlowDriverCard";
 import { GlobalSearch } from "./components/GlobalSearch";
 import { BtcMoveToast } from "./components/BtcMoveToast";
 import { useBtcMoveAlert } from "./hooks/useBtcMoveAlert";
+import { useZecStepSound } from "./hooks/useZecStepSound";
 import { useNotificationsEnabled, useWhaleAlertsEnabled } from "./hooks/useNotificationsEnabled";
 import { useWhaleToast } from "./hooks/useWhaleToast";
 import { usePictureInPictureWindow } from "./hooks/usePictureInPictureWindow";
 import { ZoneResult } from "./components/PriceChart.types";
 import { Tier, hasAccess, saveTermsAgreement, supabase } from "./services/supabase";
 import { setWidgetAgentAccess } from "./services/widgetSync";
+import { reportLivePrice } from "./services/liveActivity";
 import { ContactForm } from "./components/ContactForm";
 import { ChartAnalyzeModal } from "./components/ChartAnalyzeModal";
 import { ResolutionBanner } from "./components/ResolutionBanner";
@@ -314,25 +319,40 @@ function readLocation(): { section: SectionId | null; coin: string | null } {
   const path = window.location.pathname.replace(/\/+$/, "");
   const m = path.match(/^\/chart\/([^/]+)$/);
   if (m) return { section: "chart", coin: slugToCoin(m[1]) };
-  const seg = path.slice(1);
-  if (seg === "chart" || seg === "trade") return { section: "chart", coin: null };
+  // Every page with a price chart takes the coin too: /advance-chart/zcash,
+  // /high-frequency-chart/bitcoin … (the bare page path still works).
+  const two = path.match(/^\/([^/]+)\/([^/]+)$/);
+  if (two) {
+    const sec = sectionForSeg(two[1]);
+    if (sec && COIN_PATH_PAGES.has(sec)) return { section: sec, coin: slugToCoin(two[2]) };
+  }
+  return { section: sectionForSeg(path.slice(1)), coin: null };
+}
+// Pages that chart the selected coin, so their address carries it.
+const COIN_PATH_PAGES = new Set<string>(["advance-chart", "candleai", "liqpools", "hfchart", "orderflow", "heatmap"]);
+function sectionForSeg(seg: string): SectionId | null {
+  if (seg === "chart" || seg === "trade") return "chart";
   // Candle Insights lives at /candleinsights (old /candleai still opens it).
-  if (seg === "candleinsights") return { section: "candleai", coin: null };
+  if (seg === "candleinsights") return "candleai";
   // Liquidation Heatmap lives at /liquidationheatmap (old /heatmap still opens it).
-  if (seg === "liquidationheatmap") return { section: "heatmap", coin: null };
-  if (seg === "liquidationpools") return { section: "liqpools", coin: null };
-  if (seg === "macro-liquidity") return { section: "macro", coin: null };
+  if (seg === "liquidationheatmap") return "heatmap";
+  if (seg === "liquidationpools") return "liqpools";
+  if (seg === "macro-liquidity") return "macro";
   // Internal bot dashboard: only routable on the local dev server.
-  if (import.meta.env.DEV && seg === "bot-admin") return { section: "botadmin", coin: null };
-  if (seg === "bitcoin-models") return { section: "btcmodels", coin: null };
-  if (seg === "hyperliquid-whales") return { section: "whales", coin: null };
-  if (seg === "high-frequency-chart") return { section: "hfchart", coin: null };
+  if (import.meta.env.DEV && seg === "bot-admin") return "botadmin";
+  if (seg === "bitcoin-models") return "btcmodels";
+  if (seg === "hyperliquid-whales") return "whales";
+  if (seg === "high-frequency-chart") return "hfchart";
   // Long/Short Ratio lives at /long-short-ratio (old /positions still opens it).
-  if (seg === "long-short-ratio") return { section: "positions", coin: null };
-  if (seg && !seg.includes("/") && isSection(seg)) return { section: seg, coin: null };
-  return { section: null, coin: null };
+  if (seg === "long-short-ratio") return "positions";
+  if (seg && !seg.includes("/") && isSection(seg)) return seg;
+  return null;
 }
 function pathFor(section: SectionId, coin: string): string {
+  const base = basePathFor(section, coin);
+  return COIN_PATH_PAGES.has(section) ? `${base}/${coinSlug(coin)}` : base;
+}
+function basePathFor(section: SectionId, coin: string): string {
   if (section === "markets") return "/";
   if (section === "chart") return `/chart/${coinSlug(coin)}`;
   if (section === "candleai") return "/candleinsights";
@@ -1155,12 +1175,14 @@ function AppDashboard({
   // Follows the selected coin (not hardcoded to BTC) so the toast is
   // relevant to whatever chart is actually open.
   const { alert: btcMoveAlert, dismiss: dismissBtcAlert } = useBtcMoveAlert(coin);
+  useZecStepSound();
   // Whale transfers share the price toast (Whale Activity switch in
   // Notification Settings). A price move shows first; whales wait behind it.
   const [whaleAlertsOn] = useWhaleAlertsEnabled();
   // Signed-in users only — whale alerts never pop up for signed-out visitors.
   const { user: whaleUser } = useAuth();
-  const { alert: whaleToast, dismiss: dismissWhaleToast, snooze: snoozeWhaleToast } = useWhaleToast(!!whaleUser && notificationsEnabled && whaleAlertsOn);
+  // Logs whale transfers for Notifications → Whale alerts (no toast).
+  useWhaleToast(!!whaleUser && notificationsEnabled && whaleAlertsOn);
 
   // Tapping a coin-mention push (pushNotifications.ts) jumps straight to
   // that comment: switch to its coin, open the chart + chat dock, and
@@ -1780,6 +1802,8 @@ function AppDashboard({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [settingsPopOpen, setSettingsPopOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  // Notifications ⚙ opens the profile straight on its Notifications tab.
+  const [profileInitialTab, setProfileInitialTab] = useState<"notifications" | undefined>(undefined);
   const [contactOpen, setContactOpen] = useState(false);
   const [chartAnalyzeOpen, setChartAnalyzeOpen] = useState(false);
   // Locked page whose upgrade promo is showing (menu tap without access).
@@ -1829,6 +1853,13 @@ function AppDashboard({
   useEffect(() => {
     localStorage.setItem("paperTradingFlyoutOpen", String(paperTradingFlyoutOpen));
   }, [paperTradingFlyoutOpen]);
+  // The chart's Sell / Buy boxes open the Paper Trading panel (the card
+  // presets the side itself).
+  useEffect(() => {
+    const open = () => setPaperTradingFlyoutOpen(true);
+    window.addEventListener(PAPER_TRADE_EVENT, open);
+    return () => window.removeEventListener(PAPER_TRADE_EVENT, open);
+  }, []);
   useEffect(() => {
     if (!signalsOpen) return;
     if (assetPanelOpen) setAssetPanelOpen(false);
@@ -1952,7 +1983,39 @@ function AppDashboard({
     const id = setInterval(refresh, 15_000);
     return () => { cancelled = true; clearInterval(id); };
   }, []);
+  // Dynamic Island live price (iOS): follow the coin on screen.
+  useEffect(() => {
+    const tk = coinTickers.get(coin);
+    const sym = String(coin).replace(/USDT$/i, "");
+    const name = CATALOG.find((c) => c.symbol.toUpperCase() === sym.toUpperCase())?.name ?? sym;
+    reportLivePrice(sym, name, tk?.price, tk?.change, { high: tk?.high, low: tk?.low, volume: tk?.quoteVolume });
+  }, [coin, coinTickers]);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  // iPhone Duo (folded): ☰ menu and notifications also live in the native
+  // side strip (MainViewController.swift), above the nav. Taps arrive as
+  // "duo-nav"; open state + unread count go back to the strip.
+  const duoExtrasRef = useRef<Record<string, () => void>>({});
+  duoExtrasRef.current = {
+    // Only one of the two open at a time: opening one closes the other.
+    menu: () => {
+      setNotificationsCenterOpen(false);
+      setMobileNavOpen((v) => !v);
+    },
+    notifications: () => {
+      setMobileNavOpen(false);
+      if (user) setNotificationsCenterOpen((v) => !v);
+      else onOpenAuth();
+    },
+  };
+  useEffect(() => {
+    const onDuoNav = (e: Event) => duoExtrasRef.current[(e as CustomEvent<string>).detail]?.();
+    window.addEventListener("duo-nav", onDuoNav);
+    return () => window.removeEventListener("duo-nav", onDuoNav);
+  }, []);
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== "ios") return;
+    DuoNavStrip.setExtras({ menu: mobileNavOpen, notifications: notificationsCenterOpen, unread: unreadNotifCount }).catch(() => {});
+  }, [mobileNavOpen, notificationsCenterOpen, unreadNotifCount]);
   // The phone "Analyze a Chart" paywall is a full page (BlurGate) rather
   // than a dismissable popup, so leave it whenever the user moves on:
   // opening the menu or switching page closes it.
@@ -2422,7 +2485,7 @@ function AppDashboard({
   // the Markets page, between the carousel and Market Status.
   // Never on the Advance Chart page (it shows only the ProVision bar).
   const showPromo = !Capacitor.isNativePlatform() && !user && !promoHidden
-    && activeSection !== "advance-chart" && !/^\/advance-chart\/?$/.test(window.location.pathname)
+    && activeSection !== "advance-chart" && !/^\/advance-chart(\/[^/]*)?\/?$/.test(window.location.pathname)
     && (isDesktopWidth || activeSection === "markets");
   // Not closed within a minute → it hides itself for this visit (comes back
   // next visit; ✕ is still the 24-hour snooze).
@@ -3359,21 +3422,6 @@ function AppDashboard({
       // The header's own height (no safe-area / promo offset above it) — the
       // page's top padding under the floating header on phones.
       root.style.setProperty("--mch-h", `${Math.round(el.offsetHeight)}px`);
-      // iPhone Duo (side status strip): the centred pill sits midway between
-      // the real menu button and the last right-hand icon, measured, so it
-      // stays centred whatever side insets the screen reports.
-      if (root.classList.contains("has-side-strip")) {
-        const sw = el.querySelector<HTMLElement>(".mode-switch");
-        const lb = el.querySelector<HTMLElement>(".mch-left button, .mch-left a");
-        const rbs = [...el.querySelectorAll<HTMLElement>(".mch-right button, .mch-right a")].filter((b) => !b.closest(".mode-switch") && b.offsetWidth > 0);
-        const rb = rbs[rbs.length - 1];
-        const host = sw?.offsetParent as HTMLElement | null;
-        if (sw && lb && rb && host) {
-          const a = lb.getBoundingClientRect(), b = rb.getBoundingClientRect();
-          const mid = (a.left + a.width / 2 + b.left + b.width / 2) / 2 - host.getBoundingClientRect().left;
-          el.style.setProperty("--mch-mid", `${Math.round(mid)}px`);
-        }
-      }
     };
     update();
     const ro = new ResizeObserver(update);
@@ -4003,7 +4051,8 @@ function AppDashboard({
       <ProVisionPaywallHost onOpenAuth={onOpenAuth} onOpenUpgrade={onOpenUpgrade} />
       <ProfilePage
         isOpen={profileOpen}
-        onClose={() => setProfileOpen(false)}
+        initialTab={profileInitialTab}
+        onClose={() => { setProfileOpen(false); setProfileInitialTab(undefined); }}
         onOpenUpgrade={() => {
           setProfileOpen(false);
           onOpenUpgrade();
@@ -6290,6 +6339,11 @@ function AppDashboard({
         onClose={() => setNotificationsCenterOpen(false)}
         anchor={isDesktopWidth && !Capacitor.isNativePlatform() ? notifAnchor : null}
         onUnreadCountChange={setUnreadNotifCount}
+        onOpenSettings={() => {
+          setNotificationsCenterOpen(false);
+          setProfileInitialTab("notifications");
+          setProfileOpen(true);
+        }}
       />
       {/* News (Daily Brief) — the original draggable bottom sheet, same as
           before, but mounted fresh on each tap starting at "expanded"
@@ -6304,7 +6358,9 @@ function AppDashboard({
           desktop-gated) — belt and suspenders against any future code
           path, or a stale true value surviving a mobile→desktop resize,
           ever showing this bottom-sheet UI on desktop. */}
-      {dailyBriefPanelOpen && !isWideDesktop && (
+      {/* The native app is never "desktop": the unfolded iPhone Duo is
+          ≥961px wide but still uses the phone UI and its News button. */}
+      {dailyBriefPanelOpen && (!isWideDesktop || Capacitor.isNativePlatform()) && (
         <DailyBrief
           coinTickers={coinTickers}
           initialState="expanded"
@@ -6433,10 +6489,10 @@ function AppDashboard({
           ))}
     </div>
     <BtcMoveToast
-      alert={notificationsEnabled && !chartFullscreen ? (btcMoveAlert ?? whaleToast) : null}
-      onDismiss={btcMoveAlert ? dismissBtcAlert : dismissWhaleToast}
-      // Whale alerts: ✕ closes this one; "Snooze 1h" pauses them for an hour.
-      onSnooze={btcMoveAlert ? undefined : snoozeWhaleToast}
+      // Price moves only — whale transfers are listed in Notifications →
+      // Whale alerts instead of popping up here.
+      alert={notificationsEnabled && !chartFullscreen ? btcMoveAlert : null}
+      onDismiss={dismissBtcAlert}
     />
     {focusToast && ReactDOM.createPortal(
       <div className="focus-toast" role="status">

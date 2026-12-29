@@ -1,15 +1,68 @@
-/* Advance Chart order-book walls — exchange picker, docked top-right of
-   the plot (DepthWalls.tsx sets `right` to clear the price scale). */
-/* Narrower screens: the O/H/L/C line reaches the right edge — sit the walls
-   picker on the row below it instead of on top of the numbers. */
-@media (max-width: 1280px) {
-  .chart-depth-src.chart-depth-src { top: 44px; }
+/* Live price tag on the Y axis (PriceChart.tsx): bigger than the axis
+   labels, glowing, with a soft "breathing" pulse and a brighter flash on
+   each tick (up = lighter green, down = lighter red). */
+.chart-live-tag {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 6;
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px 0 0 6px;
+  background: #16a34a;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  pointer-events: none;
+  --live-glow: 22, 163, 74;
+  box-shadow: 0 0 0 0 rgba(var(--live-glow), 0.55), 0 2px 10px rgba(var(--live-glow), 0.45);
+  animation: chart-live-breathe 1.8s ease-in-out infinite;
+  transition: background-color 0.25s ease;
+  will-change: transform;
 }
+.chart-live-tag--down { background: #e11d48; --live-glow: 225, 29, 72; }
+/* Phones / touch: the price scale is narrow, so a tighter pill and a
+   smaller starting size (JS steps it down further if digits still overflow). */
+@media (max-width: 960px), (hover: none) and (pointer: coarse) {
+  .chart-live-tag { height: 22px; padding: 0 3px; font-size: 12px; font-weight: 700; letter-spacing: -0.02em; }
+}
+.chart-live-tag--tick-up { background: #22c55e; }
+.chart-live-tag--tick-down { background: #f43f5e; }
+.chart-live-tag--tick-up,
+.chart-live-tag--tick-down {
+  animation: chart-live-tick 0.9s ease-out, chart-live-breathe 1.8s ease-in-out 0.9s infinite;
+}
+@keyframes chart-live-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--live-glow), 0.5), 0 2px 10px rgba(var(--live-glow), 0.4); }
+  50% { box-shadow: 0 0 0 5px rgba(var(--live-glow), 0), 0 2px 16px rgba(var(--live-glow), 0.65); }
+}
+/* Each tick: a soft brightness/glow fade only — no size change, so the
+   tag never pops or bounces; it just slides (PriceChart.tsx). */
+@keyframes chart-live-tick {
+  0% { filter: brightness(1.22); box-shadow: 0 0 0 0 rgba(var(--live-glow), 0.5), 0 0 14px rgba(var(--live-glow), 0.6); }
+  100% { filter: none; box-shadow: 0 0 0 5px rgba(var(--live-glow), 0), 0 2px 10px rgba(var(--live-glow), 0.4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chart-live-tag, .chart-live-tag--tick-up, .chart-live-tag--tick-down { animation: none; }
+}
+
+/* Advance Chart order-book walls — exchange picker, docked at the top of the
+   price scale (right edge), just above its first price labels. */
 .chart-depth-src {
   position: absolute;
-  top: 8px;
-  z-index: 6;
+  top: 4px;
+  /* Above the drawing-tools canvas (z 1001), which covers the plot and
+     swallowed taps on phones; below the Explain Zone pill (1100). */
+  z-index: 1050;
   pointer-events: auto;
+  touch-action: manipulation;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2467,8 +2520,8 @@ html:not([data-theme="light"]) .chart-watermark { opacity: 0.1; }
      positioned ancestor (.chart-canvas-wrap), not its content box, so an
      8px offset here would land in the exact same zone as that rail
      (z-index 1002, well above this overlay's 5) and get visually
-     clipped/covered by it. Matches the same ~56px reserved there. */
-  left: 64px;
+     clipped/covered by it. The rail ends at 41px; sit just past it. */
+  left: 50px;
   z-index: 5;
   display: flex;
   flex-direction: column;
@@ -2676,24 +2729,73 @@ html .chart-tv-stats-bar .cw-pill:last-child { border-right: none; margin-right:
   font-weight: 700;
   letter-spacing: 0.03em;
 }
-.chart-tv-sell-box {
-  border: 1px solid #e11d48;
-}
-.chart-tv-sell-box .chart-tv-ticket-price,
-.chart-tv-sell-box .chart-tv-ticket-label {
-  color: #e11d48;
-}
+/* Paper-trade buttons: solid green Buy / red Sell, white text, a lift on
+   hover and a press-in on click. */
+.chart-tv-sell-box,
 .chart-tv-buy-box {
-  border: 1px solid #2563eb;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 14px;
+  min-width: 84px;
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: filter 0.15s ease, transform 0.1s ease, box-shadow 0.15s ease;
 }
+.chart-tv-buy-box { background: #16a34a; }
+.chart-tv-sell-box { background: #dc2626; }
+.chart-tv-sell-box .chart-tv-ticket-price,
+.chart-tv-sell-box .chart-tv-ticket-label,
 .chart-tv-buy-box .chart-tv-ticket-price,
 .chart-tv-buy-box .chart-tv-ticket-label {
-  color: #2563eb;
+  color: #fff;
+}
+.chart-tv-sell-box:hover,
+.chart-tv-buy-box:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.chart-tv-sell-box:active,
+.chart-tv-buy-box:active {
+  transform: translateY(1px) scale(0.98);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.2);
+}
+.chart-tv-sell-box:focus-visible,
+.chart-tv-buy-box:focus-visible {
+  outline: 2px solid var(--color-primary, #38bdf8);
+  outline-offset: 2px;
 }
 .chart-tv-ticket-mid {
   font-size: 0.72rem;
   color: var(--color-text-muted);
+  padding: 0 2px;
 }
+/* Single-row paper-trade strip: "PAPER TRADING  [BUY 817.70] or [SELL 817.70]",
+   ~24px tall — label and price side by side inside each pill. */
+.chart-tv-ticket-row { margin-top: 6px; gap: 6px; }
+.chart-tv-ticket-title {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #a78bfa;
+  margin-right: 2px;
+  white-space: nowrap;
+}
+html[data-theme="light"] .chart-tv-ticket-title { color: #7c3aed; }
+.chart-tv-ticket-row .chart-tv-sell-box,
+.chart-tv-ticket-row .chart-tv-buy-box {
+  flex-direction: row;
+  gap: 5px;
+  min-width: 0;
+  height: 24px;
+  padding: 0 10px;
+  align-items: center;
+  border-radius: 999px;
+  line-height: 1;
+}
+.chart-tv-ticket-row .chart-tv-ticket-label { font-size: 0.62rem; letter-spacing: 0.04em; opacity: 0.9; }
+.chart-tv-ticket-row .chart-tv-ticket-price { font-size: 0.72rem; }
+.chart-tv-ticket-row .chart-tv-ticket-mid { font-size: 0.66rem; padding: 0; }
 
 /* The chart canvas itself (.chart-canvas-wrap) is a plain static-position
    element with no z-index of its own — as the fullscreen scroll area
@@ -3013,6 +3115,52 @@ html .chart-tv-stats-bar .cw-pill:last-child { border-right: none; margin-right:
   display: flex;
   align-items: center;
   gap: 0;
+}
+/* Advance Price Chart page: the O/H/L/C line takes the top row of the chart
+   overlay (no coin pill there), so Explain Zone sits on the Sell/Buy row,
+   still centred and clear of the boxes. */
+.price-chart-container--page:has(.chart-tv-ohlc-overlay) .chart-zone-btn-row { top: 46px; }
+/* The app header already has the coin switcher (native app, and touch
+   screens up to 960px like iPad mini / iPhone Duo — same as App.tsx's
+   PHONE_MENU_MQ), so the toolbar's own coin picker (ZECUSD ▾) goes too. */
+html.is-native-app .chart-tv-toolbar .chart-tv-coinpill { display: none; }
+@media (max-width: 960px) and (hover: none) and (pointer: coarse) {
+  .chart-tv-toolbar .chart-tv-coinpill { display: none; }
+}
+/* Toolbar coin pill: a real <button>, so reset the native button look and
+   keep it on one line beside the interval picks. */
+.chart-tv-toolbar .chart-tv-coinpill {
+  font: inherit;
+  margin: 0;
+  border: 0;
+  flex-shrink: 0;
+  white-space: nowrap;
+  cursor: pointer;
+  /* Thin hairline + lighter fill than the old chart-overlay pill. */
+  background: rgba(127, 127, 127, 0.06);
+  box-shadow: inset 0 0 0 0.5px rgba(127, 127, 127, 0.22);
+}
+.chart-tv-toolbar .chart-tv-coinpill:hover {
+  background: rgba(127, 127, 127, 0.1);
+  box-shadow: inset 0 0 0 0.5px rgba(127, 127, 127, 0.32);
+}
+.chart-tv-toolbar .chart-tv-coinpill .chart-coin-pick-chev { background: rgba(127, 127, 127, 0.12); }
+/* Roomier sides; ticker text ("BTCUSD") in the toolbar's compact bold. */
+/* Same width for every coin (BTCUSD, ZECUSD, HYPEUSD…) so the interval row
+   beside it never shifts when you switch; chevron pinned to the right. */
+.chart-tv-toolbar .chart-tv-coinpill {
+  padding: 5px 9px 5px 8px;
+  gap: 8px;
+  min-width: 144px;
+  justify-content: space-between;
+  box-sizing: border-box;
+}
+.chart-tv-toolbar .chart-tv-coinpill .chart-tv-ohlc-title { flex: 1; text-align: left; }
+.chart-tv-toolbar .chart-tv-coinpill .chart-tv-ohlc-title {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--color-text);
 }
 /* Advance Price Chart page, mobile — clears the new chart-mobile-top-
    header overlay (coin/price/change) sitting at the same top-left
@@ -3612,6 +3760,17 @@ html[data-theme="light"] .interval-pill--active.interval-pill--active-bear {
 }
 /* Advance Chart: the chart page's interval row (1m 30m 1h D W M). */
 .chart-tv-ivs { display: inline-flex; align-items: center; gap: 2px; margin: 0 2px; }
+/* Selected interval: a clear primary tint — on the quick picks (1h D W M),
+   or on the ⏱ button when the interval came from its menu (e.g. 1m). */
+.chart-tv-toolbar .chart-tv-ivs .cmct-btn--on,
+.chart-tv-toolbar .chart-tv-ivs .cmct-btn--on:hover,
+.chart-tv-toolbar .chart-fs-interval-btn--on,
+.chart-tv-toolbar .chart-fs-interval-btn--on:hover {
+  background: color-mix(in srgb, var(--color-primary, #4f46e5) 12%, transparent);
+  color: var(--color-primary, #4f46e5);
+  font-weight: 700;
+  box-shadow: none;
+}
 .chart-tv-toolbar .chart-tv-save-btn { white-space: nowrap; }
 .chart-tv-save-btn .chart-tv-alerts-bell { display: none; }
 
@@ -3629,6 +3788,57 @@ html[data-theme="light"] .interval-pill--active.interval-pill--active-bear {
   min-width: 0;
   width: auto !important;
 }
+/* Touch tablets (iPad mini, iPhone Duo): the order book opens as a drawer
+   over the chart from the right — same look as the ProVision drawer. */
+.adv-book-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1005;
+  background: rgba(0, 0, 0, 0.45);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  animation: adv-book-backdrop-in 0.2s ease;
+}
+.adv-book-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1006;
+  width: min(340px, 88vw);
+  display: flex;
+  flex-direction: column;
+  padding: calc(12px + var(--native-safe-area-top, env(safe-area-inset-top, 0px))) 12px calc(12px + var(--native-safe-area-bottom, env(safe-area-inset-bottom, 0px)));
+  background: var(--color-background, #fff);
+  border-left: 1px solid color-mix(in srgb, var(--color-text) 8%, transparent);
+  box-shadow: -18px 0 48px rgba(0, 0, 0, 0.45);
+  overscroll-behavior: contain;
+  animation: adv-book-drawer-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.adv-book-drawer .ob-embedded { flex: 1; min-height: 0; }
+.adv-book-drawer-close {
+  position: absolute;
+  top: calc(10px + var(--native-safe-area-top, env(safe-area-inset-top, 0px)));
+  right: 10px;
+  z-index: 2;
+  /* Same as ProVision's collapse arrow: 14px icon in a 26px soft circle. */
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.adv-book-drawer-close:hover { background: color-mix(in srgb, var(--color-text) 11%, transparent); }
+.adv-book-drawer-close svg { display: block; flex: 0 0 auto; width: 14px; height: 14px; stroke: currentColor; }
+@keyframes adv-book-drawer-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes adv-book-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 .adv-book-col {
   flex: 0 0 320px;
   /* A little air between the chart's price scale and the book. */
@@ -3641,26 +3851,18 @@ html[data-theme="light"] .interval-pill--active.interval-pill--active-bear {
   margin-bottom: calc(-1 * var(--adv-book-drop, 0px));
   position: relative;
   z-index: 4;
-  /* A touch lighter than the page so the book reads as its own panel. */
-  background: color-mix(in srgb, var(--color-text) 3.5%, var(--color-surface));
+  /* Same ground as the chart pane (PriceChart bgColor) so the two read as
+     one surface. */
+  background: #000000;
+  /* Now that both share one ground, a hairline marks where the book starts
+     (same tone as the stats row's bottom line). */
+  border-left: 1px solid color-mix(in srgb, var(--color-text) 5%, transparent);
   overflow: hidden;
   padding: 6px 10px 0 12px;
   box-sizing: border-box;
 }
+html[data-theme="light"] .adv-book-col { background: #ffffff; }
 .adv-book-col .ob-embedded { flex: 1; min-height: 0; }
-/* Continue the stats row's bottom line across the column (its background
-   now covers the row's own line). */
-.adv-book-col::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(var(--adv-stats-h, 0px) - 1px);
-  height: 1px;
-  background: color-mix(in srgb, var(--color-text) 6%, transparent);
-  pointer-events: none;
-  z-index: 2;
-}
 /* Stats row's pills stop where the order-book column begins, but the row
    itself (and its bottom line) still runs the full width — the column is
    see-through, so that line continues across it. */

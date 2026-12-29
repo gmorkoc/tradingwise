@@ -450,10 +450,13 @@ html[data-theme="light"] .ta-panel {
     padding-bottom: var(--native-safe-area-bottom, env(safe-area-inset-bottom));
     animation: ta-panel-in-mobile 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
-  /* iPhone Duo: keep the panel's buttons clear of the side status strip. */
-  html.has-side-strip .ta-panel {
-    padding-left: var(--native-safe-area-left, 0px);
-    padding-right: var(--native-safe-area-right, 0px);
+  /* iPhone Duo (folded): the panel runs the full width; only the header's
+     buttons step in, clear of the strip's time / Wi-Fi capsule. With the
+     strip's "fit" toggle on, the app no longer touches the strip — these
+     insets are 0 then and nothing moves. */
+  html.has-side-strip .ta-panel .ta-head {
+    padding-left: calc(16px + var(--native-safe-area-left, 0px));
+    padding-right: calc(16px + var(--native-safe-area-right, 0px));
   }
 }
 @keyframes ta-panel-in-mobile {
@@ -648,8 +651,8 @@ html .ta-panel .ta-head.ta-head--im {
 .ta-im-btn {
   width: 44px;
   height: 44px;
-  /* Centred on the 56px avatar: (56 − 44) / 2. */
-  margin-top: 6px;
+  /* Centred on the 54px avatar: (54 − 44) / 2. */
+  margin-top: 5px;
   padding: 0;
   outline: none;
   display: grid;
@@ -691,7 +694,68 @@ html[data-theme="light"] .ta-im-btn--on { background: rgba(59, 130, 246, 0.14); 
 }
 /* Sits above the name pill (overlapping its top edge). The orb is already
    position:relative, so z-index applies without a wrapper. */
-.ta-trigger-orb.ta-im-avatar { width: 56px; height: 56px; z-index: 2; }
+.ta-trigger-orb.ta-im-avatar { width: 54px; height: 54px; z-index: 2; }
+
+/* ── Siri-style "active" orb (listening / answering) ──
+   Like Siri on iOS: the orb drops in as a glass droplet, settles into a
+   clear glass sphere with a bright rim, and a band of white light with
+   rainbow edges ripples through its middle. Same element, no wrapper. */
+.ta-trigger-orb.ta-orb--siri {
+  /* The orb's own blues (#cfe4ff → #6fa3e8 → #2a52a0 → #0a1430), as glass. */
+  background:
+    radial-gradient(circle at 50% 14%, rgba(207, 228, 255, 0.35), transparent 42%),
+    radial-gradient(circle at 50% 55%, rgba(42, 82, 160, 0.55) 0%, rgba(22, 48, 95, 0.75) 60%, rgba(10, 20, 48, 0.9) 100%);
+  box-shadow:
+    inset 0 0 0 1.2px rgba(207, 228, 255, 0.5),
+    inset 0 2px 3px rgba(243, 248, 255, 0.55),
+    inset 0 -6px 10px rgba(111, 163, 232, 0.45),
+    0 0 10px 2px rgba(130, 180, 255, 0.5),
+    0 0 20px 6px rgba(80, 140, 255, 0.3);
+  -webkit-backdrop-filter: blur(3px) saturate(160%);
+  backdrop-filter: blur(3px) saturate(160%);
+  animation: ta-siri-drop 0.7s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+/* The light band: a thin bright ellipse fading through the orb's blues. */
+.ta-trigger-orb.ta-orb--siri::before {
+  inset: 38% -6% 38% -6%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 50% 50% at 50% 50%, #f3f8ff 0%, rgba(207, 228, 255, 0.95) 24%, rgba(111, 163, 232, 0.8) 46%, rgba(42, 82, 160, 0.45) 64%, transparent 78%);
+  filter: blur(1.4px) saturate(140%);
+  animation: ta-siri-wave 1.6s ease-in-out infinite;
+}
+/* A softer second band, out of phase, for the "liquid" ripple. */
+.ta-trigger-orb.ta-orb--siri::after {
+  content: "";
+  position: absolute;
+  inset: 42% 4% 42% 4%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 50% 50% at 50% 50%, rgba(207, 228, 255, 0.85) 0%, rgba(111, 163, 232, 0.45) 55%, transparent 80%);
+  filter: blur(2px);
+  mix-blend-mode: screen;
+  animation: ta-siri-wave2 1.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes ta-siri-drop {
+  0%   { transform: translateY(-38px) scale(0.55, 0.8); border-radius: 46% 46% 50% 50% / 60% 60% 40% 40%; opacity: 0.4; }
+  55%  { transform: translateY(3px) scale(1.06, 0.94); border-radius: 50%; opacity: 1; }
+  100% { transform: none; border-radius: 50%; opacity: 1; }
+}
+@keyframes ta-siri-wave {
+  0%, 100% { transform: translateY(0) scaleX(0.82) scaleY(0.8) skewY(-6deg); }
+  25%      { transform: translateY(-1.5px) scaleX(1) scaleY(1.25) skewY(4deg); }
+  50%      { transform: translateY(1px) scaleX(0.9) scaleY(0.9) skewY(7deg); }
+  75%      { transform: translateY(-1px) scaleX(1.04) scaleY(1.15) skewY(-3deg); }
+}
+@keyframes ta-siri-wave2 {
+  0%, 100% { transform: scaleX(1) scaleY(1.3) skewY(6deg); opacity: 0.7; }
+  50%      { transform: scaleX(0.78) scaleY(0.8) skewY(-6deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ta-trigger-orb.ta-orb--siri,
+  .ta-trigger-orb.ta-orb--siri::before,
+  .ta-trigger-orb.ta-orb--siri::after { animation: none; }
+}
 /* Bottom-right of the avatar (45° on its rim), clear of the name pill. */
 .ta-im-online {
   position: absolute;
@@ -708,39 +772,28 @@ html[data-theme="light"] .ta-im-online { box-shadow: 0 0 0 2.5px #fff; }
 .ta-im-name {
   position: relative;
   z-index: 0;
-  /* iMessage: the avatar overlaps the top of the name pill. */
-  margin-top: -10px;
+  /* Plain text now (no pill): a clear gap under the orb. */
+  margin-top: 8px;
   display: grid;
   grid-template-columns: auto auto;
   align-items: center;
   column-gap: 4px;
-  /* Compact: just clears the avatar's overlap at the top. */
-  padding: 10px 13px 4px;
+  padding: 0 8px 2px;
   border-radius: 14px;
   /* Liquid glass: clear tint with a lighter top, bright rim and specular
      top edge, heavy blur + saturation of whatever is behind. */
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
-  -webkit-backdrop-filter: blur(26px) saturate(210%) brightness(1.1);
-  backdrop-filter: blur(26px) saturate(210%) brightness(1.1);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.32),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
-    0 8px 24px rgba(0, 0, 0, 0.32);
+  /* Plain text under the orb: no outline, fill or shadow. */
+  border: 0;
+  background: none;
+  box-shadow: none;
   transition: transform 0.15s ease;
 }
 .ta-im-id:active .ta-im-name { transform: scale(0.96); }
 html[data-theme="light"] .ta-im-name {
-  border-color: rgba(255, 255, 255, 0.75);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.42));
-  -webkit-backdrop-filter: blur(26px) saturate(190%);
-  backdrop-filter: blur(26px) saturate(190%);
-  box-shadow:
-    inset 0 1px 0 #fff,
-    inset 0 0 0 0.5px rgba(15, 23, 42, 0.06),
-    0 8px 22px rgba(15, 23, 42, 0.1);
+  background: none;
+  box-shadow: none;
 }
-.ta-im-name b { font-size: 0.95rem; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; color: var(--ta-text); white-space: nowrap; }
+.ta-im-name b { grid-column: 1 / -1; font-size: 0.8rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; color: var(--ta-text); white-space: nowrap; }
 .ta-im-name svg { color: var(--ta-text-dim); transition: transform 0.2s ease; }
 .ta-im-name svg.on { transform: rotate(90deg); }
 /* Connection status subtitle — each state has its own colour (below). */
@@ -839,24 +892,67 @@ html[data-theme="light"] .ta-im-name {
   .ta-hub-row-item { animation: none; opacity: 1; }
 }
 
-/* ── Conversation history ────────────────────────────────────────────────── */
-/* 10-chat limit notice at the top of the chat list. */
-.ta-chat-limit {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0 0 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  font-size: 0.8rem;
-  color: var(--ta-agent-text);
-  background: rgba(127, 127, 127, 0.1);
+/* Phones: the menu drops down VERTICALLY from the Menu button at the top
+   right (label on the left of each circle), instead of a row under the
+   message box. Each item slides down from the button one after another. */
+.ta-panel .ta-hub-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  /* Backdrop: dims and softly blurs the chat behind the menu. */
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: ta-hub-scrim-in 0.2s ease both;
 }
-.ta-chat-limit strong { font-size: 0.86rem; }
-.ta-chat-limit--near { background: rgba(245, 158, 11, 0.12); }
-.ta-chat-limit--near strong { color: #d97706; }
-.ta-chat-limit--hit { background: rgba(239, 68, 68, 0.1); }
-.ta-chat-limit--hit strong { color: #dc2626; }
+html[data-theme="light"] .ta-panel .ta-hub-scrim { background: rgba(15, 23, 42, 0.28); }
+@keyframes ta-hub-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+.ta-panel .ta-hub-row {
+  position: absolute;
+  z-index: 41;
+  top: calc(var(--native-safe-area-top, env(safe-area-inset-top)) + 72px);
+  right: calc(16px + var(--native-safe-area-right, 0px));
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 0;
+  overflow: visible;
+  touch-action: auto;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+.ta-panel .ta-hub-row > .ta-hub-row-item:first-child,
+.ta-panel .ta-hub-row > .ta-hub-row-item:last-child { margin: 0; }
+.ta-panel .ta-hub-row-item {
+  flex-direction: row-reverse;
+  gap: 10px;
+  padding: 0;
+  transform-origin: right top;
+  animation: ta-hub-item-drop 0.34s cubic-bezier(0.2, 0.9, 0.25, 1.15) forwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+@keyframes ta-hub-item-drop {
+  from { opacity: 0; transform: translateY(calc(-14px - var(--i, 0) * 10px)) scale(0.6); }
+  to   { opacity: 1; transform: none; }
+}
+.ta-panel .ta-hub-circle {
+  width: 44px;
+  height: 44px;
+  background: var(--color-background, #0b0f1a);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--ta-accent) 12%, transparent),
+    0 6px 18px rgba(0, 0, 0, 0.35);
+}
+.ta-panel .ta-hub-circle-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: var(--color-background, #0b0f1a);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  white-space: nowrap;
+}
+/* ── Conversation history ────────────────────────────────────────────────── */
 
 .ta-history {
   flex: 1 1 auto;
@@ -876,7 +972,12 @@ html[data-theme="light"] .ta-im-name {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
 }
+/* Every row keeps its own height — more conversations make the list
+   scroll, never squash the rows. */
+.ta-history-list > * { flex-shrink: 0; }
 .ta-history-item {
   display: flex;
   align-items: center;
@@ -3488,3 +3589,434 @@ html[data-theme="light"] .ta-panel::before {
   html[data-theme="light"] .ta-panel .ta-composer:focus-within .ta-composer-field { border: none; border-top: 1px solid rgba(59, 130, 246, .3); box-shadow: 0 -16px 40px -8px rgba(59, 130, 246, .35); }
   html[data-theme="light"] .ta-panel .ta-composer-send:disabled { background: rgba(15, 23, 42, .08); color: #475569; }
 }
+
+/* Quick ask (floating-nav orb tap) — Dynamic Island style: a black pill
+   grows out of the island at the top of the screen and expands into a
+   card (input, then the first answer with Open chat / Ask more). The page
+   stays visible; tapping outside closes it. */
+.ta-quick {
+  position: fixed;
+  inset: 0;
+  z-index: 300200;
+  /* Back shadow: dims and softly blurs the page behind the island. */
+  background: rgba(0, 0, 0, 0.38);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: ta-quick-scrim-in 0.3s ease-out both;
+}
+.ta-quick:has(.ta-island--closing) { animation: ta-quick-scrim-out 0.32s ease-in both; }
+html[data-theme="light"] .ta-quick { background: rgba(15, 23, 42, 0.22); }
+@keyframes ta-quick-scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes ta-quick-scrim-out { from { opacity: 1; } to { opacity: 0; } }
+
+/* Siri stage (greeting, then thinking): big living orb + line under it. */
+.ta-island-siri {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 6px 4px;
+  text-align: center;
+  animation: ta-island-fade 0.25s ease-out both;
+}
+.ta-trigger-orb.ta-island-siri-orb {
+  width: 58px;
+  height: 58px;
+  /* Orb first… */
+  animation: ta-island-orb-pop 0.5s 0.25s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+/* …then the line under it. */
+.ta-island-siri .ta-island-siri-text { animation: ta-island-text-in 0.4s 0.75s ease-out both; }
+@keyframes ta-island-orb-pop {
+  from { opacity: 0; transform: scale(0.3); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes ta-island-text-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 0.92; transform: translateY(0); }
+}
+.ta-island-siri-text {
+  font-size: 1.02rem;
+  font-weight: 500;
+  line-height: 1.35;
+  max-width: 300px;
+  opacity: 0.92;
+}
+.ta-island-answer { animation: ta-island-fade 0.3s ease-out both; }
+
+/* Input: while greeting it stays collapsed (already focused, so the
+   keyboard is up), then grows out of the orb. */
+.ta-island .ta-island-form {
+  transform-origin: 50% 50%;
+  animation: ta-island-form-in 0.55s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+/* The mini orb lands last, at the input's left end. */
+.ta-island .ta-island-form .ta-island-form-orb { animation: ta-island-orb-pop 0.4s 0.3s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.ta-island .ta-island-form--hidden {
+  height: 0;
+  margin-top: 0 !important;
+  padding: 0 !important;
+  opacity: 0;
+  overflow: hidden;
+  animation: none;
+}
+/* Grows out of the orb: starts as an orb-sized circle in the middle,
+   then opens sideways into the input. */
+@keyframes ta-island-form-in {
+  0%   { opacity: 0.4; clip-path: circle(16px at 50% 50%); transform: scale(0.9); }
+  45%  { opacity: 1; clip-path: circle(40px at 50% 50%); transform: scale(1); }
+  100% { opacity: 1; clip-path: circle(120% at 50% 50%); transform: scale(1); }
+}
+.ta-trigger-orb.ta-island-form-orb { width: 24px; height: 24px; flex: none; align-self: center; margin-left: -6px; }
+/* ── Liquid glass ───────────────────────────────────────────────────
+   The island, its input and chips are clear glass: the page shows
+   through, bent and brightened (heavy blur + saturation), with a bright
+   rim and a specular sheen across the top. The back shadow stays light
+   so there's something to see through the glass. */
+.ta-quick {
+  background: rgba(0, 0, 0, 0.18);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html[data-theme="light"] .ta-quick { background: rgba(15, 23, 42, 0.08); }
+.ta-island.ta-island {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.1) 100%);
+  -webkit-backdrop-filter: blur(26px) saturate(190%) brightness(1.05);
+  backdrop-filter: blur(26px) saturate(190%) brightness(1.05);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 0 22px rgba(255, 255, 255, 0.06),
+    0 20px 50px rgba(0, 0, 0, 0.35);
+  isolation: isolate;
+}
+.ta-island.ta-island::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(120% 60% at 20% -10%, rgba(255, 255, 255, 0.32), transparent 55%),
+    radial-gradient(90% 50% at 100% 110%, rgba(111, 163, 232, 0.18), transparent 60%);
+}
+html[data-theme="light"] .ta-island.ta-island {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0.34) 55%, rgba(255, 255, 255, 0.5) 100%);
+  border-color: rgba(255, 255, 255, 0.75);
+  color: #0f1115;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.05),
+    0 20px 50px rgba(15, 23, 42, 0.16);
+}
+.ta-island .ta-island-form {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+}
+html[data-theme="light"] .ta-island .ta-island-form {
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+}
+.ta-island .ta-island-chip {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+html[data-theme="light"] .ta-island .ta-island-chip {
+  background: rgba(255, 255, 255, 0.6);
+  border-color: rgba(15, 23, 42, 0.08);
+  color: #0f1115;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+.ta-island .ta-island-meta { color: currentColor; opacity: 0.55; }
+/* Input sits straight on the glass: no fill of its own. */
+.ta-island .ta-island-form,
+html[data-theme="light"] .ta-island .ta-island-form {
+  background: none;
+  box-shadow: none;
+}
+/* Greeting / thinking: no card at all — just the orb and its line,
+   floating over the page. */
+.ta-island.ta-island.ta-island--siri,
+html[data-theme="light"] .ta-island.ta-island.ta-island--siri {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.ta-island.ta-island--siri::before { display: none; }
+/* Sit just under the camera cut-out instead of on top of it. */
+.ta-island.ta-island--siri { padding-top: max(14px, calc(env(safe-area-inset-top) - 8px)); }
+.ta-island--siri .ta-island-siri-text { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45); }
+html[data-theme="light"] .ta-island--siri .ta-island-siri-text { text-shadow: 0 1px 8px rgba(255, 255, 255, 0.8); }
+.ta-island-chip--primary {
+  background: radial-gradient(circle at 50% 30%, #9cc3ff 0%, #4f86e8 55%, #2a52a0 100%) !important;
+  border-color: transparent !important;
+  color: #fff !important;
+}
+.ta-island {
+  position: absolute;
+  /* Lines up with the hardware island (≈11pt down); 6px on screens
+     without one. */
+  top: max(6px, calc(env(safe-area-inset-top, 0px) - 51px));
+  left: calc(10px + var(--native-safe-area-left, 0px));
+  right: calc(10px + var(--native-safe-area-right, 0px));
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 12px 14px 14px;
+  border-radius: 30px;
+  background: #000;
+  color: #fff;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  animation: ta-island-in 0.55s cubic-bezier(0.2, 1.1, 0.3, 1) both;
+}
+.ta-island-head { display: flex; align-items: center; gap: 10px; min-height: 26px; }
+.ta-trigger-orb.ta-island-orb { width: 26px; height: 26px; }
+.ta-island-name { font-size: 0.9rem; font-weight: 600; }
+.ta-island-meta { margin-left: auto; font-size: 0.75rem; color: rgba(255, 255, 255, 0.5); }
+.ta-island-text {
+  margin-top: 10px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 8;
+  overflow: hidden;
+  font-size: 0.95rem;
+  line-height: 1.42;
+  font-weight: 400;
+  white-space: pre-line;
+  animation: ta-island-fade 0.3s ease-out both;
+}
+.ta-island-text--thinking { color: rgba(255, 255, 255, 0.6); }
+.ta-island-actions { display: flex; gap: 8px; margin-top: 12px; animation: ta-island-fade 0.3s ease-out both; }
+.ta-island-chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(111, 163, 232, 0.32);
+  background: rgba(111, 163, 232, 0.16);
+  color: #cfe4ff;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+.ta-island-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.ta-quick-input {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  border: 0;
+  outline: none;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 16px; /* ≥16px so iOS doesn't zoom on focus */
+  font-weight: 400;
+  line-height: 1.35;
+  resize: none;
+  min-height: 36px;
+  max-height: 120px;
+  padding: 8px 0;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+.ta-quick-input::placeholder { color: rgba(255, 255, 255, 0.45); }
+.ta-quick-send {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  background: radial-gradient(circle at 50% 30%, #9cc3ff 0%, #4f86e8 45%, #2a52a0 100%);
+  cursor: pointer;
+}
+.ta-quick-send:active { transform: scale(0.92); }
+
+/* Light theme: the island turns into a white frosted card with dark text. */
+html[data-theme="light"] .ta-island {
+  background: rgba(255, 255, 255, 0.96);
+  color: #0f1115;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.18), 0 0 0 0.5px rgba(15, 23, 42, 0.1);
+  -webkit-backdrop-filter: saturate(1.6) blur(20px);
+  backdrop-filter: saturate(1.6) blur(20px);
+}
+html[data-theme="light"] .ta-island-meta { color: rgba(15, 17, 21, 0.45); }
+html[data-theme="light"] .ta-island-text--thinking { color: rgba(15, 17, 21, 0.55); }
+html[data-theme="light"] .ta-island-chip {
+  border-color: rgba(42, 82, 160, 0.22);
+  background: rgba(79, 134, 232, 0.1);
+  color: #2a52a0;
+}
+html[data-theme="light"] .ta-island-form { background: rgba(15, 23, 42, 0.06); }
+html[data-theme="light"] .ta-quick-input { color: #0f1115; }
+html[data-theme="light"] .ta-quick-input::placeholder { color: rgba(15, 17, 21, 0.4); }
+/* Pop: starts as the island-sized black pill, widens, then springs open
+   into the card with a slight overshoot; the content fades in once it's
+   open. Closing runs it backwards into the pill. */
+.ta-island { transform-origin: top center; animation: ta-island-in 0.62s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.ta-island > * { animation: ta-island-fade 0.22s 0.3s ease-out both; }
+.ta-island--closing { animation: ta-island-out 0.32s cubic-bezier(0.4, 0, 0.2, 1) both; }
+.ta-island--closing > * { animation: ta-island-fade-out 0.12s ease-in both; }
+@keyframes ta-island-in {
+  0%   { clip-path: inset(0 calc(50% - 50px) calc(100% - 37px) calc(50% - 50px) round 19px); transform: scale(0.96); }
+  30%  { clip-path: inset(0 calc(50% - 90px) calc(100% - 37px) calc(50% - 90px) round 19px); transform: scale(1); }
+  72%  { clip-path: inset(0 0 0 0 round 30px); transform: scale(1.025); }
+  100% { clip-path: inset(0 0 0 0 round 30px); transform: scale(1); }
+}
+@keyframes ta-island-out {
+  0%   { clip-path: inset(0 0 0 0 round 30px); transform: scale(1); }
+  100% { clip-path: inset(0 calc(50% - 50px) calc(100% - 37px) calc(50% - 50px) round 19px); transform: scale(0.96); }
+}
+@keyframes ta-island-fade-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ta-island, .ta-island > *, .ta-island--closing, .ta-island--closing > * { animation: none; }
+}
+@keyframes ta-island-fade { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .ta-island, .ta-island-text, .ta-island-actions { animation: none; }
+}
+
+/* Send buttons (panel composer + quick ask): always centre the arrow /
+   dots, whatever width the Duo gives the screen (fit or full). */
+.ta-composer-send,
+.ta-quick-send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+  padding: 0;
+}
+.ta-composer-send > svg,
+.ta-quick-send > svg { display: block; flex-shrink: 0; margin: 0; }
+.ta-composer-field .ta-composer-send,
+.ta-quick-send { aspect-ratio: 1; }
+
+/* ── Phone header: X · orb with "● Agent ready" under it · ⋮ ───────────
+   Orb centred on top, plain text under it (no fill, no border); the side
+   buttons are centred on the orb. */
+html .ta-panel .ta-head.ta-head--im { align-items: start; padding-top: 14px; }
+.ta-head--im .ta-im-btn { margin-top: 5px; } /* (54 − 44) / 2 */
+.ta-im-pill {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ta-text);
+  transition: transform 0.15s ease;
+}
+.ta-im-id:active .ta-im-pill { transform: scale(0.96); }
+.ta-im-pill b { font-size: 0.85rem; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.ta-im-pill small { font-size: 0.7rem; font-weight: 500; white-space: nowrap; }
+.ta-im-pill .ta-im-net--weak { color: #f59e0b; }
+.ta-im-pill .ta-im-net--connecting { color: #60a5fa; }
+.ta-im-pill .ta-im-net--offline { color: #f43f5e; }
+.ta-im-pill-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: #22c55e; }
+.ta-im-pill-dot--weak { background: #f59e0b; }
+.ta-im-pill-dot--connecting { background: #60a5fa; animation: ta-net-pulse 1s ease-in-out infinite; }
+.ta-im-pill-dot--offline { background: #f43f5e; }
+
+/* ── Phone: island-style thinking ───────────────────────────────────────
+   A capsule that grows sideways out of the hardware Dynamic Island
+   (≈11pt down, 37pt tall) while the agent answers: small orb + "Thinking…".
+   Centred on the full screen width; tap to interrupt. */
+.ta-think-island {
+  position: absolute;
+  top: max(6px, calc(env(safe-area-inset-top, 0px) - 48px));
+  left: 0;
+  right: 0;
+  z-index: 30;
+  width: max-content;
+  min-width: 190px;
+  height: 37px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 16px 0 7px;
+  border: 0;
+  border-radius: 19px;
+  outline: none;
+  background: #000;
+  color: #fff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 0 0.5px rgba(255, 255, 255, 0.08);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  /* Shape morph (orb ⇄ island) runs from JS; keep it on its own layer. */
+  will-change: transform, border-radius;
+}
+html[data-theme="light"] .ta-think-island {
+  background: #fff;
+  color: #0f1115;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14), 0 0 0 0.5px rgba(15, 23, 42, 0.08);
+}
+.ta-trigger-orb.ta-think-island-orb { width: 24px; height: 24px; }
+/* Content appears once the liquid shape has landed, and leaves first. */
+.ta-think-island-orb,
+.ta-think-island-label { animation: ta-think-island-content 0.28s ease 0.46s both; }
+/* Lens reveal: the words come in blurred and turn sharp left → right, as if
+   the glass orb passed over them. */
+.ta-think-island-label {
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 42%, rgba(0, 0, 0, 0.2) 58%, rgba(0, 0, 0, 0.2) 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 42%, rgba(0, 0, 0, 0.2) 58%, rgba(0, 0, 0, 0.2) 100%);
+  -webkit-mask-size: 260% 100%;
+  mask-size: 260% 100%;
+  -webkit-mask-position: 0 0;
+  mask-position: 0 0;
+  animation: ta-think-island-lens 0.7s cubic-bezier(0.32, 0.72, 0.2, 1) 0.5s both;
+}
+@keyframes ta-think-island-lens {
+  0%   { opacity: 0; filter: blur(4px); -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  25%  { opacity: 1; }
+  100% { opacity: 1; filter: blur(0); -webkit-mask-position: 0 0; mask-position: 0 0; }
+}
+/* The orb's skin over the whole shape (faded in/out from JS while it morphs),
+   so the moving shape starts and ends as the orb itself. Rests hidden. */
+.ta-think-island { overflow: hidden; }
+.ta-think-island-skin {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  /* The orb's sphere + a liquid-glass rim with an iridescent pink/violet
+     sheen, like a soap-bubble lens. */
+  background:
+    radial-gradient(circle at 72% 78%, rgba(236, 72, 153, 0.45), transparent 46%),
+    radial-gradient(circle at 24% 70%, rgba(167, 139, 250, 0.4), transparent 50%),
+    radial-gradient(circle at 50% 12%, #f3f8ff 0%, #cfe4ff 20%, #6fa3e8 44%, #2a52a0 66%, #16305f 88%, #0a1430 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.55), inset 0 2px 6px rgba(255, 255, 255, 0.5), inset 0 -4px 10px rgba(236, 72, 153, 0.35);
+  opacity: 0;
+  pointer-events: none;
+}
+.ta-think-island--out .ta-think-island-orb,
+.ta-think-island--out .ta-think-island-label { animation: ta-think-island-content-out 0.12s ease both; }
+.ta-think-island-label { position: relative; padding-right: 18px; font-size: 0.85rem; font-weight: 500; white-space: nowrap; }
+.ta-think-island-label .ta-dots { position: absolute; right: 0; bottom: 0.3em; }
+@keyframes ta-think-island-content { from { opacity: 0; filter: blur(4px); } to { opacity: 1; filter: blur(0); } }
+@keyframes ta-think-island-content-out { to { opacity: 0; } }
+/* The header orb IS the island while it thinks: gone the instant it lifts
+   off, back the instant the island lands on its spot (no fade, no copy). */
+.ta-trigger-orb.ta-im-avatar.ta-im-avatar--away { visibility: hidden; }
+/* "● Agent ready" leaves with the orb and fades back once it has landed. */
+.ta-im-pill { transition: opacity 0.25s ease 0.1s, transform 0.15s ease; }
+.ta-im-pill.ta-im-pill--away { opacity: 0; transition: opacity 0.12s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .ta-think-island-orb, .ta-think-island-label, .ta-im-pill-dot--connecting { animation: none; }
+}
+

@@ -329,7 +329,7 @@ ${o.published ? `<meta property="article:published_time" content="${o.published}
 <body>
 <header class="top"><div class="wrap row">
 <a class="logo" href="/">${LOGO}Coinhintz</a>
-<nav class="nav" aria-label="Main"><a href="/">Markets</a><a href="/chart/bitcoin">Charts</a><a href="/liquidationheatmap">Liquidations</a><a href="/learn">Learn</a><a href="/blog">Blog</a></nav>
+<nav class="nav" aria-label="Main"><a href="/">Markets</a><a href="/chart/bitcoin">Charts</a><a href="/liquidationheatmap">Liquidations</a><a href="/news">News</a><a href="/learn">Learn</a><a href="/blog">Blog</a></nav>
 <div class="end"><button class="round" id="theme" type="button" aria-label="Switch light or dark theme" title="Theme">${SUN_ICON}${MOON_ICON}</button><a class="btn gray" href="/">Open app</a><a class="btn primary" href="/">Get started</a></div>
 </div></header>
 <div class="sub"><div class="wrap row">
@@ -343,7 +343,7 @@ ${o.body}
 <footer class="foot"><div class="wrap">
 <a class="logo" href="/">${LOGO}Coinhintz</a>
 <span>© ${new Date().getUTCFullYear()} Coinhintz</span>
-<a href="/blog">Blog</a><a href="/learn">Learn</a><a href="/">Crypto markets</a><a href="/chart/bitcoin">Bitcoin chart</a><a href="/liquidationheatmap">Liquidation heatmap</a><a href="/about">About</a><a href="/support">Support</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/blog/rss.xml">RSS</a>
+<a href="/blog">Blog</a><a href="/news">Crypto news</a><a href="/learn">Learn</a><a href="/">Crypto markets</a><a href="/chart/bitcoin">Bitcoin chart</a><a href="/liquidationheatmap">Liquidation heatmap</a><a href="/about">About</a><a href="/support">Support</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/blog/rss.xml">RSS</a>
 </div></footer>
 <script>(function(){
 var b=document.getElementById('theme');b&&b.addEventListener('click',function(){var h=document.documentElement,cur=h.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=cur==='dark'?'light':'dark';h.setAttribute('data-theme',n);try{localStorage.setItem('theme',n)}catch(e){}});

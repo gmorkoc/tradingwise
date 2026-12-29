@@ -1,5 +1,5 @@
 {
-  "nav": { "hfchart": "HF Grafik" },
+  "nav": { "hfchart": "Yüksek Frekanslı Grafik" },
   "appShell": { "features": { "hfchart": "Yüksek Frekanslı Grafik" } },
   "topNavMega": { "d": { "hfchart": "1 saniyelik mumlar, canlı delta ve bot yönü" } },
   "globalSearch": { "sections": { "hfchart": { "label": "Yüksek Frekanslı Grafik", "desc": "35 parite için 1 saniyelik mumlar, alış/satış deltası, CVD, bot yönü ve büyük işlemler" } } },
@@ -11,7 +11,7 @@
     "dir": { "buy": "Botlar alıyor", "sell": "Botlar satıyor", "neutral": "Nötr" },
     "symbol": "Parite",
     "timeframe": "Mum zaman dilimi",
-    "tf": { "1": "1sn", "5": "5sn", "15": "15sn" },
+    "tf": { "1": "1sn", "5": "5sn", "15": "15sn", "60": "1dk", "300": "5dk" },
     "tools": {
       "pause": "Grafiği duraklat",
       "resume": "Canlı grafiğe devam et",
@@ -56,6 +56,7 @@
     },
     "flow": {
       "title": "Emir akışı",
+      "now": "şimdi",
       "buy": "Alışlar {{usd}} · %{{pct}}",
       "sell": "Satışlar {{usd}} · %{{pct}}",
       "tps": "İşlem / sn",
@@ -78,6 +79,130 @@
       "t3": "Bot yönü",
       "p3": "Son dakikada tekrarlanan aynı miktarı, sabit aralıklarla gelen aynı büyüklükteki patlamaları ve sürekli yenilenen tek bir fiyatı ararız. Camgöbeği ▲ bot alışını, kehribar ▼ bot satışını gösterir."
     },
-    "disclaimer": "Bot yönü, herkese açık işlemlerdeki desenlere dayalı bir tahmindir. Emri kimin verdiğini bilemez ve yatırım tavsiyesi değildir."
+    "disclaimer": "Bot yönü, herkese açık işlemlerdeki desenlere dayalı bir tahmindir. Emri kimin verdiğini bilemez ve yatırım tavsiyesi değildir.",
+    "resizeSide": "Yan paneli boyutlandırmak için sürükle · sıfırlamak için çift tıkla",
+    "read": {
+      "title": "Canlı okuma",
+      "chip": "Her saniye",
+      "sellers": "Satıcılar",
+      "buyers": "Alıcılar",
+      "barsTip": "Momentum gücü %{{pct}}",
+      "level": {
+        "strongBuy": "Güçlü alış momentumu",
+        "buy": "Alıcılar bastırıyor",
+        "chop": "Kararsız, belirgin taraf yok",
+        "sell": "Satıcılar bastırıyor",
+        "strongSell": "Güçlü satış momentumu"
+      },
+      "reason": "Son 10sn: {{chg}} · delta {{delta}}",
+      "empty": "Kırılımlar, patlamalar, fitiller ve emilim izleniyor…",
+      "ev": {
+        "breakUp": "1 dakikalık zirvenin üstüne çıktı: ${{price}}",
+        "breakDown": "1 dakikalık dibin altına indi: ${{price}}",
+        "wickTop": "${{price}} seviyesine sıçrama reddedildi: satıcılar geri itti",
+        "wickBottom": "${{price}} seviyesine düşüş alındı: alıcılar geri itti",
+        "burstBuy": "Hacim patlaması: 3sn'de {{usd}}, %{{pct}} alış",
+        "burstSell": "Hacim patlaması: 3sn'de {{usd}}, %{{pct}} satış",
+        "burstMixed": "Hacim patlaması: 3sn'de {{usd}}, iki taraflı",
+        "absorbBuy": "Alıcılar bastırıyor ({{usd}} delta) ama fiyat yükselmiyor: bir satıcı emiyor",
+        "absorbSell": "Satıcılar bastırıyor ({{usd}} delta) ama fiyat düşmüyor: bir alıcı emiyor",
+        "streakUp": "Üst üste {{n}} yeşil saniye",
+        "streakDown": "Üst üste {{n}} kırmızı saniye",
+        "fadeUp": "Yükseliş zayıflıyor: son 10sn satıcıların",
+        "fadeDown": "Düşüş zayıflıyor: son 10sn alıcıların",
+        "botBuy": "Botlar alışa geçti (güç %{{pct}})",
+        "botSell": "Botlar satışa geçti (güç %{{pct}})",
+        "whaleBuy": "Balina alışı: ${{price}} seviyesinden {{usd}}",
+        "whaleSell": "Balina satışı: ${{price}} seviyesinden {{usd}}",
+        "momUp": "Momentum güçlü şekilde yukarı döndü (10sn'de {{chg}})",
+        "momDown": "Momentum güçlü şekilde aşağı döndü (10sn'de {{chg}})",
+        "calm": "Momentum soğudu: şu an belirgin taraf yok"
+      }
+    },
+    "cluster": {
+      "sell": "Satış",
+      "buy": "Alış",
+      "spot": "Spot",
+      "perps": "Vadeli",
+      "oi": "Açık pozisyon",
+      "minisWindow": "Spot, vadeli ve açık pozisyon: son 1 saat",
+      "gridLabel": "Zaman dilimine göre momentum, akış, kaldıraç ve botlar",
+      "rows": {
+        "momentum": "Momentum",
+        "spot": "Spot akışı",
+        "perp": "Vadeli akışı",
+        "leverage": "Kaldıraç",
+        "bots": "Botlar"
+      },
+      "legend": {
+        "buy": "alış",
+        "sell": "satış",
+        "lev": "kaldıraç açılıyor"
+      },
+      "noData": "Bu hızda canlı veri yok",
+      "na": "Botlar yalnızca son 1 dakikada izlenir"
+    },
+    "story": {
+      "head": {
+        "spot_up": "Yükselişi spot alıcılar yönetiyor",
+        "spot_down": "Düşüşü spot satıcılar yönetiyor",
+        "perps_up": "Vadeli işlemciler fiyatı yukarı itiyor",
+        "perps_down": "Vadeli işlemciler fiyatı aşağı itiyor",
+        "mixed": "Spot ve vadeli farklı yönlere çekiyor",
+        "squeeze_short": "Short pozisyonlar sıkışıyor",
+        "squeeze_long": "Long pozisyonlar temizleniyor",
+        "build_short_spotBuy": "Short'lar birikirken spot alıcılar direniyor",
+        "build_short": "Spot kenarda beklerken short'lar birikiyor",
+        "build_long_spotSell": "Long'lar birikirken spot satıcılar bastırıyor",
+        "build_long": "Borçla long pozisyonlar birikiyor",
+        "build": "Kaldıraç iki tarafta da artıyor",
+        "quiet": "Sakin bir saat: hiçbir taraf kontrolde değil"
+      },
+      "spotBuy": "Spot masalar son 1 saatte <up>{{usd}}</up> aldı.",
+      "spotSell": "Spot masalar son 1 saatte <down>{{usd}}</down> sattı.",
+      "spotFlat": "Spot akışı son 1 saatte yataydı.",
+      "perpBuy": "Vadeli işlemciler <up>{{usd}}</up> aldı",
+      "perpSell": "Vadeli işlemciler <down>{{usd}}</down> sattı",
+      "perpFlat": "Vadeli akışı yataydı",
+      "oiUp": "ve yeni pozisyonlar açarak açık pozisyonu <n>{{oi}}</n> artırdı.",
+      "oiDown": "ve pozisyon kapatarak açık pozisyonu <n>{{oi}}</n> azalttı.",
+      "oiFlat": "ve açık pozisyon değişmedi.",
+      "priceFlat": "Fiyat neredeyse hiç kıpırdamadı.",
+      "priceUp": "Fiyat <up>{{chg}}</up> yükseldi.",
+      "priceDown": "Fiyat <down>{{chg}}</down> düştü.",
+      "stat": { "momentum": "Momentum", "driver": "Belirleyen", "bots": "Botlar" },
+      "mom": {
+        "strongBuy": "Güçlü alış",
+        "buy": "Alış",
+        "chop": "Kararsız",
+        "sell": "Satış",
+        "strongSell": "Güçlü satış",
+        "none": "Bekleniyor"
+      },
+      "driver": {
+        "spot": "Spot öncülüğünde",
+        "perps": "Vadeli öncülüğünde",
+        "mixed": "Karışık",
+        "squeeze_short": "Short sıkışması",
+        "squeeze_long": "Long temizliği",
+        "build_short": "Short yükleniyor",
+        "build_long": "Long yükleniyor",
+        "build": "Kaldıraç artıyor",
+        "quiet": "Sakin"
+      },
+      "bots": { "buy": "Alıyor", "sell": "Satıyor", "quiet": "Sakin" },
+      "watchTitle": "Neye dikkat etmeli",
+      "watch": {
+        "spot": "Spot alış ya da satışın yönettiği hareketler genelde kalıcı olur. Vadelinin katılıp katılmadığını ya da spot akışın sönüp sönmediğini izle.",
+        "perps": "Arkasında spot olmayan vadeli hareketleri genelde söner. Spotun takip edip etmediğini izle.",
+        "mixed": "Spot ve vadeli anlaşamıyorken, harekete güvenmeden önce bir tarafın kazanmasını bekle.",
+        "squeeze_short": "Sıkışmalar çabuk tükenir. Short'lar temizlendikten sonra spot alıcıların devam edip etmediğini izle.",
+        "squeeze_long": "Temizlikler çoğu zaman fazla ileri gider. Satış durulunca spot alıcıların gelip gelmediğini izle.",
+        "build_short": "Spot almaya devam ederse yeni short'lar bir sıkışmanın yakıtı olur. Sönerse short'lar kazanır.",
+        "build_long": "Spot satmaya devam ederse yeni long'lar temizlenebilir. Spot alışa dönerse long'lar haklı çıkar.",
+        "build": "Kaldıraç belirgin bir taraf olmadan artıyor. Herhangi bir yöne sert bir hareket zincirleme tasfiyeyi tetikleyebilir.",
+        "quiet": "Fiyatı henüz hiçbir şey sürüklemiyor. Spot akışında ya da açık pozisyonda ani bir artış ilk işaret olur."
+      }
+    }
   }
 }

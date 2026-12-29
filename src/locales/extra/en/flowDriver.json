@@ -13,12 +13,16 @@
     "stat": "Move driver",
     "statTip": "Spot vs perps flow, open interest and premium over the last hour (OKX).",
     "note": "OKX spot vs perpetuals · last {{win}} · 5-minute bars",
+    "sourcesNote": "Spot: {{spot}} · Perps: {{perp}} · last {{win}} · 5-minute bars",
     "verdict": {
       "spot": "Spot-led",
       "perps": "Perps-led",
       "mixed": "Mixed",
       "squeeze_short": "Short squeeze",
       "squeeze_long": "Long flush",
+      "build_short": "Shorts loading up",
+      "build_long": "Longs loading up",
+      "build": "Leverage building",
       "quiet": "Quiet"
     },
     "short": {
@@ -27,7 +31,71 @@
       "mixed": "Mixed",
       "squeeze_short": "Short squeeze",
       "squeeze_long": "Long flush",
+      "build_short": "Shorts loading",
+      "build_long": "Longs loading",
+      "build": "Leverage building",
       "quiet": "Quiet"
+    },
+    "fuel": {
+      "title": "Squeeze fuel",
+      "level": { "lots": "Plenty left", "some": "Some left", "little": "Mostly done" },
+      "flushed": "{{pct}}% flushed",
+      "left": "~{{pct}}% left",
+      "text": "Of the leverage built over the last {{hours}}h, about {{left}} is still open.",
+      "shortCrowded": "Shorts still outnumber longs (long/short {{ls}}): more fuel for the squeeze.",
+      "shortThin": "Longs already outnumber shorts (long/short {{ls}}): fewer shorts left to squeeze.",
+      "longCrowded": "Longs still outnumber shorts (long/short {{ls}}): more fuel for the flush.",
+      "longThin": "Shorts already outnumber longs (long/short {{ls}}): fewer longs left to flush."
+    },
+    "target": {
+      "need": { "short": "Price needed to squeeze shorts", "long": "Drop needed to flush longs" },
+      "headed": "Where it's likely headed",
+      "run": {
+        "short": "Up toward ${{price}} ({{pct}}), where about {{usd}} of shorts would be forced to close.",
+        "long": "Down toward ${{price}} ({{pct}}), where about {{usd}} of longs would be liquidated."
+      },
+      "fade": {
+        "short": "Most of the squeeze is spent. If it fades, the nearest pocket of long liquidations is ${{price}} ({{pct}}).",
+        "long": "Most of the flush is spent. If it bounces, the nearest pocket of short liquidations is ${{price}} ({{pct}})."
+      },
+      "clear": {
+        "short": "No big pocket of short liquidations within 20% above: the squeeze has little left to aim for.",
+        "long": "No big pocket of long liquidations within 20% below: the flush has little left to aim for."
+      },
+      "bigger": {
+        "short": "Bigger pocket further up at ${{price}} ({{pct}}, about {{usd}}).",
+        "long": "Bigger pocket further down at ${{price}} ({{pct}}, about {{usd}})."
+      },
+      "fail": {
+        "short": "If it fails, the pullback target is ${{price}} ({{pct}}), where longs are stacked.",
+        "long": "If it fails, the bounce target is ${{price}} ({{pct}}), where shorts are stacked."
+      },
+      "reached": {
+        "short": "Squeeze target ${{price}} reached. Looking for the next pocket…",
+        "long": "Flush target ${{price}} reached. Looking for the next pocket…"
+      },
+      "live": "Live: distances follow every trade · rechecked {{s}}s ago",
+      "note": "Estimated from liquidation-pool levels and open interest. A likely path, not a promise."
+    },
+    "whyTitle": "Why this reading · {{count}} reasons",
+    "mean": {
+      "title": "What it means",
+      "spotVsLevUp": "Spot buyers are lifting the price while perp traders open new shorts against them. If spot keeps buying, those shorts get squeezed and the rise speeds up. If spot buying fades, the shorts win and price slips back.",
+      "spotVsLevDown": "Spot sellers are pushing the price down while perp traders open new longs against them. If spot keeps selling, those longs get flushed and the drop speeds up. If spot selling fades, the longs win and price bounces.",
+      "crowdedUp": "Spot and perps are both buying, with new leverage piling in. A strong move, but crowded: if it stalls, late longs unwind and the pullback can be sharp.",
+      "crowdedDown": "Spot and perps are both selling, with new shorts piling in. A strong move, but crowded: if it stalls, late shorts cover and the bounce can be sharp.",
+      "healthyUp": "Real spot buying is carrying the rise with little new leverage. This is the kind of move that tends to hold.",
+      "healthyDown": "Real spot selling is carrying the drop with little new leverage. This is the kind of move that tends to stick.",
+      "levOnlyUp": "Only leverage is pushing the price up; spot buyers aren't following. Fragile: if those longs get shaken out, price can give the gain back quickly.",
+      "levOnlyDown": "Only leverage is pushing the price down; spot sellers aren't following. Fragile: if those shorts cover, price can snap back quickly.",
+      "noFollowUp": "Price rose, but takers on both spot and perps were selling. Passive buyers lifted it; without active buying behind it, the rise is unlikely to last.",
+      "noFollowDown": "Price fell, but takers on both spot and perps were buying. Passive sellers pushed it; without active selling behind it, the drop is unlikely to last.",
+      "split": "Spot and perps aren't agreeing, so there's no clear edge yet. Wait for one side to take over.",
+      "squeeze_short": "This rise is forced short-covering, not new demand. It's fast, but usually ends once the trapped shorts are gone.",
+      "squeeze_long": "This drop is forced long liquidation, not new selling. It's fast, but usually ends once the trapped longs are gone.",
+      "build_short": "Shorts are stacking up while price holds. Watch for a push higher: that's what would force them to cover.",
+      "build_long": "Longs are stacking up while price holds. Watch for a dip: that's what would force them out.",
+      "build": "Leverage is stacking on both sides while price holds. The next real move will likely be sharp, in either direction."
     },
     "explain": {
       "spot": "Real buying and selling on spot is carrying the move — usually the more durable kind.",
@@ -35,6 +103,9 @@
       "mixed": "Spot and perps are both contributing — no single driver.",
       "squeeze_short": "Price is rising while open interest drains: shorts are being forced out.",
       "squeeze_long": "Price is falling while open interest drains: longs are being liquidated.",
+      "build_short": "New shorts are piling in but price isn't falling. If it pushes up, they become squeeze fuel.",
+      "build_long": "New longs are piling in but price isn't rising. If it slips, they become flush fuel.",
+      "build": "Lots of new leverage on both sides while price goes nowhere. A sharp move either way gets fuel.",
       "quiet": "No meaningful move in this window."
     },
     "f": {
@@ -49,6 +120,12 @@
       "quiet": "Price barely moved ({{p}}).",
       "squeezeShort": "Open interest {{o}} while price rose.",
       "squeezeLong": "Open interest {{o}} while price fell.",
+      "buildShort": "Open interest {{o}} with price flat ({{p}}), while perp takers sold {{cvd}}: new shorts.",
+      "buildLong": "Open interest {{o}} with price flat ({{p}}), while perp takers bought {{cvd}}: new longs.",
+      "buildBoth": "Open interest {{o}} with price flat ({{p}}); perp flow balanced ({{cvd}}).",
+      "buildSpotBuy": "Spot takers are net buying: {{cvd}}.",
+      "buildSpotSell": "Spot takers are net selling: {{cvd}}.",
+      "buildSpotFlat": "Spot flow balanced ({{cvd}} net).",
       "spotWith": "Spot takers pushed with the move: {{cvd}} net ({{imb}} one-sided).",
       "spotAgainst": "Spot takers leaned against the move: {{cvd}} net ({{imb}}).",
       "spotFlat": "Spot flow was balanced ({{cvd}} net).",

@@ -1,8 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { hapticTap } from "../utils/haptics";
 import "../styles/FloatingNavBar.css";
+
+// Native side-strip nav on the folded iPhone Duo (MainViewController.swift).
+const DuoNav = registerPlugin<{ setActive(o: { id: string }): Promise<void> }>("DuoNav");
 
 interface Props {
   signalsOpen: boolean;
@@ -155,7 +158,7 @@ function useItems({
 
 export function FloatingNavBar({
   signalsOpen, onSearch, searchOpen,
-  profileOpen, agentUnread, onOpenDailyBrief, dailyBriefOpen,
+  profileOpen, onOpenDailyBrief, dailyBriefOpen,
   agentLocked, onAgentLocked, onGoHome, homeActive, showAgentShowcase, onHomeLongPress,
 }: Props) {
   const { t } = useTranslation();
@@ -470,6 +473,32 @@ export function FloatingNavBar({
     run();
   };
   const viaClick = (run: () => void) => { if (Date.now() - firedAtRef.current > 600) { hapticTap(); run(); } };
+  // ── iPhone Duo (folded): the same nav as native buttons in the side
+  // status strip (MainViewController.swift). Taps there arrive as a
+  // "duo-nav" event; the active item is reported back so the strip can
+  // highlight it. Latest actions live in a ref (stable listener).
+  const duoActionsRef = useRef<Record<string, () => void>>({});
+  duoActionsRef.current = {
+    home: onGoHome,
+    signals: () => window.dispatchEvent(new CustomEvent("open-buy-signals")),
+    agent: () => openAgent(),
+    search: onSearch,
+    news: onOpenDailyBrief,
+  };
+  useEffect(() => {
+    const onDuoNav = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      duoActionsRef.current[id]?.();
+    };
+    window.addEventListener("duo-nav", onDuoNav);
+    return () => window.removeEventListener("duo-nav", onDuoNav);
+  }, []);
+  const duoActive = activeLabel ? activeLabel.toLowerCase() : "";
+  useEffect(() => {
+    if (Capacitor.getPlatform() !== "ios") return;
+    DuoNav.setActive({ id: duoActive }).catch(() => {});
+  }, [duoActive]);
+
   const openAgent = () => {
     if (agentLocked) { onAgentLocked(); return; }
     setShowcasePlaying(false);
@@ -537,7 +566,6 @@ export function FloatingNavBar({
             </>
           )}
           <span className={`ta-trigger-orb fnb-agent-orb-inline${showcasePlaying ? " fnb-agent-orb-inline--showcase" : ""}`} />
-          {agentUnread && <span className="fnb-agent-dot" />}
         </span>
       </button>
       {rightItems.map(renderItem)}

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { fetchBn, CoinSymbol } from "../services/coinglass";
 import "../styles/HighFrequencyChart.css";
 import { FlowDriverCard } from "./FlowDriverCard";
+import { HfCluster } from "./HfCluster";
 
 /* High-Frequency chart (Pro) — 1-second candles from Binance spot, kept live
  * from the aggTrade stream, re-bucketed client-side into 1s / 5s / 15s.
@@ -19,7 +21,10 @@ const SYMBOLS = [
   "ICP", "ETC", "APT", "ARB", "OP", "FIL", "ATOM", "PEPE", "WLD", "ENA",
   "TAO", "INJ", "RENDER", "SEI", "ZEC",
 ];
-const TFS = [1, 5, 15] as const;
+// Seconds per bar. 1m / 5m: real 1-minute history from Binance for older
+// bars, the recent minutes rebuilt from the live 1s bars (so they update
+// live and keep the bot markers).
+const TFS = [1, 5, 15, 60, 300] as const;
 type Tf = typeof TFS[number];
 const MAX_BARS = 3600;          // 1h of 1s bars in memory
 const WIN_MS = 60_000;          // bot-detection window
@@ -38,13 +43,13 @@ const MIN_CLUSTER_USD = 150;    // ignore dust when looking for repeated sizes
 const PALETTES = {
   dark: {
     bg: "#000000", up: "#22c55e", down: "#f43f5e", botBuy: "#22d3ee", botSell: "#fbbf24",
-    grid: "rgba(255,255,255,0.05)", sep: "rgba(255,255,255,0.08)", axis: "rgba(255,255,255,0.45)",
+    grid: "rgba(255,255,255,0.1)", sep: "rgba(255,255,255,0.22)", pane: "rgba(255,255,255,0.035)", axis: "rgba(255,255,255,0.45)",
     cross: "rgba(255,255,255,0.3)", tag: "#334155", tagText: "#fff", sym: "rgba(255,255,255,0.85)",
     deltaUp: "rgba(34,197,94,0.75)", deltaDown: "rgba(244,63,94,0.75)", cvd: "#a78bfa", lastText: "#fff",
   },
   light: {
     bg: "#ffffff", up: "#16a34a", down: "#e11d48", botBuy: "#0891b2", botSell: "#d97706",
-    grid: "rgba(15,23,42,0.06)", sep: "rgba(15,23,42,0.1)", axis: "rgba(15,23,42,0.55)",
+    grid: "rgba(15,23,42,0.11)", sep: "rgba(15,23,42,0.24)", pane: "rgba(15,23,42,0.035)", axis: "rgba(15,23,42,0.55)",
     cross: "rgba(15,23,42,0.35)", tag: "#0f172a", tagText: "#fff", sym: "rgba(15,23,42,0.85)",
     deltaUp: "rgba(22,163,74,0.7)", deltaDown: "rgba(225,29,72,0.7)", cvd: "#7c3aed", lastText: "#fff",
   },
@@ -57,7 +62,7 @@ interface Big { id: number; T: number; p: number; usd: number; buy: boolean }
 type Side = "buy" | "sell";
 interface Finding { kind: "size" | "timed" | "iceberg"; side: Side; count: number; usd: number; size: number; price: number; every: number }
 interface BotRead { dir: Side | "neutral"; strength: number; share: number; botBuy: number; botSell: number; findings: Finding[]; enough: boolean }
-interface Flow { chg: number; buy: number; sell: number; tps: number; largest: Big | null }
+interface Flow { chg: number; buy: number; sell: number; tps: number; largest: Big | null; hist: { buy: number; sell: number }[] }
 type Status = "connecting" | "live" | "reconnecting";
 
 interface Props {
@@ -85,12 +90,13 @@ const fmtPrice = (p: number): string => {
 const fmtQty = (q: number) => q.toLocaleString("en-US", { maximumFractionDigits: q >= 100 ? 0 : 6 });
 const pad2 = (n: number) => String(n).padStart(2, "0");
 const fmtClock = (ms: number) => { const d = new Date(ms); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; };
+const fmtHm = (ms: number) => { const d = new Date(ms); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
 const niceStep = (span: number, n: number) => {
   const raw = span / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
   const k = raw / mag;
   return (k < 1.5 ? 1 : k < 3 ? 2 : k < 7 ? 5 : 10) * mag;
 };
-const TIME_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800];
+const TIME_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200];
 
 /* ── Bars ────────────────────────────────────────────────────────────────── */
 const emptyBar = (t: number, p: number): Bar => ({ t, o: p, h: p, l: p, c: p, buy: 0, sell: 0, n: 0, botB: 0, botS: 0 });
@@ -113,6 +119,16 @@ function aggregate(src: Bar[], tf: Tf): Bar[] {
     }
   }
   return out;
+}
+
+// Bars for a view. Seconds: the 1s bars re-bucketed. Minutes: Binance's
+// 1-minute history up to where the 1s bars start, then the 1s bars rolled
+// up into minutes (live, with bot flow), then 5m from those if asked.
+function barsFor(secs: Bar[], minHist: Bar[], tf: Tf): Bar[] {
+  if (tf < 60) return aggregate(secs, tf);
+  const from = secs.length ? Math.ceil(secs[0].t / 60) * 60 : Infinity;
+  const mins = [...minHist.filter((b) => b.t < from), ...aggregate(secs.filter((b) => b.t >= from), 60)];
+  return tf === 60 ? mins : aggregate(mins, tf);
 }
 
 /* ── Bot detection (heuristics over the last 60s of trades) ──────────────── */
@@ -195,6 +211,122 @@ function detectBots(win: Tr[]): { read: BotRead; perSec: Map<number, { b: number
   return { read: { dir, strength: enough ? strength : 0, share, botBuy, botSell, findings: findings.slice(0, 4), enough }, perSec };
 }
 
+/* ── Live read: a second-by-second momentum score + short notes when
+ * something happens (breakouts, bursts, wick rejections, absorption,
+ * streaks, fading moves, bot flips, whale prints). Pure heuristics over
+ * the completed 1s bars and the last 60s of trades. ───────────────────── */
+type Tone = "up" | "down" | "flat";
+interface Note { id: number; T: number; key: string; tone: Tone; args: Record<string, string | number> }
+interface LiveRead { level: -2 | -1 | 0 | 1 | 2; score: number; chg10: number; delta10: number }
+interface ReadMem { last: Record<string, number>; botDir: string; level: number; id: number }
+const LEVEL_KEY: Record<number, string> = { [-2]: "strongSell", [-1]: "sell", 0: "chop", 1: "buy", 2: "strongBuy" };
+const FEED_KEEP = 40;
+
+function analyzeTick(bars: Bar[], win: Tr[], bot: BotRead, mem: ReadMem, now: number): { read: LiveRead | null; notes: Note[] } {
+  const done = bars.slice(-61, -1); // completed 1s bars, up to 60
+  if (done.length < 20) return { read: null, notes: [] };
+  const notes: Note[] = [];
+  const push = (key: string, tone: Tone, args: Note["args"], cool = 20_000) => {
+    if (now - (mem.last[key] ?? 0) < cool) return;
+    mem.last[key] = now;
+    notes.push({ id: mem.id++, T: now, key, tone, args });
+  };
+  const sum = (a: Bar[], f: (b: Bar) => number) => a.reduce((s, b) => s + f(b), 0);
+  const last = done[done.length - 1];
+  const p = last.c;
+  const avgRange = sum(done, (b) => b.h - b.l) / done.length || p * 1e-6;
+  const avgVol = sum(done, (b) => b.buy + b.sell) / done.length;
+
+  // Momentum score: last-10s move (scaled by typical bar range) + delta imbalance.
+  const r10 = done.slice(-10);
+  const chg10 = ((p - r10[0].o) / r10[0].o) * 100;
+  const d10 = sum(r10, (b) => b.buy - b.sell);
+  const v10 = sum(r10, (b) => b.buy + b.sell);
+  const imb10 = v10 > 0 ? d10 / v10 : 0;
+  const move10 = (p - r10[0].o) / (avgRange * Math.sqrt(10));
+  const score = Math.max(-1, Math.min(1, move10 / 2)) * 0.6 + imb10 * 0.4;
+  let level = (score > 0.5 ? 2 : score > 0.2 ? 1 : score < -0.5 ? -2 : score < -0.2 ? -1 : 0) as LiveRead["level"];
+  // Size floor: the score is relative to recent volatility, so on a dead
+  // tape a 20-cent tick scored as "strong". A real call needs a real move
+  // and real trading: under 0.02% in 10s or under 6 trades → no side;
+  // "strong" needs at least 0.05%.
+  const n10 = sum(r10, (b) => b.n);
+  if (Math.abs(chg10) < 0.02 || n10 < 6) level = 0;
+  else if (Math.abs(chg10) < 0.05 && Math.abs(level) === 2) level = (level > 0 ? 1 : -1);
+
+  // Breakout / breakdown of the prior minute's range.
+  const prior = done.slice(0, -3);
+  const hi = Math.max(...prior.map((b) => b.h)), lo = Math.min(...prior.map((b) => b.l));
+  if (hi - lo > avgRange * 3) {
+    if (last.c > hi) push("breakUp", "up", { price: fmtPrice(hi) }, 30_000);
+    else if (last.c < lo) push("breakDown", "down", { price: fmtPrice(lo) }, 30_000);
+  }
+
+  // Wick rejection on an outsized bar.
+  const rng = last.h - last.l;
+  if (rng > avgRange * 2.5 && rng > 0) {
+    if (last.h - Math.max(last.o, last.c) > rng * 0.6) push("wickTop", "down", { price: fmtPrice(last.h) }, 15_000);
+    else if (Math.min(last.o, last.c) - last.l > rng * 0.6) push("wickBottom", "up", { price: fmtPrice(last.l) }, 15_000);
+  }
+
+  // Volume burst over the last 3 seconds.
+  const r3 = done.slice(-3);
+  const v3 = sum(r3, (b) => b.buy + b.sell);
+  if (avgVol > 0 && v3 > avgVol * 3 * 4) {
+    const buyShare = sum(r3, (b) => b.buy) / v3;
+    if (buyShare >= 0.6) push("burstBuy", "up", { usd: fmtUsd(v3), pct: Math.round(buyShare * 100) }, 12_000);
+    else if (buyShare <= 0.4) push("burstSell", "down", { usd: fmtUsd(v3), pct: Math.round((1 - buyShare) * 100) }, 12_000);
+    else push("burstMixed", "flat", { usd: fmtUsd(v3) }, 12_000);
+  }
+
+  // Absorption: one-sided delta for 20s while price goes nowhere.
+  const r20 = done.slice(-20);
+  const d20 = sum(r20, (b) => b.buy - b.sell), v20 = sum(r20, (b) => b.buy + b.sell);
+  const mv20 = p - r20[0].o;
+  if (v20 > avgVol * 20 * 0.8 && v20 > 0) {
+    if (d20 / v20 > 0.3 && mv20 <= avgRange * 0.2) push("absorbBuy", "down", { usd: fmtSigned(d20) }, 30_000);
+    else if (d20 / v20 < -0.3 && mv20 >= -avgRange * 0.2) push("absorbSell", "up", { usd: fmtSigned(d20) }, 30_000);
+  }
+
+  // Streak of same-colour seconds (with real trades).
+  let up = 0, dn = 0;
+  for (let i = done.length - 1; i >= 0; i--) { const b = done[i]; if (b.n > 0 && b.c > b.o && !dn) up++; else break; }
+  for (let i = done.length - 1; i >= 0; i--) { const b = done[i]; if (b.n > 0 && b.c < b.o && !up) dn++; else break; }
+  if (up >= 5) push("streakUp", "up", { n: up }, 20_000);
+  if (dn >= 5) push("streakDown", "down", { n: dn }, 20_000);
+
+  // Fading move: 30s trend one way, last 10s of flow the other.
+  const r30 = done.slice(-30);
+  const move30 = (p - r30[0].o) / (avgRange * Math.sqrt(30));
+  const chg30 = ((p - r30[0].o) / r30[0].o) * 100;
+  if (Math.abs(chg30) >= 0.05 && n10 >= 6) {
+    if (move30 > 1.5 && imb10 < -0.25) push("fadeUp", "down", {}, 25_000);
+    else if (move30 < -1.5 && imb10 > 0.25) push("fadeDown", "up", {}, 25_000);
+  }
+
+  // Bots flipped side.
+  if (bot.enough) {
+    if (bot.dir !== mem.botDir && bot.dir !== "neutral") push(bot.dir === "buy" ? "botBuy" : "botSell", bot.dir === "buy" ? "up" : "down", { pct: bot.strength }, 15_000);
+    mem.botDir = bot.dir;
+  }
+
+  // Whale print in the last ~2s.
+  if (win.length) {
+    const latest = win[win.length - 1].T;
+    let vol60 = 0, big: Tr | null = null;
+    for (const tr of win) { vol60 += tr.usd; if (tr.T >= latest - 2000 && (!big || tr.usd > big.usd)) big = tr; }
+    if (big && big.usd >= Math.max(10_000, vol60 * 0.03)) push(big.buy ? "whaleBuy" : "whaleSell", big.buy ? "up" : "down", { usd: fmtUsd(big.usd), price: fmtPrice(big.p) }, 10_000);
+  }
+
+  // Momentum regime changes.
+  if (level === 2 && mem.level < 2) push("momUp", "up", { chg: `+${chg10.toFixed(3)}%` }, 20_000);
+  else if (level === -2 && mem.level > -2) push("momDown", "down", { chg: `${chg10.toFixed(3)}%` }, 20_000);
+  else if (level === 0 && Math.abs(mem.level) === 2) push("calm", "flat", {}, 20_000);
+  mem.level = level;
+
+  return { read: { level, score, chg10, delta10: d10 }, notes };
+}
+
 /* ── Toolbar icons ───────────────────────────────────────────────────────── */
 const Ico = ({ d }: { d: string | string[] }) => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -230,11 +362,47 @@ export function HighFrequencyChart({ coin }: Props) {
   const [tape, setTape] = useState<Big[]>([]);
   const [bot, setBot] = useState<BotRead | null>(null);
   const [flow, setFlow] = useState<Flow | null>(null);
+  const [liveRead, setLiveRead] = useState<LiveRead | null>(null);
+  const [bot10, setBot10] = useState<{ b: number; s: number } | null>(null);
+  const [feed, setFeed] = useState<Note[]>([]);
+  // Right column width (wide layouts): drag the edge between chart and
+  // column, double-click to reset. Remembered across visits.
+  const SIDE_KEY = "hf-side-w";
+  const [sideW, setSideW] = useState<number | null>(() => {
+    const v = Number(localStorage.getItem(SIDE_KEY));
+    return v >= 240 && v <= 900 ? v : null;
+  });
+  const gridRef = useRef<HTMLDivElement>(null);
+  const startSideDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    e.preventDefault();
+    const handle = e.currentTarget;
+    handle.setPointerCapture(e.pointerId);
+    const right = grid.getBoundingClientRect().right;
+    const max = Math.min(900, grid.clientWidth * 0.6);
+    let w = sideW ?? 0;
+    const move = (ev: PointerEvent) => { w = Math.round(Math.max(240, Math.min(max, right - ev.clientX))); setSideW(w); };
+    const up = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointercancel", up);
+      document.body.classList.remove("hf-resizing");
+      if (w) localStorage.setItem(SIDE_KEY, String(w));
+    };
+    document.body.classList.add("hf-resizing");
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", up);
+  };
+  const resetSide = () => { setSideW(null); localStorage.removeItem(SIDE_KEY); };
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const barsRef = useRef<Bar[]>([]);
   const frozenRef = useRef<Bar[] | null>(null);
+  // 1-minute history (Binance klines), only for the 1m / 5m views.
+  const minHistRef = useRef<Bar[]>([]);
   const tradesRef = useRef<Tr[]>([]);
   const bigPendingRef = useRef<Big[]>([]);
   const lastPriceRef = useRef(NaN);
@@ -260,6 +428,7 @@ export function HighFrequencyChart({ coin }: Props) {
     let counter = 0;
     const buffer: Tr[] = [];
     barsRef.current = [];
+    minHistRef.current = [];
     tradesRef.current = [];
     bigPendingRef.current = [];
     frozenRef.current = null;
@@ -270,6 +439,8 @@ export function HighFrequencyChart({ coin }: Props) {
     setPaused(false); setPanned(false);
     setLoad("loading"); setStatus("connecting");
     setTape([]); setBot(null); setFlow(null); setPrice(NaN);
+    setLiveRead(null); setFeed([]); setBot10(null);
+    const readMem: ReadMem = { last: {}, botDir: "neutral", level: 0, id: 0 };
 
     const applyToBars = (tr: Tr) => {
       const bars = barsRef.current;
@@ -322,6 +493,12 @@ export function HighFrequencyChart({ coin }: Props) {
         if (dead) return;
         finishHistory((Array.isArray(rows) ? rows : []).map(toBar));
         setLoad("ready");
+        // Older minutes for the 1m / 5m views (~16 hours). Failing only
+        // leaves those views with the minutes rebuilt from 1s bars.
+        try {
+          const mins: (string | number)[][] = await fetchBn(`/api/v3/klines?symbol=${sym}&interval=1m&limit=1000`);
+          if (!dead && Array.isArray(mins)) { minHistRef.current = mins.map(toBar); dirtyRef.current = true; }
+        } catch { /* keep the 1s-built minutes */ }
       } catch {
         if (dead) return;
         finishHistory([]);
@@ -400,13 +577,28 @@ export function HighFrequencyChart({ coin }: Props) {
         if (!largest || tr.usd > largest.usd) largest = tr;
       }
       const span = Math.max(1, (latest - win[0].T) / 1000);
+      // 60s in 12 five-second buckets, oldest first, for the flow histogram.
+      const hist = Array.from({ length: 12 }, () => ({ buy: 0, sell: 0 }));
+      for (const tr of win) {
+        const i = 11 - Math.min(11, Math.floor((latest - tr.T) / 5000));
+        if (tr.buy) hist[i].buy += tr.usd; else hist[i].sell += tr.usd;
+      }
       setFlow({
         chg: ((win[win.length - 1].p - win[0].p) / win[0].p) * 100,
         buy, sell, tps: win.length / span,
         largest: largest ? { id: -1, T: largest.T, p: largest.p, usd: largest.usd, buy: largest.buy } : null,
+        hist,
       });
       const { read, perSec } = detectBots(win);
       setBot(read);
+      // Bot flow over the last 10 seconds (cluster grid's 10s cell).
+      const from10 = Math.floor(latest / 1000) - 10;
+      let b10 = 0, s10 = 0;
+      perSec.forEach((v, sec) => { if (sec > from10) { b10 += v.b; s10 += v.s; } });
+      setBot10({ b: b10, s: s10 });
+      const tick = analyzeTick(barsRef.current, win, read, readMem, Date.now());
+      setLiveRead(tick.read);
+      if (tick.notes.length) setFeed((prev) => [...tick.notes.reverse(), ...prev].slice(0, FEED_KEEP));
       // Write the flagged flow onto the 1s bars inside the window (markers).
       const winStart = Math.floor(win[0].T / 1000);
       const bars = barsRef.current;
@@ -460,7 +652,7 @@ export function HighFrequencyChart({ coin }: Props) {
     ctx.fillStyle = P.bg;
     ctx.fillRect(0, 0, W, H);
 
-    const A = aggregate(frozenRef.current ?? barsRef.current, tfRef.current);
+    const A = barsFor(frozenRef.current ?? barsRef.current, minHistRef.current, tfRef.current);
     if (!A.length) { frameRef.current = null; return; }
     const cvd = new Float64Array(A.length);
     let acc = 0;
@@ -496,6 +688,10 @@ export function HighFrequencyChart({ coin }: Props) {
     hi += padP; lo -= padP;
     const pTop = 26, pBot = priceH - 10;
     const PY = (p: number) => pTop + ((hi - p) / (hi - lo)) * (pBot - pTop);
+
+    // Delta and CVD panes sit on a faint tint so they read as their own panels.
+    ctx.fillStyle = P.pane;
+    ctx.fillRect(0, deltaTop, W, innerH - deltaTop);
 
     // Grid + price axis
     ctx.font = "600 10px -apple-system, BlinkMacSystemFont, 'Inter', sans-serif";
@@ -597,12 +793,13 @@ export function HighFrequencyChart({ coin }: Props) {
 
     // Time axis
     const tfv = tfRef.current;
-    const secStep = TIME_STEPS.find((s) => s % tfv === 0 && (s / tfv) * cw >= 64) ?? 3600;
+    const secStep = TIME_STEPS.find((s) => s % tfv === 0 && (s / tfv) * cw >= 64) ?? 43200;
+    const clock = tfv >= 60 ? fmtHm : fmtClock;
     ctx.textBaseline = "middle";
     for (let i = start; i <= end; i++) {
       if (A[i].t % secStep !== 0) continue;
       const x = X(i);
-      const label = fmtClock(A[i].t * 1000);
+      const label = clock(A[i].t * 1000);
       const tw = ctx.measureText(label).width;
       if (x - tw / 2 < 0 || x + tw / 2 > plotW) continue;
       ctx.fillText(label, x - tw / 2, innerH + TIME_H / 2);
@@ -626,7 +823,7 @@ export function HighFrequencyChart({ coin }: Props) {
         ctx.fillStyle = P.tagText;
         ctx.fillText(fmtPrice(p), plotW + 5, hv.y);
       }
-      const label = fmtClock(A[li].t * 1000);
+      const label = clock(A[li].t * 1000);
       const tw = ctx.measureText(label).width + 10;
       const lx = Math.max(0, Math.min(plotW - tw, x - tw / 2));
       ctx.fillStyle = P.tag;
@@ -783,6 +980,7 @@ export function HighFrequencyChart({ coin }: Props) {
   const flowTotal = flow ? flow.buy + flow.sell : 0;
   const buyPct = flowTotal > 0 ? (flow!.buy / flowTotal) * 100 : 50;
   const shownTape = tape.filter((b) => b.usd >= threshold).slice(0, TAPE_SHOW);
+  const tapeMax = Math.max(1, ...shownTape.map((b) => b.usd));
   const loadingOverlay = load === "loading" && barsRef.current.length === 0;
   const errorOverlay = load === "error" && barsRef.current.length === 0 && status !== "live";
 
@@ -813,7 +1011,20 @@ export function HighFrequencyChart({ coin }: Props) {
         </div>
       </header>
 
-      <div className="hf-grid">
+      <div
+        className="hf-grid"
+        ref={gridRef}
+        style={sideW ? ({ "--hf-side-w": `${sideW}px` } as CSSProperties) : undefined}
+      >
+        <div
+          className="hf-resize"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label={t("hfChart.resizeSide")}
+          title={t("hfChart.resizeSide")}
+          onPointerDown={startSideDrag}
+          onDoubleClick={resetSide}
+        />
         {/* ── Chart ───────────────────────────────────────────────────────── */}
         <section className="hf-chart-card">
           <div className="hf-toolbar">
@@ -855,10 +1066,39 @@ export function HighFrequencyChart({ coin }: Props) {
           </div>
         </section>
 
+        {/* ── Live read: momentum verdict + running notes, beside the chart ── */}
+        <section className="hf-read" aria-live="polite">
+          <div className="hf-card-head">
+            <h3 className="hf-h"><i className="hf-live-dot" aria-hidden="true" />{t("hfChart.read.title")}</h3>
+            <span className="hf-chip">{t("hfChart.read.chip")}</span>
+          </div>
+          {/* Instrument cluster: 10s gauge, 1h spot / perps / OI, and the
+              momentum · flow · leverage · bots grid across 10s … 4h. */}
+          <HfCluster
+            coin={base}
+            read={liveRead}
+            flow={flow}
+            bot={bot}
+            bot10={bot10}
+            fmtSigned={fmtSigned}
+            fmtUsd={fmtUsd}
+            levelLabel={liveRead ? t(`hfChart.read.level.${LEVEL_KEY[liveRead.level]}`) : ""}
+          />
+          <ul className="hf-feed">
+            {feed.length === 0 && <li className="hf-empty">{t("hfChart.read.empty")}</li>}
+            {feed.map((n) => (
+              <li key={n.id} className={`hf-note hf-note--${n.tone}`}>
+                <span className="hf-note-time">{fmtClock(n.T)}</span>
+                <span>{t(`hfChart.read.ev.${n.key}`, n.args)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
         {/* ── Side cards ──────────────────────────────────────────────────── */}
         <aside className="hf-side">
           {/* What is driving the move: spot vs perps flow, OI, premium. */}
-          <FlowDriverCard coin={base} />
+          <FlowDriverCard coin={base} livePrice={price} />
           <section className="hf-card">
             <div className="hf-card-head">
               <h3 className="hf-h">{t("hfChart.bot.title")}</h3>
@@ -905,6 +1145,24 @@ export function HighFrequencyChart({ coin }: Props) {
             </div>
             {flow ? (
               <>
+                {(() => {
+                  const peak = Math.max(1, ...flow.hist.map((h) => h.buy + h.sell));
+                  return (
+                    <div className="hf-hist" aria-hidden="true">
+                      {flow.hist.map((h, i) => {
+                        const v = h.buy + h.sell;
+                        return (
+                          <span
+                            key={i}
+                            className={v === 0 ? "hf-hist-empty" : h.buy >= h.sell ? "hf-hist-buy" : "hf-hist-sell"}
+                            style={{ height: `${v === 0 ? 4 : Math.max(8, (v / peak) * 100)}%` }}
+                          />
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
+                <div className="hf-hist-axis" aria-hidden="true"><span>−60s</span><span>{t("hfChart.flow.now")}</span></div>
                 <div className="hf-meter hf-meter--flow" aria-hidden="true"><i className="hf-meter-buy" style={{ width: `${buyPct}%` }} /></div>
                 <div className="hf-meter-lbl">
                   <span className="hf-up">{t("hfChart.flow.buy", { usd: fmtUsd(flow.buy), pct: buyPct.toFixed(0) })}</span>
@@ -937,6 +1195,7 @@ export function HighFrequencyChart({ coin }: Props) {
               {shownTape.length === 0 && <li className="hf-empty">{t("hfChart.tape.empty", { usd: fmtUsd(threshold) })}</li>}
               {shownTape.map((b) => (
                 <li key={b.id} className={b.buy ? "hf-row--buy" : "hf-row--sell"}>
+                  <span className="hf-tape-depth" aria-hidden="true" style={{ width: `${(b.usd / tapeMax) * 100}%` }} />
                   <span className="hf-tape-time">{fmtClock(b.T)}</span>
                   <span>${fmtPrice(b.p)}</span>
                   <b className={b.buy ? "hf-up" : "hf-down"}>{b.buy ? "▲" : "▼"} {fmtUsd(b.usd)}</b>

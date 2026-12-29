@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { subscribeWhaleAlerts, type WhaleTx } from "../services/whaleAlerts";
 import { coinglass } from "../services/coinglass";
+import { addWhaleToLog } from "../services/whaleLog";
 
 export interface WhaleToastAlert {
   kind: "whale";
@@ -14,13 +15,9 @@ export interface WhaleToastAlert {
   hash: string;
 }
 
-const MAX_QUEUE = 5;
-// ✕ on a whale alert: no more whale alerts for an hour (this device).
+// Legacy "Snooze 1h" (kept so the returned API stays the same).
 const SNOOZE_KEY = "whale-snoozed-until";
 const SNOOZE_MS = 60 * 60 * 1000;
-const snoozedNow = () => {
-  try { return Date.now() < Number(localStorage.getItem(SNOOZE_KEY) ?? 0); } catch { return false; }
-};
 
 /** `enabled` = global alerts on AND the Whale Activity switch on. */
 export function useWhaleToast(enabled: boolean) {
@@ -35,27 +32,23 @@ export function useWhaleToast(enabled: boolean) {
     if (!enabled) { queueRef.current = []; showingRef.current = false; setAlert(null); }
   }, [enabled]);
 
+  // Whale transfers no longer pop up as a toast: each one is saved to the
+  // on-device log listed in Notifications → Whale alerts.
   useEffect(() => subscribeWhaleAlerts(async (tx) => {
-    if (!enabledRef.current || snoozedNow()) return;
+    if (!enabledRef.current) return;
     // USD value at BTC's live price (the page's own coin may not be BTC).
     const p = (await coinglass.getLiveSecondCandle("BTC").catch(() => null))?.close;
     if (!enabledRef.current) return;
-    const next: WhaleToastAlert = {
-      kind: "whale",
-      id: Date.now() + Math.random(),
+    addWhaleToLog({
+      id: tx.hash || tx.id,
+      time: tx.time,
       amount: tx.amount,
       usd: p && p > 0 ? tx.amount * p : null,
       from: tx.from,
       to: tx.to,
       sentiment: tx.sentiment,
       hash: tx.hash,
-    };
-    if (showingRef.current) {
-      queueRef.current = [...queueRef.current, next].slice(-MAX_QUEUE);
-      return;
-    }
-    showingRef.current = true;
-    setAlert(next);
+    });
   }), []);
 
   // Local dev only: fake whale alerts for checking the banner.
@@ -85,9 +78,10 @@ export function useWhaleToast(enabled: boolean) {
         sentiment: SENT[i % SENT.length],
         hash: `fake-${i}`,
       };
-      if (showingRef.current) { queueRef.current = [...queueRef.current, next].slice(-MAX_QUEUE); return; }
-      showingRef.current = true;
-      setAlert(next);
+      addWhaleToLog({
+        id: `${next.hash}-${next.id}`, time: Date.now(), amount: next.amount, usd: next.usd,
+        from: next.from, to: next.to, sentiment: next.sentiment, hash: next.hash,
+      });
     };
     const run = (count = 10, gapMs = 4000) => {
       for (let i = 0; i < count; i++) timers.push(window.setTimeout(() => push(i), i * gapMs));

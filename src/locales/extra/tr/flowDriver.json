@@ -13,12 +13,16 @@
     "stat": "Hareketin kaynağı",
     "statTip": "Son bir saatte spot ve vadeli akış, açık pozisyon ve prim (OKX).",
     "note": "OKX spot vs vadeli · son {{win}} · 5 dakikalık çubuklar",
+    "sourcesNote": "Spot: {{spot}} · Vadeli: {{perp}} · son {{win}} · 5 dakikalık çubuklar",
     "verdict": {
       "spot": "Spot kaynaklı",
       "perps": "Vadeli kaynaklı",
       "mixed": "Karışık",
       "squeeze_short": "Short sıkışması",
       "squeeze_long": "Long tasfiyesi",
+      "build_short": "Short'lar yükleniyor",
+      "build_long": "Long'lar yükleniyor",
+      "build": "Kaldıraç birikiyor",
       "quiet": "Sakin"
     },
     "short": {
@@ -27,7 +31,71 @@
       "mixed": "Karışık",
       "squeeze_short": "Short sıkışması",
       "squeeze_long": "Long tasfiyesi",
+      "build_short": "Short yükleniyor",
+      "build_long": "Long yükleniyor",
+      "build": "Kaldıraç birikiyor",
       "quiet": "Sakin"
+    },
+    "fuel": {
+      "title": "Sıkışma yakıtı",
+      "level": { "lots": "Bolca var", "some": "Biraz var", "little": "Neredeyse bitti" },
+      "flushed": "%{{pct}} temizlendi",
+      "left": "~%{{pct}} kaldı",
+      "text": "Son {{hours}} saatte biriken kaldıracın yaklaşık {{left}} kadarı hâlâ açık.",
+      "shortCrowded": "Short'lar hâlâ long'lardan fazla (long/short {{ls}}): sıkışma için daha çok yakıt.",
+      "shortThin": "Long'lar zaten short'lardan fazla (long/short {{ls}}): sıkıştırılacak short az kaldı.",
+      "longCrowded": "Long'lar hâlâ short'lardan fazla (long/short {{ls}}): tasfiye için daha çok yakıt.",
+      "longThin": "Short'lar zaten long'lardan fazla (long/short {{ls}}): temizlenecek long az kaldı."
+    },
+    "target": {
+      "need": { "short": "Short'ları sıkıştırmak için gereken fiyat", "long": "Long'ları temizlemek için gereken düşüş" },
+      "headed": "Muhtemelen nereye gidiyor",
+      "run": {
+        "short": "${{price}} seviyesine doğru yukarı ({{pct}}); orada yaklaşık {{usd}} short kapanmaya zorlanır.",
+        "long": "${{price}} seviyesine doğru aşağı ({{pct}}); orada yaklaşık {{usd}} long tasfiye edilir."
+      },
+      "fade": {
+        "short": "Sıkışmanın çoğu tükendi. Sönerse en yakın long tasfiye bölgesi ${{price}} ({{pct}}).",
+        "long": "Tasfiyenin çoğu tükendi. Toparlanırsa en yakın short tasfiye bölgesi ${{price}} ({{pct}})."
+      },
+      "clear": {
+        "short": "Yukarıda %20 içinde büyük bir short tasfiye bölgesi yok: sıkışmanın hedefleyeceği pek bir şey kalmadı.",
+        "long": "Aşağıda %20 içinde büyük bir long tasfiye bölgesi yok: tasfiyenin hedefleyeceği pek bir şey kalmadı."
+      },
+      "bigger": {
+        "short": "Daha yukarıda ${{price}} seviyesinde daha büyük bir bölge var ({{pct}}, yaklaşık {{usd}}).",
+        "long": "Daha aşağıda ${{price}} seviyesinde daha büyük bir bölge var ({{pct}}, yaklaşık {{usd}})."
+      },
+      "fail": {
+        "short": "Başarısız olursa geri çekilme hedefi ${{price}} ({{pct}}); long'lar orada birikmiş.",
+        "long": "Başarısız olursa tepki hedefi ${{price}} ({{pct}}); short'lar orada birikmiş."
+      },
+      "reached": {
+        "short": "${{price}} sıkışma hedefine ulaşıldı. Sıradaki bölge aranıyor…",
+        "long": "${{price}} tasfiye hedefine ulaşıldı. Sıradaki bölge aranıyor…"
+      },
+      "live": "Canlı: mesafeler her işlemle güncellenir · {{s}}sn önce kontrol edildi",
+      "note": "Tasfiye seviyeleri ve açık pozisyondan tahmin edilmiştir. Olası bir yol, kesinlik değil."
+    },
+    "whyTitle": "Bu okumanın nedeni · {{count}} sebep",
+    "mean": {
+      "title": "Ne anlama geliyor",
+      "spotVsLevUp": "Spot alıcılar fiyatı yükseltirken vadeli işlemciler onlara karşı yeni short açıyor. Spot almaya devam ederse bu short'lar sıkışır ve yükseliş hızlanır. Spot alışı sönerse short'lar kazanır ve fiyat geri çekilir.",
+      "spotVsLevDown": "Spot satıcılar fiyatı düşürürken vadeli işlemciler onlara karşı yeni long açıyor. Spot satmaya devam ederse bu long'lar temizlenir ve düşüş hızlanır. Spot satışı sönerse long'lar kazanır ve fiyat toparlanır.",
+      "crowdedUp": "Spot ve vadeli birlikte alıyor, yeni kaldıraç giriyor. Güçlü ama kalabalık bir hareket: durursa geç gelen long'lar çözülür ve geri çekilme sert olabilir.",
+      "crowdedDown": "Spot ve vadeli birlikte satıyor, yeni short'lar giriyor. Güçlü ama kalabalık bir hareket: durursa geç gelen short'lar kapanır ve tepki sert olabilir.",
+      "healthyUp": "Yükselişi az yeni kaldıraçla gerçek spot alışı taşıyor. Bu, genelde kalıcı olan türden bir hareket.",
+      "healthyDown": "Düşüşü az yeni kaldıraçla gerçek spot satışı taşıyor. Bu, genelde kalıcı olan türden bir hareket.",
+      "levOnlyUp": "Fiyatı yalnızca kaldıraç yukarı itiyor; spot alıcılar takip etmiyor. Kırılgan: bu long'lar silkelenirse fiyat kazancı hızla geri verebilir.",
+      "levOnlyDown": "Fiyatı yalnızca kaldıraç aşağı itiyor; spot satıcılar takip etmiyor. Kırılgan: bu short'lar kapanırsa fiyat hızla geri sıçrayabilir.",
+      "noFollowUp": "Fiyat yükseldi ama hem spot hem vadelide piyasa emirleri satıştaydı. Fiyatı pasif alıcılar kaldırdı; arkasında aktif alış olmadan yükselişin sürmesi zor.",
+      "noFollowDown": "Fiyat düştü ama hem spot hem vadelide piyasa emirleri alıştaydı. Fiyatı pasif satıcılar itti; arkasında aktif satış olmadan düşüşün sürmesi zor.",
+      "split": "Spot ve vadeli aynı fikirde değil, bu yüzden henüz net bir avantaj yok. Bir tarafın kontrolü almasını bekle.",
+      "squeeze_short": "Bu yükseliş yeni talep değil, zorunlu short kapanışı. Hızlıdır ama sıkışan short'lar bitince genelde sona erer.",
+      "squeeze_long": "Bu düşüş yeni satış değil, zorunlu long tasfiyesi. Hızlıdır ama sıkışan long'lar bitince genelde sona erer.",
+      "build_short": "Fiyat dururken short'lar birikiyor. Yukarı bir itişe dikkat et: onları kapatmaya zorlayacak olan bu.",
+      "build_long": "Fiyat dururken long'lar birikiyor. Bir düşüşe dikkat et: onları çıkmaya zorlayacak olan bu.",
+      "build": "Fiyat dururken kaldıraç iki tarafta da birikiyor. Sıradaki gerçek hareket büyük ihtimalle sert olacak, hangi yöne olursa olsun."
     },
     "explain": {
       "spot": "Hareketi spottaki gerçek alım-satım taşıyor — genelde daha kalıcı olan tür.",
@@ -35,6 +103,9 @@
       "mixed": "Spot ve vadeli birlikte katkı veriyor — tek bir kaynak yok.",
       "squeeze_short": "Fiyat yükselirken açık pozisyon eriyor: shortlar zorla kapatılıyor.",
       "squeeze_long": "Fiyat düşerken açık pozisyon eriyor: longlar tasfiye ediliyor.",
+      "build_short": "Yeni short'lar giriyor ama fiyat düşmüyor. Yukarı iterse sıkışma yakıtına dönüşürler.",
+      "build_long": "Yeni long'lar giriyor ama fiyat yükselmiyor. Aşağı kayarsa tasfiye yakıtına dönüşürler.",
+      "build": "Fiyat yerinde sayarken iki tarafta da bolca yeni kaldıraç var. Hangi yöne olursa olsun sert bir hareket yakıt bulur.",
       "quiet": "Bu aralıkta kayda değer bir hareket yok."
     },
     "f": {
@@ -49,6 +120,12 @@
       "quiet": "Fiyat neredeyse hiç kıpırdamadı ({{p}}).",
       "squeezeShort": "Fiyat yükselirken açık pozisyon {{o}}.",
       "squeezeLong": "Fiyat düşerken açık pozisyon {{o}}.",
+      "buildShort": "Fiyat yatayken ({{p}}) açık pozisyon {{o}}; vadeli piyasa emirleri {{cvd}} sattı: yeni short'lar.",
+      "buildLong": "Fiyat yatayken ({{p}}) açık pozisyon {{o}}; vadeli piyasa emirleri {{cvd}} aldı: yeni long'lar.",
+      "buildBoth": "Fiyat yatayken ({{p}}) açık pozisyon {{o}}; vadeli akış dengeli ({{cvd}}).",
+      "buildSpotBuy": "Spot piyasa emirleri net alıcı: {{cvd}}.",
+      "buildSpotSell": "Spot piyasa emirleri net satıcı: {{cvd}}.",
+      "buildSpotFlat": "Spot akış dengeli (net {{cvd}}).",
       "spotWith": "Spot alıcı/satıcılar hareket yönünde itti: net {{cvd}} ({{imb}} tek taraflı).",
       "spotAgainst": "Spot akış harekete ters yöndeydi: net {{cvd}} ({{imb}}).",
       "spotFlat": "Spot akış dengeliydi (net {{cvd}}).",

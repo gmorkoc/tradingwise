@@ -686,24 +686,27 @@
       "free": {
         "label": "Gratis",
         "features": [
-          "Gráficos de precio en vivo",
-          "Libro de órdenes",
-          "Lista de seguimiento",
-          "Indicador miedo y codicia",
-          "Banner de noticias"
+          "Gráficos en vivo, herramientas de dibujo e indicadores",
+          "Resumen de mercados y lista de seguimiento",
+          "Libro de órdenes, flujo de órdenes y mapa de liquidaciones",
+          "Datos on-chain, funding y largo/corto",
+          "Top Traders y calculadora de tamaño de posición",
+          "Noticias Market Pulse y alertas de ballenas",
+          "Paper Trading (cuenta gratuita)"
         ]
       },
       "pro": {
         "label": "Pro",
         "features": [
           "Todo en Gratis",
-          "Señales de Compra y Venta",
-          "IA Multi-Timeframe HTF",
-          "Inteligencia de mercado IA",
-          "Análisis IA on-chain",
-          "Gráfico de predicción de precio",
-          "IA de mapa de calor de liquidaciones",
+          "Señales de Compra y Venta con alertas push",
           "Análisis de Velas",
+          "Analizador de gráficos para cualquier captura",
+          "Indicadores personalizados creados con IA",
+          "Análisis de Alts, Opciones y Matriz de Correlación",
+          "Alertas de Estrategia",
+          "IA en HTF, On-Chain y Mapa de Liquidaciones",
+          "Gráfico de predicción de precio",
           "Coinbase Premium IA",
           "100 solicitudes IA / semana"
         ]
@@ -712,6 +715,7 @@
         "label": "Elite",
         "features": [
           "Todo en Pro — solicitudes IA ilimitadas",
+          "Escaneos IA de Análisis de Alts",
           "Acceso anticipado a nuevas funciones"
         ]
       }
@@ -1929,8 +1933,10 @@
       "title": "Inside the Candle",
       "desc": "Análisis de velas en tiempo real con IA. Lee cada vela, identifica qué hacen los creadores de mercado y predice el próximo movimiento.",
       "tags": [
-        "Patrones de Velas",
-        "Lectura de Mercado",
+        "Ondas de Elliott",
+        "ICT / SMC",
+        "Wyckoff",
+        "Perfil de Volumen",
         "Solo Elite"
       ]
     },

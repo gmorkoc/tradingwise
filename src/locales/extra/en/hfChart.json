@@ -1,17 +1,18 @@
 {
-  "nav": { "hfchart": "HF Chart" },
+  "nav": { "hfchart": "High-Frequency Chart" },
   "appShell": { "features": { "hfchart": "High-Frequency Chart" } },
   "topNavMega": { "d": { "hfchart": "1-second candles, live delta and bot direction" } },
   "globalSearch": { "sections": { "hfchart": { "label": "High-Frequency Chart", "desc": "1-second tick candles, buy/sell delta, CVD, bot direction and big trades for 35 pairs" } } },
   "hfChart": {
     "title": "High-Frequency Chart",
+    "resizeSide": "Drag to resize the side panel · double-click to reset",
     "pair": "{{coin}}USDT · Binance spot",
     "status": { "connecting": "Connecting…", "live": "Live", "reconnecting": "Reconnecting…" },
     "tk": { "price": "Price", "chg60": "60s change", "delta60": "60s delta", "tps": "Trades / sec", "bot": "Bot direction" },
     "dir": { "buy": "Bot buying", "sell": "Bot selling", "neutral": "Neutral" },
     "symbol": "Symbol",
     "timeframe": "Candle timeframe",
-    "tf": { "1": "1s", "5": "5s", "15": "15s" },
+    "tf": { "1": "1s", "5": "5s", "15": "15s", "60": "1m", "300": "5m" },
     "tools": {
       "pause": "Pause chart",
       "resume": "Resume live chart",
@@ -59,7 +60,8 @@
       "buy": "Buys {{usd}} · {{pct}}%",
       "sell": "Sells {{usd}} · {{pct}}%",
       "tps": "Trades / sec",
-      "largest": "Largest trade"
+      "largest": "Largest trade",
+      "now": "now"
     },
     "tape": {
       "title": "Big trades",
@@ -78,6 +80,123 @@
       "t3": "Bot direction",
       "p3": "We scan the last minute for the same size repeated, same-size bursts on a timer and one price that keeps refilling. Cyan ▲ marks bot buying, amber ▼ bot selling."
     },
-    "disclaimer": "Bot direction is a pattern-based estimate from public trades. It can't see who placed an order and isn't financial advice."
+    "read": {
+      "title": "Live read",
+      "chip": "Every second",
+      "sellers": "Sellers",
+      "buyers": "Buyers",
+      "barsTip": "Momentum strength {{pct}}%",
+      "level": { "strongBuy": "Strong buying momentum", "buy": "Buyers leaning in", "chop": "Choppy, no clear side", "sell": "Sellers leaning in", "strongSell": "Strong selling momentum" },
+      "reason": "Last 10s: {{chg}} · delta {{delta}}",
+      "empty": "Watching for breakouts, bursts, wicks and absorption…",
+      "ev": {
+        "breakUp": "Broke above the 1-minute high at ${{price}}",
+        "breakDown": "Broke below the 1-minute low at ${{price}}",
+        "wickTop": "Spike to ${{price}} rejected: sellers pushed it back",
+        "wickBottom": "Dip to ${{price}} bought up: buyers pushed it back",
+        "burstBuy": "Volume burst: {{usd}} in 3s, {{pct}}% buys",
+        "burstSell": "Volume burst: {{usd}} in 3s, {{pct}}% sells",
+        "burstMixed": "Volume burst: {{usd}} in 3s, both sides",
+        "absorbBuy": "Buyers pressing ({{usd}} delta) but price isn't rising: a seller is absorbing",
+        "absorbSell": "Sellers pressing ({{usd}} delta) but price isn't falling: a buyer is absorbing",
+        "streakUp": "{{n}} green seconds in a row",
+        "streakDown": "{{n}} red seconds in a row",
+        "fadeUp": "The rise is fading: sellers took the last 10s",
+        "fadeDown": "The drop is fading: buyers took the last 10s",
+        "botBuy": "Bots switched to buying ({{pct}}% strength)",
+        "botSell": "Bots switched to selling ({{pct}}% strength)",
+        "whaleBuy": "Whale buy: {{usd}} at ${{price}}",
+        "whaleSell": "Whale sell: {{usd}} at ${{price}}",
+        "momUp": "Momentum turned strongly up ({{chg}} in 10s)",
+        "momDown": "Momentum turned strongly down ({{chg}} in 10s)",
+        "calm": "Momentum cooled off: no clear side now"
+      }
+    },
+    "disclaimer": "Bot direction is a pattern-based estimate from public trades. It can't see who placed an order and isn't financial advice.",
+    "cluster": {
+      "sell": "Sell",
+      "buy": "Buy",
+      "spot": "Spot",
+      "perps": "Perps",
+      "oi": "Open int.",
+      "minisWindow": "Spot, perps and open interest: last hour",
+      "gridLabel": "Momentum, flow, leverage and bots by time frame",
+      "rows": {
+        "momentum": "Momentum",
+        "spot": "Spot flow",
+        "perp": "Perp flow",
+        "leverage": "Leverage",
+        "bots": "Bots"
+      },
+      "legend": {
+        "buy": "buy",
+        "sell": "sell",
+        "lev": "leverage opening"
+      },
+      "noData": "No live data at this speed",
+      "na": "Bots are only tracked over the last minute"
+    },
+    "story": {
+      "head": {
+        "spot_up": "Spot buyers are leading the move up",
+        "spot_down": "Spot sellers are leading the move down",
+        "perps_up": "Perp traders are pushing price up",
+        "perps_down": "Perp traders are pushing price down",
+        "mixed": "Spot and perps are pulling in different directions",
+        "squeeze_short": "Shorts are getting squeezed",
+        "squeeze_long": "Longs are getting flushed out",
+        "build_short_spotBuy": "Spot buyers hold the line as shorts pile in",
+        "build_short": "Shorts pile in while spot stays on the sidelines",
+        "build_long_spotSell": "Spot sellers lean in as longs pile in",
+        "build_long": "Longs pile in on borrowed money",
+        "build": "Leverage is building on both sides",
+        "quiet": "A quiet hour: no side is in control"
+      },
+      "spotBuy": "Spot desks added <up>{{usd}}</up> over the hour.",
+      "spotSell": "Spot desks sold <down>{{usd}}</down> over the hour.",
+      "spotFlat": "Spot flow was flat over the hour.",
+      "perpBuy": "Perp traders bought <up>{{usd}}</up>",
+      "perpSell": "Perp traders sold <down>{{usd}}</down>",
+      "perpFlat": "Perp flow was flat",
+      "oiUp": "and opened fresh positions, lifting open interest <n>{{oi}}</n>.",
+      "oiDown": "and closed positions, cutting open interest <n>{{oi}}</n>.",
+      "oiFlat": "with open interest unchanged.",
+      "priceFlat": "Price barely moved.",
+      "priceUp": "Price rose <up>{{chg}}</up>.",
+      "priceDown": "Price fell <down>{{chg}}</down>.",
+      "stat": { "momentum": "Momentum", "driver": "Driver", "bots": "Bots" },
+      "mom": {
+        "strongBuy": "Strong buying",
+        "buy": "Buying",
+        "chop": "Choppy",
+        "sell": "Selling",
+        "strongSell": "Strong selling",
+        "none": "Waiting"
+      },
+      "driver": {
+        "spot": "Spot-led",
+        "perps": "Perps-led",
+        "mixed": "Mixed",
+        "squeeze_short": "Short squeeze",
+        "squeeze_long": "Long flush",
+        "build_short": "Shorts load",
+        "build_long": "Longs load",
+        "build": "Leverage builds",
+        "quiet": "Quiet"
+      },
+      "bots": { "buy": "Buying", "sell": "Selling", "quiet": "Quiet" },
+      "watchTitle": "What to watch",
+      "watch": {
+        "spot": "Moves led by spot buying or selling tend to last. Watch for perps joining in, or for spot flow fading.",
+        "perps": "Perp-led moves without spot behind them often fade. Watch whether spot follows.",
+        "mixed": "With spot and perps disagreeing, wait for one side to win before trusting the move.",
+        "squeeze_short": "Squeezes burn out fast. Watch whether spot buyers keep going once the shorts are cleared.",
+        "squeeze_long": "Flushes often overshoot. Watch for spot buyers stepping in once the selling dries up.",
+        "build_short": "If spot keeps buying, the new shorts become fuel for a squeeze. If it fades, they win.",
+        "build_long": "If spot keeps selling, the new longs could get flushed. If spot turns to buying, they're right.",
+        "build": "Leverage is building with no clear side. A sharp move either way could trigger a cascade.",
+        "quiet": "Nothing is driving price yet. A burst in spot flow or open interest would be the first sign."
+      }
+    }
   }
 }

@@ -9,6 +9,17 @@
     "now": "şimdi",
     "minsAgo": "{{n}} dk önce",
     "hoursAgo": "{{n}} sa önce",
-    "daysAgo": "{{n}} g önce"
+    "daysAgo": "{{n}} g önce",
+    "back": "Geri",
+    "settings": "Bildirim ayarları",
+    "tabs": { "all": "Tümü", "prices": "Fiyatlar", "signals": "Sinyaller", "news": "Haberler", "whales": "Balina uyarıları" },
+    "today": "Bugün",
+    "last7": "Son 7 gün",
+    "earlier": "Daha önce",
+    "emptyTab": "Henüz burada bir şey yok.",
+    "emptyWhales": "Henüz balina uyarısı yok — uygulama açıkken tespit edilen büyük BTC transferleri burada görünecek.",
+    "whaleTitle": "{{amount}} BTC balina transferi",
+    "bullish": "Yükseliş",
+    "bearish": "Düşüş"
   }
 }

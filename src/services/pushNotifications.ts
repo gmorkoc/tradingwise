@@ -42,8 +42,14 @@ export function consumePendingCoinMention(): { coin: string; commentId: number }
   return pending;
 }
 
+/** This device's FCM token, once registered (null before / on web). */
+export function getPushToken(): string | null {
+  return currentToken;
+}
+
 async function saveToken(token: string, userId: string): Promise<void> {
   currentToken = token;
+  window.dispatchEvent(new Event("push-token-ready"));
   const { error } = await supabase
     .from("device_push_tokens")
     .upsert({ token, user_id: userId, platform: Capacitor.getPlatform(), updated_at: new Date().toISOString() });

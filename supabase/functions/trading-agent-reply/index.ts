@@ -76,6 +76,18 @@ const NAME_ALIASES: Record<string, string> = {
   BITCOIN: "BTC", ETHEREUM: "ETH", SOLANA: "SOL", DOGECOIN: "DOGE",
   RIPPLE: "XRP", CARDANO: "ADA", POLKADOT: "DOT", LITECOIN: "LTC",
   CHAINLINK: "LINK", AVALANCHE: "AVAX",
+  // Project names people type in place of the ticker ("tell me about
+  // zcash") — without these the message named "no coin", resolution fell
+  // through to the open chart's coin (BTC), and a follow-up "show me the
+  // charts" pulled up BTC instead of ZEC.
+  ZCASH: "ZEC", TRON: "TRX", HYPERLIQUID: "HYPE", STELLAR: "XLM", UNISWAP: "UNI",
+  SHIBA: "SHIB", POLYGON: "POL", MATIC: "POL", ARBITRUM: "ARB", OPTIMISM: "OP",
+  APTOS: "APT", COSMOS: "ATOM", ALGORAND: "ALGO", FILECOIN: "FIL", INJECTIVE: "INJ",
+  VECHAIN: "VET", CELESTIA: "TIA", BITTENSOR: "TAO", ETHENA: "ENA", HEDERA: "HBAR",
+  PANCAKESWAP: "CAKE", LIDO: "LDO", WORLDCOIN: "WLD", JUPITER: "JUP", RAYDIUM: "RAY",
+  STARKNET: "STRK", DECENTRALAND: "MANA", IMMUTABLE: "IMX", TEZOS: "XTZ", THORCHAIN: "RUNE",
+  LAYERZERO: "ZRO", DOGWIFHAT: "WIF", CHILIZ: "CHZ", MULTIVERSX: "EGLD", ELROND: "EGLD",
+  NEARPROTOCOL: "NEAR", SEINETWORK: "SEI", PENDLE: "PENDLE", ONDOFINANCE: "ONDO",
 };
 
 interface HistoryTurn {

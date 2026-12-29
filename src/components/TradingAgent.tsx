@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef, useCallback } from "react";
-import { createPortal } from "react-dom";
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from "react";
+import { createPortal, flushSync } from "react-dom";
 import { useTranslation, Trans } from "react-i18next";
 import type { TFunction } from "i18next";
 import { Capacitor } from "@capacitor/core";
@@ -903,6 +903,10 @@ function ActionProposalCard({
   );
 }
 
+// Panel-open "Agent ready" intro: shown on the first open after a cold
+// launch only (see the panelIntro effect).
+let panelIntroPlayed = false;
+
 export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigger, isMobile, coinTickers, onNavigateToSection, onAgentLocked, onReportIssue, showIntroShowcase, triggerLabel = "Agent ready", triggerCapturesChart }: Props) {
   const { user, tier, profile } = useAuth();
   const { t } = useTranslation();
@@ -934,6 +938,49 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
   // untouched, so the panel is still open if it was open right before
   // minimizing; a true close+reopen is a new process that starts closed.
   const [open, setOpen] = useState(false);
+  // Siri-style quick ask: tapping the floating-nav orb (while the panel is
+  // closed) drops the orb in at the top with a single input; Enter opens
+  // the panel and sends that text.
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [quickText, setQuickText] = useState("");
+  // After the first question is sent from the quick ask, its reply shows
+  // in a Siri-style bubble at the top; tapping it (or asking a follow-up)
+  // opens the full panel. Holds the message count at send time so the
+  // bubble only shows the agent reply that came after it.
+  const [quickAnswerFrom, setQuickAnswerFrom] = useState<number | null>(null);
+  const quickInputRef = useRef<HTMLTextAreaElement>(null);
+  // "Ask more" in the island reveals the input again for a follow-up.
+  const [quickMore, setQuickMore] = useState(false);
+  // Opening beat: a Siri-style orb with a greeting, which then morphs into
+  // the input. The textarea is already focused (keyboard up) underneath.
+  const [quickGreet, setQuickGreet] = useState(false);
+  useEffect(() => {
+    if (!quickOpen) return;
+    const id = window.setTimeout(() => setQuickGreet(false), 1500);
+    return () => window.clearTimeout(id);
+  }, [quickOpen]);
+  // True only while the island's own question is actually in flight —
+  // "Thinking…" follows this, so a failed or declined send can't leave
+  // the island thinking forever.
+  const [quickPending, setQuickPending] = useState(false);
+  // Closing plays the island's shrink-back-into-the-pill animation first,
+  // then unmounts.
+  const [quickClosing, setQuickClosing] = useState(false);
+  const closeQuick = () => {
+    quickInputRef.current?.blur();
+    setQuickClosing(true);
+    window.setTimeout(() => {
+      setQuickOpen(false);
+      setQuickClosing(false);
+      setQuickText("");
+      setQuickAnswerFrom(null);
+      setQuickMore(false);
+    }, 320);
+  };
+  const closeQuickRef = useRef(closeQuick);
+  closeQuickRef.current = closeQuick;
+  const quickOpenRef = useRef(quickOpen);
+  quickOpenRef.current = quickOpen;
   // Connection quality for the header status (Online / Weak signal /
   // Connecting… / Offline) — probed only while the panel is open.
   const net = useNetworkStatus(open);
@@ -998,7 +1045,14 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
   useEffect(() => {
     const onToggle = () => {
       if (!canUseAgent) { onAgentLocked?.(); return; }
-      setOpen((v) => !v);
+      if (openRef.current) { setOpen(false); return; }
+      if (quickOpenRef.current) { closeQuickRef.current(); return; }
+      // Dynamic Island / Siri-style quick ask: switched off for now — the
+      // orb opens the full Agent ready chat again. To bring it back,
+      // restore the two lines below in place of setOpen(true).
+      // flushSync(() => { setQuickGreet(true); setQuickOpen(true); });
+      // quickInputRef.current?.focus();
+      setOpen(true);
     };
     window.addEventListener("toggle-trading-agent", onToggle);
     return () => window.removeEventListener("toggle-trading-agent", onToggle);
@@ -1037,7 +1091,10 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
   const [panelIntro, setPanelIntro] = useState(false);
   const [panelIntroLabel, setPanelIntroLabel] = useState("");
   useEffect(() => {
-    if (!open) return;
+    // Once per app run: a module flag survives backgrounding/idle (the
+    // WebView stays alive) and only resets when the app is killed.
+    if (!open || panelIntroPlayed) return;
+    panelIntroPlayed = true;
     let cancelled = false;
     const typeOut = (text: string, speed: number) => new Promise<void>((resolve) => {
       let i = 0;
@@ -1204,6 +1261,62 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
   // again, just the reply that analyzed it.
   const [pendingImage, setPendingImage] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+
+  // Phones: the header orb turns into the thinking island and back.
+  // "in" = island showing (morphs out of the orb), "out" = morphing back
+  // into the orb, "off" = gone. Driven by measured rects (FLIP) so it lines
+  // up on any screen, the folded Duo included.
+  const [islandPhase, setIslandPhase] = useState<"off" | "in" | "out">("off");
+  const headerOrbRef = useRef<HTMLSpanElement>(null);
+  const thinkIslandRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!isMobile) return;
+    if (sending) setIslandPhase("in");
+    else setIslandPhase((p) => (p === "in" ? "out" : p));
+  }, [sending, isMobile]);
+  useLayoutEffect(() => {
+    const el = thinkIslandRef.current;
+    if (!el || islandPhase === "off") return;
+    const orb = headerOrbRef.current?.getBoundingClientRect();
+    const isl = el.getBoundingClientRect();
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!orb || !orb.width || !isl.width || reduce || typeof el.animate !== "function") {
+      if (islandPhase === "out") setIslandPhase("off");
+      return;
+    }
+    const dx = orb.left + orb.width / 2 - (isl.left + isl.width / 2);
+    const dy = orb.top + orb.height / 2 - (isl.top + isl.height / 2);
+    const sx = orb.width / isl.width;
+    const sy = orb.height / isl.height;
+    // Radii pre-divided by the scale so the scaled shape is a true circle.
+    const atOrb = { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, borderRadius: `${orb.width / 2 / sx}px / ${orb.height / 2 / sy}px` };
+    // Liquid travel: a wobbling jelly blob (uneven radii) pulling up out of
+    // the header…
+    const wobble = { transform: `translate(${dx * 0.62}px, ${dy * 0.62}px) scale(${sx * 1.08}, ${sy * 0.92})`, borderRadius: "56% 44% 62% 38% / 47% 58% 42% 53%" };
+    const drop = { transform: `translate(${dx * 0.32}px, ${dy * 0.32}px) scale(${Math.max(sx * 1.25, 0.32)}, ${sy * 0.95})`, borderRadius: "42% 58% 46% 54% / 60% 41% 59% 40%" };
+    // …that splashes wide into the island, wobbles, then settles.
+    const splash = { transform: "scale(1.05, 0.9)", borderRadius: "24px 15px 22px 16px / 16px 23px 15px 22px" };
+    const rest = { transform: "none", borderRadius: "19px" };
+    // The orb's own skin rides on the shape: it IS the orb at the start,
+    // turns into the island on the way up, and back into the orb on landing.
+    const skin = el.querySelector<HTMLElement>(".ta-think-island-skin");
+    if (islandPhase === "in") {
+      el.animate(
+        [{ ...atOrb, offset: 0 }, { ...wobble, offset: 0.2 }, { ...drop, offset: 0.42 }, { ...splash, offset: 0.72 }, { transform: "scale(0.985, 1.025)", borderRadius: "17px 21px 18px 20px / 20px 17px 21px 18px", offset: 0.86 }, { ...rest, offset: 1 }],
+        { duration: 820, easing: "cubic-bezier(0.32, 0.72, 0.2, 1)" },
+      );
+      skin?.animate([{ opacity: 1 }, { opacity: 1, offset: 0.25 }, { opacity: 0, offset: 0.62 }, { opacity: 0 }], { duration: 820, fill: "forwards" });
+      return;
+    }
+    const anim = el.animate(
+      [{ ...rest, offset: 0 }, { ...splash, offset: 0.18 }, { ...drop, offset: 0.52 }, { ...wobble, offset: 0.78 }, { ...atOrb, offset: 1 }],
+      { duration: 600, easing: "cubic-bezier(0.5, 0, 0.55, 1)", fill: "forwards" },
+    );
+    skin?.animate([{ opacity: 0 }, { opacity: 0, offset: 0.3 }, { opacity: 1, offset: 0.7 }, { opacity: 1 }], { duration: 600, fill: "forwards" });
+    anim.onfinish = () => setIslandPhase("off");
+    return () => { anim.onfinish = null; };
+  }, [islandPhase]);
+
   const [listening, setListening] = useState(false);
   // Own silence detection, not just trusting the native plugin's own
   // endpointing (inconsistent across devices/OS versions in partialResults
@@ -1494,11 +1607,6 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
           setConversationId(reusable.id);
           return;
         }
-        // At the 10-chat cap: reopen the latest chat instead of starting one.
-        if (existing.length >= MAX_CHATS) {
-          setConversationId(existing[0].id);
-          return;
-        }
         const nickname = profile?.username?.trim() || null;
         // On a coin's page: open on that coin instead of asking which one.
         const vc = viewingCoinRef.current;
@@ -1656,12 +1764,8 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
     if (el) el.scrollLeft = el.scrollWidth;
   }, [draft, listening]);
 
-  // Up to 10 chats per user (also enforced in the database). At the limit,
-  // "New chat" opens the chat list asking them to delete one first.
-  const MAX_CHATS = 10;
-  const [chatLimitHit, setChatLimitHit] = useState(false);
+  // Chats are unlimited (the old 10-chat cap was removed 2026-12-23).
   const startNewConversation = () => {
-    setChatLimitHit(false);
     setConversationId(newConversationId());
     setMessages([]);
     setShowHistory(false);
@@ -1670,21 +1774,6 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
     openerSentRef.current = false;
   };
   const handleNewConversation = async () => {
-    if (user) {
-      try {
-        const list = await fetchConversations(user.id);
-        // The current chat doesn't count if it's still empty/greeting-only
-        // (it gets reused instead of adding a new one).
-        if (list.length >= MAX_CHATS) {
-          setConversations(list);
-          setChatLimitHit(true);
-          setShowWatches(false);
-          setShowPositions(false);
-          setShowHistory(true);
-          return;
-        }
-      } catch { /* fall through — the database still enforces the cap */ }
-    }
     const untouched = !messages.some((m) => m.role === "user");
     freshChatRef.current = { dropId: untouched && messages.length > 0 ? conversationId : null };
     startNewConversation();
@@ -1832,8 +1921,6 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
     if (!user) return;
     try {
       await deleteConversation(user.id, id);
-      // Freed a slot after hitting the limit → go straight into the new chat.
-      if (chatLimitHit) { startNewConversation(); return; }
       if (id === conversationId) handleNewConversation();
       await loadConversations();
     } catch (e) {
@@ -2511,21 +2598,26 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
         // avatar centred with its name pill under it (tap → Menu), Menu right.
         <div className="ta-head ta-head--im">
           <button type="button" className="ta-im-btn" onClick={() => setOpen(false)} title={t("tradingAgent.head.close")} aria-label={t("tradingAgent.head.close")}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
           </button>
+          {/* Centre pill: status dot + name (tap → Menu). The dot is green when
+              online; weak / lost connection colours it and adds the word. */}
           <button type="button" className="ta-im-id" onClick={() => setHubOpen((v) => !v)} aria-expanded={hubOpen} aria-label={t("tradingAgent.head.agentActions")}>
-            <span className="ta-trigger-orb ta-im-avatar" aria-hidden="true" />
-            <span className="ta-im-name">
+            {/* The agent's orb, centred; turns into the Siri-style glass
+                sphere while listening or answering. */}
+            <span ref={headerOrbRef} className={`ta-trigger-orb ta-im-avatar${listening || sending ? " ta-orb--siri" : ""}${islandPhase !== "off" ? " ta-im-avatar--away" : ""}`} aria-hidden="true" />
+            <span className={`ta-im-pill${islandPhase !== "off" ? " ta-im-pill--away" : ""}`}>
+              <i className={`ta-im-pill-dot ta-im-pill-dot--${net}`} aria-hidden="true" />
               <b>Agent ready</b>
-              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={hubOpen ? "on" : undefined}><path d="m9 6 6 6-6 6" /></svg>
-              <small className={`ta-im-net ta-im-net--${net}`} role="status" aria-live="polite">
-                {net !== "online" && <i aria-hidden="true" />}
-                {t(`tradingAgent.head.net.${net}`)}
-              </small>
+              {net !== "online" && (
+                <small className={`ta-im-net ta-im-net--${net}`} role="status" aria-live="polite">
+                  {t(`tradingAgent.head.net.${net}`)}
+                </small>
+              )}
             </span>
           </button>
           <button type="button" className={`ta-im-btn${hubOpen ? " ta-im-btn--on" : ""}`} onClick={() => setHubOpen((v) => !v)} aria-expanded={hubOpen} title={t("tradingAgent.head.menu")} aria-label={t("tradingAgent.head.menu")}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>
           </button>
         </div>
       ) : (
@@ -2567,24 +2659,6 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
 
       {showHistory ? (
         <div className="ta-history">
-          {/* Always say how the 10-chat limit works, louder near / at it. */}
-          {(() => {
-            const n = sortedConversations.length;
-            const atLimit = chatLimitHit || n >= MAX_CHATS;
-            const near = !atLimit && n >= MAX_CHATS - 2;
-            return (
-              <div className={`ta-chat-limit${atLimit ? " ta-chat-limit--hit" : near ? " ta-chat-limit--near" : ""}`} role="status">
-                <strong>{t("tradingAgent.history.chatsCount", { n, max: MAX_CHATS })}</strong>
-                <span>
-                  {atLimit
-                    ? t("tradingAgent.history.limitHit", { max: MAX_CHATS })
-                    : near
-                      ? t("tradingAgent.history.limitNear", { max: MAX_CHATS, left: MAX_CHATS - n })
-                      : t("tradingAgent.history.limitInfo", { max: MAX_CHATS })}
-                </span>
-              </div>
-            );
-          })()}
           <div className="ta-history-list">
             {sortedConversations.length === 0 && (
               <p className="ta-empty">{t("tradingAgent.history.noConversations")}</p>
@@ -2815,7 +2889,9 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
             </div>
           )}
           {webPushError && <div className="ta-webpush-banner-error">{webPushError}</div>}
-          {portfolio && (
+          {/* Phones: lives under the menu (hub) — shown only once picked
+              there; tapping its header hides it again. */}
+          {portfolio && (!isMobile || !portfolioCollapsed) && (
             <div className="ta-portfolio">
               <button
                 type="button"
@@ -3448,7 +3524,7 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
                 </div>
               </div>
             )}
-            {sending && (
+            {sending && !isMobile && (
               <div className="ta-msg ta-msg--agent">
                 <button
                   type="button"
@@ -3474,6 +3550,26 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
               </div>
             )}
           </div>
+
+          {/* Phones: while answering, a Dynamic Island–style pill grows out
+              of the top (small orb + "Thinking…"; tap to interrupt), in
+              place of the thinking bubble in the feed. */}
+          {isMobile && islandPhase !== "off" && (
+            <button
+              type="button"
+              ref={thinkIslandRef}
+              className={`ta-think-island${islandPhase === "out" ? " ta-think-island--out" : ""}`}
+              onClick={() => { if (sending) handleInterruptTyping(); }}
+              aria-label={t("tradingAgent.feed.tapToInterrupt")}
+            >
+              <span className="ta-think-island-skin" aria-hidden="true" />
+              <span className="ta-trigger-orb ta-orb--siri ta-think-island-orb" aria-hidden="true" />
+              <span className="ta-think-island-label">
+                {t("tradingAgent.feed.thinking")}
+                <span className="ta-dots" aria-hidden="true"><i /><i /><i /></span>
+              </span>
+            </button>
+          )}
 
           {error && <p className="ta-error">{error}</p>}
 
@@ -3639,6 +3735,10 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
           every time hubOpen flips true, so the entrance replays each
           time the row opens. Tapping an icon runs the real action, same
           handlers the desktop row's icons already use, and closes it. */}
+      {/* Tap anywhere outside the menu to close it. */}
+      {isMobile && hubOpen && (
+        <div className="ta-hub-scrim" onClick={() => setHubOpen(false)} aria-hidden="true" />
+      )}
       {isMobile && hubOpen && (
         <div
           className={`ta-hub-row${hubMoreRight ? " ta-hub-row--more" : ""}`}
@@ -3668,7 +3768,13 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
             <span className="ta-hub-circle"><PositionsIcon size={20} /></span>
             <span className="ta-hub-circle-label">{t("tradingAgent.hub.positions")}</span>
           </button>
-          <button type="button" className="ta-hub-row-item" style={{ "--i": 4 } as React.CSSProperties} onClick={() => { onReportIssue?.(); setHubOpen(false); }}>
+          <button type="button" className="ta-hub-row-item" style={{ "--i": 4 } as React.CSSProperties} onClick={() => { setPortfolioCollapsed(false); setHubOpen(false); }}>
+            <span className="ta-hub-circle">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16V7"/><path d="M17 14h.01"/></svg>
+            </span>
+            <span className="ta-hub-circle-label">{t("tradingAgent.portfolio.title")}</span>
+          </button>
+          <button type="button" className="ta-hub-row-item" style={{ "--i": 5 } as React.CSSProperties} onClick={() => { onReportIssue?.(); setHubOpen(false); }}>
             <span className="ta-hub-circle">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
             </span>
@@ -3720,6 +3826,136 @@ export function TradingAgent({ selectedCoin, viewingCoin, viewingPage, hideTrigg
           <span className="ta-trigger-callout-sparkle" aria-hidden="true">✨</span>
           {t("tradingAgent.callout")}
         </div>
+      )}
+      {quickOpen && createPortal(
+        <div
+          className="ta-quick"
+          onClick={closeQuick}
+          onKeyDown={(e) => { if (e.key === "Escape") closeQuick(); }}
+        >
+          {/* Dynamic Island: drops out of the island as a black pill and
+              expands into a card — input first, then the first answer with
+              Open chat / Ask more. */}
+          {(() => {
+            const asked = quickAnswerFrom !== null;
+            const reply = asked ? messages.slice(quickAnswerFrom!).filter((m) => m.role === "agent").pop() : undefined;
+            const thinking = asked && quickPending;
+            const siriStage = (!asked && quickGreet) || thinking;
+            return (
+          <div className={`ta-island${siriStage ? " ta-island--siri" : ""}${quickClosing ? " ta-island--closing" : ""}`} onClick={(e) => e.stopPropagation()}>
+          {(() => {
+            const failed = asked && !quickPending && !reply;
+            const greet = !asked && quickGreet;
+            const showForm = !asked || (!thinking && quickMore);
+            // The coin the answer was about (from the live data the reply
+            // resolved) — offers "Open <coin> chart" when there is one.
+            const answerCoin = asked && !thinking && !failed ? lastMarketSnapshot?.[0]?.coin : undefined;
+            return (
+              <>
+                {(greet || thinking) ? (
+                  // Siri look: big living orb, greeting / thinking under it.
+                  <div className="ta-island-siri" key={greet ? "greet" : "think"} onClick={() => { if (greet) { setQuickGreet(false); quickInputRef.current?.focus(); } }}>
+                    <span className="ta-trigger-orb ta-island-siri-orb ta-orb--siri" aria-hidden="true" />
+                    <div className="ta-island-siri-text">
+                      {greet
+                        ? t("tradingAgent.quick.greeting")
+                        : `${stripMd(liveThinking) || t("tradingAgent.feed.thinking")}…`}
+                    </div>
+                  </div>
+                ) : asked ? (
+                  <div className="ta-island-answer">
+                    <div className="ta-island-head">
+                      <span className="ta-trigger-orb ta-island-orb" aria-hidden="true" />
+                      <span className="ta-island-name">Agent ready</span>
+                      <span className="ta-island-meta">{t("tradingAgent.quick.now")}</span>
+                    </div>
+                    <div className="ta-island-text">
+                      {failed ? (error || t("tradingAgent.errors.generic")) : stripMd(reply!.content)}
+                    </div>
+                  </div>
+                ) : null}
+                {asked && !thinking && !quickMore && (
+                  <div className="ta-island-actions">
+                    {answerCoin && (
+                      <button
+                        type="button"
+                        className="ta-island-chip ta-island-chip--primary"
+                        onClick={() => { closeQuick(); setChartModal({ coin: answerCoin }); }}
+                      >
+                        {t("tradingAgent.quick.openChart", { coin: answerCoin })}
+                      </button>
+                    )}
+                    <button type="button" className="ta-island-chip" onClick={() => { closeQuick(); setOpen(true); }}>
+                      {t("tradingAgent.quick.openChat")}
+                    </button>
+                    <button
+                      type="button"
+                      className="ta-island-chip"
+                      onClick={() => { flushSync(() => setQuickMore(true)); quickInputRef.current?.focus(); }}
+                    >
+                      {t("tradingAgent.quick.askMore")}
+                    </button>
+                  </div>
+                )}
+                {showForm && (
+          <form
+            className={`ta-island-form${greet ? " ta-island-form--hidden" : ""}`}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const q = quickText.trim();
+              quickInputRef.current?.blur();
+              if (quickInputRef.current) quickInputRef.current.style.height = "";
+              setQuickText("");
+              if (!q) return;
+              // Every question (first or follow-up) is answered right here in
+              // the island, Siri-style; the user moves to the full Agent
+              // ready chat only by tapping "Open chat". Same conversation
+              // either way, so the chat has the whole exchange.
+              setQuickAnswerFrom(messages.length);
+              setQuickMore(false);
+              setLastMarketSnapshot(null); // "Open chart" = this answer's coin only
+              setQuickPending(true);
+              handleSend(q).finally(() => setQuickPending(false));
+            }}
+          >
+            <span className="ta-trigger-orb ta-island-form-orb" aria-hidden="true" />
+            <textarea
+              ref={quickInputRef}
+              className="ta-quick-input"
+              rows={1}
+              value={quickText}
+              onChange={(e) => {
+                setQuickText(e.target.value);
+                // Grow with the text, up to ~5 lines, then scroll inside.
+                const el = e.currentTarget;
+                el.style.height = "auto";
+                el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+              }}
+              onKeyDown={(e) => {
+                // Enter sends; Shift+Enter adds a new line.
+                if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+              placeholder={quickAnswerFrom === null ? t("tradingAgent.quick.greeting") : t("tradingAgent.composer.placeholder")}
+              enterKeyHint="send"
+              autoComplete="off"
+              aria-label={t("tradingAgent.composer.placeholder")}
+            />
+            <button type="submit" className="ta-quick-send" aria-label={t("tradingAgent.composer.send")}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7" /></svg>
+            </button>
+          </form>
+                )}
+              </>
+            );
+          })()}
+          </div>
+            );
+          })()}
+        </div>,
+        document.body,
       )}
       {open && isDesktop && createPortal(<div className="ta-backdrop" onClick={() => setOpen(false)} />, document.body)}
       {open && (isDesktop ? panel : createPortal(panel, document.body))}

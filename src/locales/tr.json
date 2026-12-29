@@ -691,24 +691,27 @@
       "free": {
         "label": "Ücretsiz",
         "features": [
-          "Canlı fiyat grafikleri",
-          "Emir defteri",
-          "İzleme listesi",
-          "Korku ve açgözlülük göstergesi",
-          "Flash haber bandı"
+          "Canlı grafikler, çizim araçları ve gösterge kütüphanesi",
+          "Piyasa özeti ve izleme listesi",
+          "Emir defteri, emir akışı ve tasfiye ısı haritası",
+          "Zincir üstü, fonlama ve long/short verileri",
+          "Top Trader'lar ve pozisyon büyüklüğü hesaplayıcı",
+          "Market Pulse haberleri ve balina uyarıları",
+          "Sanal İşlem (ücretsiz hesap)"
         ]
       },
       "pro": {
         "label": "Pro",
         "features": [
           "Ücretsiz'deki her şey",
-          "Al/Sat Sinyalleri",
-          "HTF Çok Zaman Dilimli YZ",
-          "YZ Piyasa İstihbaratı",
-          "Zincir Üzeri YZ Analizi",
-          "Fiyat Tahmin Grafiği",
-          "Tasfiye Isı Haritası YZ",
+          "Anlık bildirimli Al/Sat Sinyalleri",
           "Mum Analizi",
+          "Her ekran görüntüsü için Grafik Analizcisi",
+          "YZ ile oluşturulan özel göstergeler",
+          "Altcoin Analizi, Opsiyonlar ve Korelasyon Matrisi",
+          "Strateji Uyarıları",
+          "HTF, Zincir Üstü ve Tasfiye Isı Haritasında YZ",
+          "Fiyat Tahmin Grafiği",
           "Coinbase Premium YZ",
           "Haftada 100 YZ isteği"
         ]
@@ -717,6 +720,7 @@
         "label": "Elite",
         "features": [
           "Pro'daki her şey — sınırsız YZ isteği",
+          "Altcoin Analizi YZ taramaları",
           "Yeni özelliklere erken erişim"
         ]
       }
@@ -1934,8 +1938,10 @@
       "title": "Inside the Candle",
       "desc": "YZ destekli gerçek zamanlı mum analizi. Her mumu okur, market maker'ların ne yaptığını tespit eder ve izlenecek kritik seviyeleri belirler.",
       "tags": [
-        "Mum Desenleri",
-        "Piyasa Okuma",
+        "Elliott Dalgaları",
+        "ICT / SMC",
+        "Wyckoff",
+        "Hacim Profili",
         "Yalnızca Elite"
       ]
     },
