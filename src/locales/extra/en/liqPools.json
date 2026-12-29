@@ -8,6 +8,7 @@
   } },
   "liqPools": {
     "title": "Liquidation Pools",
+    "map": { "view": "View", "heatmap": "Heatmap", "map": "Map", "title": "{{sym}} Liquidity Map", "shorts": "Shorts", "longs": "Longs", "liquidity": "Liquidity", "snapshot": "Save as image" },
     "pair": "{{sym}} · {{ex}}",
     "allExchanges": "All exchanges",
     "vol": "Vol",

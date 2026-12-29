@@ -6,6 +6,7 @@ import { openaiLiq, LiqAIResponse } from "../services/openai";
 import { useAIQuota } from "../hooks/useAIQuota";
 import { useAuth } from "../contexts/AuthContext";
 import { LEVERAGES_ALL, Lev, PoolZone, buildPools, poolZones } from "../utils/liquidationClusters";
+import { LiquidityMap } from "./LiquidityMap";
 import { fetchProxiedJson } from "../services/externalFetch";
 import "../styles/LiquidationPools.css";
 
@@ -291,10 +292,12 @@ export const LiquidationPools: React.FC<Props> = ({ coin, onOpenAuth = () => {},
   // pockets on the chart (click again to clear).
   const [focus, setFocus] = useState<"above" | "below" | null>(null);
   const [showLiqs, setShowLiqs] = useState<boolean>((saved.showLiqs as boolean) ?? true);
+  // Heatmap over time, or the Liquidity Map (open pools now, as bars by price).
+  const [mode, setMode] = useState<"heatmap" | "map">((saved.mode as "heatmap" | "map") ?? "heatmap");
   useEffect(() => {
-    writeJson("lpSettings", { market, ySym, exchange, interval, lookback, levs, minSize, rowSize, brightness, palette, showPools, showProfile, showBook, showVolume, showVpvr, showLiqs });
+    writeJson("lpSettings", { market, ySym, exchange, interval, lookback, levs, minSize, rowSize, brightness, palette, showPools, showProfile, showBook, showVolume, showVpvr, showLiqs, mode });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [market, ySym, exchange, interval, lookback, levs, minSize, rowSize, brightness, palette, showPools, showProfile, showBook, showVolume, showVpvr, showLiqs]);
+  }, [market, ySym, exchange, interval, lookback, levs, minSize, rowSize, brightness, palette, showPools, showProfile, showBook, showVolume, showVpvr, showLiqs, mode]);
 
   const [candles, setCandles] = useState<CandleDataPoint[]>([]);
   const [loading, setLoading] = useState(true);
@@ -460,6 +463,13 @@ export const LiquidationPools: React.FC<Props> = ({ coin, onOpenAuth = () => {},
     return Math.max(0, candles.length - Math.max(10, n));
   }, [lookback, candles.length, interval]);
   const pd = useMemo(() => (candles.length > 2 ? buildPools(candles, levs, rows, PAD, startCol) : null), [candles, levs, rows, startCol]);
+  // Map view: its own fine price grid (hundreds of thin bars), built only
+  // while the map is showing.
+  const MAP_ROWS = 800;
+  const pdMap = useMemo(
+    () => (mode === "map" && candles.length > 2 ? buildPools(candles, levs, MAP_ROWS, PAD, startCol) : null),
+    [mode, candles, levs, startCol],
+  );
 
   const scale = useMemo(() => {
     if (!pd) return { maxVal: 0, lastSum: 0 };
@@ -476,6 +486,14 @@ export const LiquidationPools: React.FC<Props> = ({ coin, onOpenAuth = () => {},
   const pct = !crypto;
   const k = scale.lastSum > 0 ? (pct ? 100 / scale.lastSum : isFinite(oiUsd) ? (2 * oiUsd) / scale.lastSum : NaN) : NaN;
   const fmtAmt = (v: number) => (pct ? (isFinite(v) ? `${v < 10 ? v.toFixed(1) : v.toFixed(0)}%` : "—") : fmtUsd(v));
+  // The map's grid holds the same open pools spread over more rows: scale it
+  // so its rows add up to the same total as the heatmap's.
+  const kMap = useMemo(() => {
+    if (!pdMap || !isFinite(k)) return k;
+    let s = 0;
+    for (let r = 0, b = (pdMap.cols - 1) * pdMap.rows; r < pdMap.rows; r++) s += pdMap.total[b + r];
+    return s > 0 ? k * (scale.lastSum / s) : k;
+  }, [pdMap, k, scale.lastSum]);
   const colors = useMemo(() => buildColors(PALETTES[palette].stops, brightness), [palette, brightness]);
   // Legend bars show exactly what the chart paints (theme + brightness).
   const legendBg = `linear-gradient(90deg, ${colors.slice(1).join(", ")})`;
@@ -1107,6 +1125,10 @@ export const LiquidationPools: React.FC<Props> = ({ coin, onOpenAuth = () => {},
         <section className={`lp-chart-card${full ? " lp-chart-card--full" : ""}`}>
           {/* Toolbar */}
           <div className="lp-toolbar">
+            <div className="lp-view" role="tablist" aria-label={t("liqPools.map.view")}>
+              <button type="button" role="tab" aria-selected={mode === "heatmap"} className={mode === "heatmap" ? "on" : ""} onClick={() => setMode("heatmap")}>{t("liqPools.map.heatmap")}</button>
+              <button type="button" role="tab" aria-selected={mode === "map"} className={mode === "map" ? "on" : ""} onClick={() => setMode("map")}>{t("liqPools.map.map")}</button>
+            </div>
             <select className="lp-select" value={market} onChange={e => setMarket(e.target.value as Market)} aria-label={t("liqPools.market")}>
               {MARKETS.map(m => <option key={m} value={m}>{t(`liqPools.markets.${m}`)}</option>)}
             </select>
@@ -1209,6 +1231,18 @@ export const LiquidationPools: React.FC<Props> = ({ coin, onOpenAuth = () => {},
 
           <div ref={wrapRef} className={`lp-canvas-wrap${lineTool ? " lp-canvas-wrap--line" : ""}`}>
             <canvas ref={canvasRef} className="lp-canvas" />
+            {/* Map view: drawn over the heatmap (which stays mounted underneath). */}
+            {mode === "map" && pdMap && (
+              <LiquidityMap
+                pd={pdMap}
+                levs={levs}
+                k={kMap}
+                mark={mark}
+                title={t("liqPools.map.title", { sym: crypto ? `${activeCoin ?? ""}USD` : symLabel })}
+                fmtAmt={fmtAmt}
+                numP={numP}
+              />
+            )}
             {ohlc && (
               <div className="lp-legend-ohlc">
                 {live && <span className="lp-live-pill"><i aria-hidden="true" />{t("liqPools.live.live")}</span>}

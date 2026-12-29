@@ -8,6 +8,7 @@
   } },
   "liqPools": {
     "title": "Likidasyon Havuzları",
+    "map": { "view": "Görünüm", "heatmap": "Isı haritası", "map": "Harita", "title": "{{sym}} Likidite Haritası", "shorts": "Short", "longs": "Long", "liquidity": "Likidite", "snapshot": "Görsel olarak kaydet" },
     "pair": "{{sym}} · {{ex}}",
     "allExchanges": "Tüm borsalar",
     "vol": "Hacim",
