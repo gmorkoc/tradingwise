@@ -432,6 +432,7 @@
     "depthBuyWall": "Muro de compra",
     "depthAllExchanges": "Todos los exchanges",
     "depthSource": "Exchange del libro de órdenes",
+    "wallsTeaser": { "title": "Muros de compra y venta", "body": "Mira dónde esperan las grandes órdenes en el gráfico.", "signup": "Regístrate gratis", "or": "o", "login": "Inicia sesión", "close": "Cerrar" },
     "tools": "Herramientas",
     "chartStyle": "Estilo del gráfico",
     "chartStyleIs": "Estilo del gráfico: {{style}}",

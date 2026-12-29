@@ -432,6 +432,7 @@
     "depthBuyWall": "Buy wall",
     "depthAllExchanges": "All exchanges",
     "depthSource": "Order book exchange",
+    "wallsTeaser": { "title": "Buy & sell walls", "body": "See where the big orders are waiting on the chart.", "signup": "Sign up free", "or": "or", "login": "Log in", "close": "Close" },
     "tools": "Tools",
     "chartStyle": "Chart style",
     "chartStyleIs": "Chart style: {{style}}",

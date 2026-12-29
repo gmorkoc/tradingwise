@@ -432,6 +432,7 @@
     "depthBuyWall": "Alış duvarı",
     "depthAllExchanges": "Tüm borsalar",
     "depthSource": "Emir defteri borsası",
+    "wallsTeaser": { "title": "Alış ve satış duvarları", "body": "Büyük emirlerin grafikte nerede beklediğini gör.", "signup": "Ücretsiz kaydol", "or": "veya", "login": "Giriş yap", "close": "Kapat" },
     "tools": "Araçlar",
     "chartStyle": "Grafik stili",
     "chartStyleIs": "Grafik stili: {{style}}",

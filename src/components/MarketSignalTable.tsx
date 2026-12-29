@@ -291,10 +291,15 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
     else pv.setOn(true);
   };
 
+  // Opens on All, by market cap: the last tab is no longer restored (a
+  // remembered Trending tab looked like a table out of market-cap order).
+  // "mstTab" is now only a one-time hand-off — the top bar's Watchlist icon
+  // (App.tsx) sets it to open Markets on Watchlist — cleared once read.
   const [tab, setTab] = useState<Tab>(() => {
     try {
       const v = localStorage.getItem("mstTab");
-      return (TABS.some((t) => t.key === v) ? v : "all") as Tab;
+      localStorage.removeItem("mstTab");
+      return (v === "watchlist" ? "watchlist" : "all") as Tab;
     } catch { return "all"; }
   });
   // Signed out on a saved Watchlist tab → back to All (watchlist needs an account).
@@ -317,8 +322,9 @@ export function MarketSignalTable({ coins: coinsProp, onSelectCoin, onOpenAuth, 
   const setSheetOpen = (open: boolean) => setSheet(open ? "filters" : null);
 
   useEffect(() => {
-    try { localStorage.setItem("mstTab", tab); } catch { /* ignore */ }
     setShown(PAGE);
+    // A new tab starts in its own order (All: by market cap, biggest first).
+    setSort({ key: "rank", dir: "asc" });
   }, [tab]);
   // Top bar's Watchlist icon (while already on Markets) switches the tab.
   useEffect(() => {

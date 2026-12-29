@@ -432,6 +432,7 @@
     "depthBuyWall": "Muro di acquisto",
     "depthAllExchanges": "Tutti gli exchange",
     "depthSource": "Exchange del book ordini",
+    "wallsTeaser": { "title": "Muri di acquisto e vendita", "body": "Scopri dove aspettano i grandi ordini sul grafico.", "signup": "Registrati gratis", "or": "o", "login": "Accedi", "close": "Chiudi" },
     "tools": "Strumenti",
     "chartStyle": "Stile del grafico",
     "chartStyleIs": "Stile del grafico: {{style}}",

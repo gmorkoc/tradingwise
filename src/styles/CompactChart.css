@@ -27,7 +27,7 @@ html.has-side-strip .cc-head {
 .cc--dark.cc--down { --cc-tone: #f87171; }
 
 /* While Compact is on, the trading chart's floating extras stay hidden. */
-.price-chart-container--compact :is(.chart-zone-btn-row, .chart-depth-src, .chart-mobile-top-header, .cdt-toolbar, .chart-depth-tip) { display: none !important; }
+.price-chart-container--compact :is(.chart-zone-btn-row, .chart-depth-src, .chart-mobile-top-header, .cdt-toolbar, .chart-depth-tip, .dwt) { display: none !important; }
 html.adv-compact .fs-dock { display: none !important; }
 
 /* Header: name / big price / change on the left; icon + 24h vol on the

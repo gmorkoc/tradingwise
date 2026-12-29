@@ -48,6 +48,7 @@ import { ChartEventAnnotations, ChartEvent } from "./ChartEventAnnotations";
 import { OrderBookProfileModal } from "./OrderBookProfile";
 import { OrderBook } from "./OrderBook";
 import { DepthWalls } from "./DepthWalls";
+import { DepthWallsTeaser } from "./DepthWallsTeaser";
 import { PredictionModal } from "./PredictionModal";
 import { ChartDrawingTools, Drawing, ChartDrawingToolsHandle } from "./ChartDrawingTools";
 import { ZoneAnalysisModal } from "./ZoneAnalysisModal";
@@ -10846,6 +10847,10 @@ export const PriceChart: React.FC<PriceChartProps> = ({
             coin={coin}
             isDark={theme !== "light"}
           />
+        )}
+        {/* Signed out: a teaser where the walls would be, to sign up / log in. */}
+        {pageMode && !authUser && !authLoading && (
+          <DepthWallsTeaser chartRef={chartRef} hostRef={containerRef} isDark={theme !== "light"} />
         )}
         {showDepthProfile && !pageMode && (
           <OrderBookProfileModal

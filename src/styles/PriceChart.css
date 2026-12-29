@@ -12466,3 +12466,58 @@ html[data-theme="light"] .pvp-kicker { color: #6d28d9; }
     z-index: 5;
   }
 }
+
+/* ── Signed-out walls teaser (DepthWallsTeaser.tsx) ─────────────────────
+   Blurred decorative sell (red, above) / buy (teal, below) bars against the
+   price scale, where DepthWalls draws the real ones for signed-in users,
+   plus a small sign-up card. Bars take no taps; only the card does. */
+.dwt { position: absolute; top: 0; z-index: 1040; width: min(240px, 46%); pointer-events: none; }
+.dwt-bars { position: absolute; inset: 0; filter: blur(2.5px); }
+.dwt-bar { position: absolute; right: 0; height: 9px; border-radius: 3px 0 0 3px; }
+.dwt-bar--sell { background: linear-gradient(90deg, rgba(239, 68, 68, 0.06), rgba(239, 68, 68, 0.38)); }
+.dwt-bar--buy { background: linear-gradient(90deg, rgba(20, 184, 166, 0.06), rgba(20, 184, 166, 0.38)); }
+.dwt-card {
+  /* Anchored to the bottom of the plot, clear of the Explain Zone pill that
+     sits at the top of the chart. */
+  position: absolute; right: 10px; bottom: 12px;
+  width: 196px; padding: 14px 14px 10px; border-radius: 14px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  pointer-events: auto; touch-action: manipulation;
+  background: rgba(15, 18, 30, 0.86); border: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.32); color: #f3f4f6;
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+}
+.dwt--light .dwt-card { background: rgba(255, 255, 255, 0.94); border-color: rgba(15, 23, 42, 0.1); color: #111827; box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14); }
+.dwt-ic { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px; margin-bottom: 4px;
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.22), rgba(20, 184, 166, 0.22)); color: inherit; }
+.dwt-title { font-size: 13px; font-weight: 700; line-height: 1.25; }
+.dwt-body { font-size: 11.5px; line-height: 1.4; opacity: 0.72; margin-bottom: 6px; }
+.dwt-cta,
+.dwt-cta:hover { all: unset; box-sizing: border-box; width: 100%; height: 32px; display: flex; align-items: center; justify-content: center;
+  border-radius: 9px; background: #2563eb; color: #fff; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.dwt-cta:hover { background: #1d4ed8; }
+.dwt-login,
+.dwt-login:hover { all: unset; box-sizing: border-box; width: 100%; height: 28px; display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; color: inherit; opacity: 0.8; cursor: pointer; }
+.dwt-login:hover { opacity: 1; }
+.dwt-close,
+.dwt-close:hover { all: unset; position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: rgba(255, 255, 255, 0.1); color: inherit; opacity: 0.75; cursor: pointer; }
+.dwt--light .dwt-close { background: rgba(15, 23, 42, 0.07); }
+.dwt-close:hover { opacity: 1; }
+/* Invisible 44×44 hit area around the 30px circle (Apple's minimum). */
+.dwt-close::before { content: ""; position: absolute; inset: -7px; }
+.dwt :is(.dwt-cta, .dwt-login, .dwt-close):focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+/* Phones and tablets look exactly like desktop (same card, sizes and text).
+   Only the tap areas grow, invisibly, to Apple's 44pt minimum: Sign up
+   (32px tall) and Log in (28px) get extra hit room above and below. The
+   close button's 44×44 area is set above for every screen. */
+.dwt .dwt-cta, .dwt .dwt-login { position: relative; }
+@media (pointer: coarse) {
+  .dwt-cta::after { content: ""; position: absolute; inset: -6px 0; }
+  .dwt-login::after { content: ""; position: absolute; inset: -8px 0; }
+}
+/* "or" between Sign up and Log in: small, with hairlines either side. */
+.dwt-or { align-self: stretch; display: flex; align-items: center; gap: 8px; margin: 2px 0 0; font-size: 10.5px; font-weight: 600; opacity: 0.5; text-transform: lowercase; }
+.dwt-or::before, .dwt-or::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: 0.35; }

@@ -220,15 +220,33 @@ html.has-strip-nav body .main-coin-header .mch-right .mch-notif-feed-btn { displ
 @media (max-width: 400px) {
   html.has-side-strip .fnb-agent-item { margin: 0 8px; }
 }
+/* Fit any phone width. The row overflowed screens under ~390px (Galaxy
+   A12/A16, Pixel, small Android browsers): items kept the global button
+   padding (index.css, ~19px a side) and couldn't shrink below their label,
+   and the orb had fixed 20px gaps, pushing "News" past the bar's end.
+   Items now shrink freely (widths stay equal via flex: 1), and the bar's
+   margins, the orb's gaps, the orb and the labels scale down with the
+   screen. Every value hits today's size at 400px and wider, so regular
+   iPhones and larger screens look exactly as before. */
+.fnb-item { padding: 0; min-width: 0; }
+.fnb-bar {
+  left: clamp(8px, calc((100vw - 280px) / 7.5), 16px);
+  right: clamp(8px, calc((100vw - 280px) / 7.5), 16px);
+}
+.fnb-agent-item { flex: 0 0 auto; margin: 0 clamp(4px, calc((100vw - 300px) / 5), 20px); }
+/* padding/margin pair: room under the baseline so overflow: hidden doesn't
+   clip descenders (the "g" in Signals) at line-height 1; layout unchanged. */
+.fnb-item-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: clamp(9px, calc(100vw / 36), 10px);
+  padding-bottom: 3px; margin-bottom: -3px; }
 .fnb-agent-orb-inline {
   /* A <button>'s <span> child is inline by default — width/height on an
      inline, non-replaced element are ignored entirely. .fnb-item-icon-wrap
      is already display:flex (see above), which blockifies this the same
      way .ta-trigger's own inline-flex does for its orb child. Slightly
      bigger than the other icons' 22px — still a flat row item, just given
-     a touch more presence. */
-  width: 40px;
-  height: 40px;
+     a touch more presence. 40px from 360px wide up, down to 34px below. */
+  width: clamp(34px, calc(100vw / 9), 40px);
+  height: clamp(34px, calc(100vw / 9), 40px);
 }
 .fnb-agent-dot {
   position: absolute;
