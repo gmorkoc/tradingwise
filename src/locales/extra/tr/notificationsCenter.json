@@ -19,6 +19,8 @@
     "emptyTab": "Henüz burada bir şey yok.",
     "emptyWhales": "Henüz balina uyarısı yok — uygulama açıkken tespit edilen büyük BTC transferleri burada görünecek.",
     "whaleTitle": "{{amount}} BTC balina transferi",
+    "whaleStack": "{{count}} balina uyarısı",
+    "whaleStackLatest": "Son: {{title}}",
     "bullish": "Yükseliş",
     "bearish": "Düşüş"
   }

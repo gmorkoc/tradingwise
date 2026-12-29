@@ -19,6 +19,8 @@
     "emptyTab": "Aún no hay nada aquí.",
     "emptyWhales": "Aún no hay alertas de ballenas: aquí aparecerán las grandes transferencias de BTC detectadas mientras la app está abierta.",
     "whaleTitle": "Transferencia de ballena de {{amount}} BTC",
+    "whaleStack": "{{count}} alertas de ballenas",
+    "whaleStackLatest": "Última: {{title}}",
     "bullish": "Alcista",
     "bearish": "Bajista"
   }

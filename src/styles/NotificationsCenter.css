@@ -35,7 +35,8 @@
 /* Desktop: dropdown under the bell icon (top/right set inline). */
 @media (min-width: 641px) {
   .notif-panel.notif-panel--drop {
-    width: 400px;
+    width: min(480px, calc(100vw - 24px));
+    max-width: none;
     max-height: min(620px, calc(100vh - 90px));
     border: 1px solid var(--color-border);
     border-radius: 14px;
@@ -231,6 +232,13 @@
 }
 .notif-card-avatar--type { background: var(--color-surface-alt, rgba(127, 127, 127, 0.18)); color: var(--color-text); font-weight: 400; }
 .notif-card-avatar--whale { background: #2563eb; font-size: 1.05rem; }
+/* Stacked whale alerts (All tab): two faded discs peek out behind the
+   avatar so the card reads as a pile; a caret says it opens more. */
+.notif-card--stack .notif-card-avatar {
+  box-shadow: 4px 3px 0 -1px rgba(37, 99, 235, 0.55), 8px 6px 0 -2px rgba(37, 99, 235, 0.28);
+  margin-right: 6px;
+}
+.notif-card--stack .notif-card-title::after { content: " ›"; color: var(--color-text-secondary, #6b7280); font-weight: 600; }
 
 .notif-card-main {
   flex: 1;

@@ -63,7 +63,9 @@ const TAB_TYPES: Record<Exclude<Tab, "all" | "whales">, string[]> = {
 /** One row in the list — a server notification or an on-device whale alert. */
 type Row =
   | { kind: "notif"; at: number; n: UserNotification }
-  | { kind: "whale"; at: number; w: WhaleLogEntry };
+  | { kind: "whale"; at: number; w: WhaleLogEntry }
+  /** All tab only: 2+ whale alerts in a row, folded into one card. */
+  | { kind: "whaleStack"; at: number; ws: WhaleLogEntry[] };
 
 const startOfToday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
@@ -190,11 +192,45 @@ export function NotificationsCenter({ open, onClose, onUnreadCountChange, anchor
     { key: "week", label: t("notificationsCenter.last7"), rows: rows.filter((r) => r.at < today && r.at >= weekAgo) },
     { key: "earlier", label: t("notificationsCenter.earlier"), rows: rows.filter((r) => r.at < weekAgo) },
   ].filter((g) => g.rows.length > 0);
+  // All tab: whale alerts can arrive by the dozen, so each run of 2+ in a row
+  // folds into one stacked card (tap → Whale alerts tab). Nothing else stacks.
+  if (tab === "all") {
+    for (const g of groups) {
+      const out: Row[] = [];
+      for (const r of g.rows) {
+        const last = out[out.length - 1];
+        if (r.kind !== "whale") { out.push(r); continue; }
+        if (last?.kind === "whaleStack") last.ws.push(r.w);
+        else if (last?.kind === "whale") out[out.length - 1] = { kind: "whaleStack", at: last.at, ws: [last.w, r.w] };
+        else out.push(r);
+      }
+      g.rows = out;
+    }
+  }
 
   const anyUnread = items.some((i) => !i.read) || whales.some((w) => !w.read);
   const lang = i18n.language || undefined;
 
   const renderRow = (r: Row) => {
+    if (r.kind === "whaleStack") {
+      const top = r.ws[0];
+      const unread = r.ws.some((w) => !w.read);
+      return (
+        <button key={`ws-${top.id}`} type="button" className="notif-card notif-card--stack" onClick={() => setTab("whales")}>
+          <span className="notif-card-avatar notif-card-avatar--whale" aria-hidden="true">🐋</span>
+          <span className="notif-card-main">
+            <span className="notif-card-top">
+              <span className="notif-card-title">{t("notificationsCenter.whaleStack", { count: r.ws.length })}</span>
+              <span className="notif-card-when">{formatWhen(top.time, lang ?? "en")}</span>
+              {unread && <span className="notif-card-dot" />}
+            </span>
+            <span className="notif-card-body">
+              {t("notificationsCenter.whaleStackLatest", { title: whaleTitle(top, t) })}{top.usd ? ` · ≈ ${fmtUsdShort(top.usd)}` : ""}
+            </span>
+          </span>
+        </button>
+      );
+    }
     if (r.kind === "whale") {
       const w = r.w;
       const tone = w.sentiment === "bullish" ? "up" : w.sentiment === "bearish" ? "down" : "";
@@ -247,8 +283,11 @@ export function NotificationsCenter({ open, onClose, onUnreadCountChange, anchor
       >
         {anchor && <span className="notif-arrow" aria-hidden="true" />}
         <div className="notif-head">
-          <button type="button" className="notif-round-btn" onClick={onClose} aria-label={t("notificationsCenter.back")}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
+          {/* Desktop dropdown (anchored under the bell): a close X. Phones keep the back arrow. */}
+          <button type="button" className="notif-round-btn" onClick={onClose} aria-label={anchor ? t("notificationsCenter.close") : t("notificationsCenter.back")}>
+            {anchor
+              ? <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18" /><line x1="18" y1="6" x2="6" y2="18" /></svg>
+              : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>}
           </button>
           <span className="notif-head-title">{t("notificationsCenter.title")}</span>
           {onOpenSettings ? (

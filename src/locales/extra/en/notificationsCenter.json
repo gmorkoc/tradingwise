@@ -19,6 +19,8 @@
     "emptyTab": "Nothing here yet.",
     "emptyWhales": "No whale alerts yet — large BTC transfers spotted while the app is open will show up here.",
     "whaleTitle": "{{amount}} BTC whale transfer",
+    "whaleStack": "{{count}} whale alerts",
+    "whaleStackLatest": "Latest: {{title}}",
     "bullish": "Bullish",
     "bearish": "Bearish"
   }
