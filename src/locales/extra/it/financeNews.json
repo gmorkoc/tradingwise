@@ -9,6 +9,7 @@
     "via": "Notizie da Yahoo Finance", "loadFailed": "Impossibile caricare le notizie. Riprova tra un minuto.",
     "retry": "Riprova", "noRecent": "Le monete che apri appariranno qui.",
     "ago": { "m": "{{n}} min fa", "h": "{{n}} h fa", "d": "{{n}} g fa" },
-    "mcap": "Capitalizzazione", "btcDom": "Dominanza BTC", "cryptoMarkets": "Mercati cripto", "prev": "Precedente", "next": "Successivo"
+    "mcap": "Capitalizzazione", "btcDom": "Dominanza BTC", "cryptoMarkets": "Mercati cripto", "prev": "Precedente", "next": "Successivo",
+    "idx": { "spx": "S&P 500", "dji": "Dow 30", "ixic": "Nasdaq", "rut": "Russell 2000", "tnx": "Titolo a 10 anni", "vix": "VIX", "gold": "Oro", "oil": "Petrolio greggio", "nvda": "NVIDIA", "ant": "Anthropic" }
   }
 }

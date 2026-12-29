@@ -58,7 +58,9 @@ export default async function middleware(req: Request): Promise<Response> {
 
   for (const p of PASSTHROUGH) {
     if (!url.pathname.startsWith(p.prefix)) continue;
-    const path = url.pathname.slice(p.prefix.length);
+    // Decode first: browsers send index symbols like ^GSPC as %5EGSPC.
+    let path = '';
+    try { path = decodeURIComponent(url.pathname.slice(p.prefix.length)); } catch { /* malformed: rejected below */ }
     if (!p.allow.test(path)) return new Response('bad path', { status: 400, headers: corsHeaders(req) });
     const upstream = new URL(p.origin + path);
     upstream.search = url.search;

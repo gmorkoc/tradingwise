@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { getMarkets, getTrending, getGlobal, requestSparklines, useSparklines, withSparklines, type MarketCoin, type TrendingCoin, type GlobalStats } from "../services/marketData";
 import { fetchPortfolio, type PaperPortfolio } from "../services/paperTrading";
 import { useAuth } from "../contexts/AuthContext";
+import { fetchProxiedJson } from "../services/externalFetch";
 import "../styles/FinanceNews.css";
 
 interface Story { title: string; url: string; source: string; summary: string; time: number; image: string | null }
@@ -45,17 +46,42 @@ function tickersOf(s: Story): { sym: string; coin: boolean }[] {
   return out.slice(0, 2);
 }
 
-// 7-day sparkline: a dotted line at the opening price, the line + filled area
-// green above it and red below it.
+// US markets on the ticker tape (Yahoo Finance via the /yf-api proxy):
+// today's 5-minute line against the previous close.
+const INDICES: { sym: string; key: string; dp: number }[] = [
+  { sym: "^GSPC", key: "spx", dp: 2 }, { sym: "^DJI", key: "dji", dp: 2 }, { sym: "^IXIC", key: "ixic", dp: 2 },
+  { sym: "^RUT", key: "rut", dp: 2 }, { sym: "^TNX", key: "tnx", dp: 3 }, { sym: "^VIX", key: "vix", dp: 2 },
+  { sym: "GC=F", key: "gold", dp: 2 }, { sym: "CL=F", key: "oil", dp: 2 },
+  { sym: "NVDA", key: "nvda", dp: 2 }, { sym: "ANT", key: "ant", dp: 2 },
+];
+interface IndexQuote { key: string; dp: number; price: number; prev: number; pts: number[] }
+type YfChart = { chart: { result?: { meta: { regularMarketPrice: number; chartPreviousClose?: number; previousClose?: number }; indicators: { quote: { close: (number | null)[] }[] } }[] } };
+async function loadIndices(): Promise<IndexQuote[]> {
+  const got = await Promise.all(INDICES.map(async (ix) => {
+    try {
+      const j = await fetchProxiedJson<YfChart>(`/yf-api/v8/finance/chart/${encodeURIComponent(ix.sym)}?range=1d&interval=5m`, 15_000);
+      const r = j.chart.result?.[0];
+      const prev = r?.meta.chartPreviousClose ?? r?.meta.previousClose;
+      if (!r || !prev || !r.meta.regularMarketPrice) return null;
+      const pts = (r.indicators.quote[0]?.close ?? []).filter((v): v is number => v != null);
+      return { key: ix.key, dp: ix.dp, price: r.meta.regularMarketPrice, prev, pts };
+    } catch { return null; }
+  }));
+  return got.filter((q): q is IndexQuote => q != null);
+}
+const fmtNum = (n: number, dp: number) => n.toLocaleString("en-US", { minimumFractionDigits: dp, maximumFractionDigits: dp });
+
+// Sparkline: a dotted line at the opening price (or `base`, e.g. the previous
+// close), the line + filled area green above it and red below it.
 let sparkSeq = 0;
-function Spark({ data }: { data?: number[]; up?: boolean }) {
+function Spark({ data, base: baseIn }: { data?: number[]; up?: boolean; base?: number }) {
   const [id] = useState(() => `fns${++sparkSeq}`);
   if (!data || data.length < 2) return <span className="fn-spark" />;
   // Last 24 hours of the hourly 7-day series, so the line matches the 24h
-  // change shown next to it.
-  const day = data.length >= 48 ? data.slice(-25) : data;
+  // change shown next to it. A series with its own base is already one day.
+  const day = baseIn == null && data.length >= 48 ? data.slice(-25) : data;
   const pts = day;
-  const base = pts[0];
+  const base = baseIn ?? pts[0];
   const min = Math.min(...pts, base), max = Math.max(...pts, base), r = max - min || 1;
   const W = 60, H = 22;
   const x = (i: number) => (i / (pts.length - 1)) * W;
@@ -109,6 +135,15 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   const [pf, setPf] = useState<PaperPortfolio | null>(null);
   const [q, setQ] = useState("");
   const [tick, setTick] = useState(0);
+  const [indices, setIndices] = useState<IndexQuote[]>([]);
+  // US markets: every minute (Yahoo quotes; the proxy caches 60s).
+  useEffect(() => {
+    let alive = true;
+    const load = () => { if (!document.hidden) loadIndices().then((r) => { if (alive && r.length) setIndices(r); }).catch(() => {}); };
+    load();
+    const id = window.setInterval(load, 60_000);
+    return () => { alive = false; window.clearInterval(id); };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -127,7 +162,7 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   useEffect(() => { if (user) fetchPortfolio(user.id).then(setPf).catch(() => {}); }, [user]);
 
   // 7-day sparklines for every coin shown (strip + sidebar), loaded on demand.
-  // Ticker tape motion: steps left one coin at a time (paused on hover, still with
+  // Ticker tape motion: moved only by the viewer (arrows ease, still with
   // reduced motion); the arrows nudge it by most of its visible width. The
   // track holds two copies, so the offset wraps at half its width seamlessly.
   const tapeRef = useRef<HTMLDivElement>(null);
@@ -141,21 +176,11 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
       const s = tape.current, track = trackRef.current;
       if (track) {
         const half = track.scrollWidth / 2;
-        // One coin at a time: hold ~2.6s, then glide the next item's start
-        // to the left edge (the nudge easing below does the slide).
-        if (!s.paused && !still && Math.abs(s.nudge) < 0.5) {
-          s.wait += dt;
-          if (s.wait >= 2600) {
-            s.wait = 0;
-            const kids = track.children as HTMLCollectionOf<HTMLElement>;
-            const base = kids[0]?.offsetLeft ?? 0;
-            for (let i = 1; i < kids.length; i++) {
-              const off = kids[i].offsetLeft - base;
-              if (off > s.x + 1) { s.nudge = off - s.x; break; }
-            }
-          }
-        }
-        if (s.nudge) { const step = Math.abs(s.nudge) < 1 ? s.nudge : s.nudge * 0.14; s.x += step; s.nudge -= step; }
+        // No auto-advance: the tape moves only when the viewer uses the
+        // arrows, swipes/drags it or scrolls sideways (the nudge easing
+        // below does the arrow slide; reduced motion jumps).
+        void dt;
+        if (s.nudge) { const step = still || Math.abs(s.nudge) < 1 ? s.nudge : s.nudge * 0.14; s.x += step; s.nudge -= step; }
         if (half > 0) s.x = ((s.x % half) + half) % half;
         track.style.transform = `translate3d(${-s.x}px,0,0)`;
       }
@@ -165,14 +190,41 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
     return () => cancelAnimationFrame(raf);
   }, []);
   const nudgeTape = (d: 1 | -1) => { tape.current.wait = 0; tape.current.nudge += d * (tapeRef.current?.clientWidth ?? 600) * 0.8; };
+  // Manual moves: sideways wheel/trackpad and a finger or mouse drag shift
+  // the tape directly. A drag longer than a few px swallows the click, so
+  // letting go doesn't open the coin under the pointer.
+  const drag = useRef<{ x: number; moved: number } | null>(null);
+  useEffect(() => {
+    const el = tapeRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      tape.current.nudge = 0;
+      tape.current.x += e.deltaX;
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+  const onTapeDown = (e: React.PointerEvent) => { drag.current = { x: e.clientX, moved: 0 }; tape.current.nudge = 0; };
+  const onTapeMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    d.x = e.clientX; d.moved += Math.abs(dx);
+    tape.current.x -= dx;
+    if (d.moved > 6 && !e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.setPointerCapture(e.pointerId);
+  };
+  const onTapeUp = () => { const d = drag.current; drag.current = null; if (d && d.moved > 6) tape.current.wait = -1; };
+  const onTapeClickCapture = (e: React.MouseEvent) => { if (tape.current.wait === -1) { tape.current.wait = 0; e.stopPropagation(); e.preventDefault(); } };
   const sparkV = useSparklines();
   const coinsS = useMemo(() => withSparklines(coins), [coins, sparkV]);
   const bySym = useMemo(() => new Map(coinsS.map((c) => [c.symbol.toUpperCase(), c])), [coinsS]);
   useEffect(() => {
     if (!coins.length) return;
     const want = new Set([...trend.map((x) => x.symbol.toUpperCase()), ...recentCoins]);
-    // The ticker tape: the top 50 coins by market cap.
-    coins.filter((c) => c.market_cap_rank && c.market_cap_rank <= 50).forEach((c) => want.add(c.symbol.toUpperCase()));
+    // The ticker tape: the top 10 coins by market cap.
+    coins.filter((c) => c.market_cap_rank && c.market_cap_rank <= 10).forEach((c) => want.add(c.symbol.toUpperCase()));
     const top = [...coins].filter((c) => c.market_cap_rank && c.market_cap_rank <= 100).sort((a, b) => (b.price_change_percentage_24h ?? 0) - (a.price_change_percentage_24h ?? 0)).slice(0, 5);
     top.forEach((c) => want.add(c.symbol.toUpperCase()));
     requestSparklines(coins.filter((c) => want.has(c.symbol.toUpperCase())));
@@ -271,8 +323,8 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
     </section>
   );
 
-  // Ticker tape: the top 50 coins by market cap, in rank order.
-  const strip = coinsS.filter((c) => c.market_cap_rank && c.market_cap_rank <= 50).sort((a, b) => (a.market_cap_rank ?? 0) - (b.market_cap_rank ?? 0));
+  // Ticker tape: US markets, then the top 10 coins by market cap, in rank order.
+  const strip = coinsS.filter((c) => c.market_cap_rank && c.market_cap_rank <= 10).sort((a, b) => (a.market_cap_rank ?? 0) - (b.market_cap_rank ?? 0));
   const matches = q.trim() ? coinsS.filter((c) => c.symbol.toLowerCase().startsWith(q.toLowerCase()) || c.name.toLowerCase().includes(q.toLowerCase())).slice(0, 6) : [];
   const gainers = [...coinsS].filter((c) => c.market_cap_rank && c.market_cap_rank <= 100 && !/usd|dai/i.test(c.symbol))
     .sort((a, b) => (b.price_change_percentage_24h ?? 0) - (a.price_change_percentage_24h ?? 0)).slice(0, 5);
@@ -324,14 +376,24 @@ export function FinanceNews({ onSelectCoin, onOpenAuth, recentCoins = [] }: {
   return (
     <div className="fn">
       <div className="fn-stripwrap">
-      {/* Ticker tape: market cap + the top 50 coins, stepping one coin at a time
-          (two copies back to back for a seamless loop; pauses on hover). */}
+      {/* Ticker tape: US markets, market cap + the top 10 coins. It stays put;
+          the viewer moves it (arrows, swipe/drag, sideways scroll). Two copies
+          back to back make it loop seamlessly. */}
       <div className="fn-strip" ref={tapeRef}
-        onMouseEnter={() => { tape.current.paused = true; }} onMouseLeave={() => { tape.current.paused = false; }}
-        onFocus={() => { tape.current.paused = true; }} onBlur={() => { tape.current.paused = false; }}>
+        onPointerDown={onTapeDown} onPointerMove={onTapeMove} onPointerUp={onTapeUp} onPointerCancel={onTapeUp}
+        onClickCapture={onTapeClickCapture}>
         <div className="fn-strip-track" ref={trackRef}>
           {[0, 1].map((copy) => (
             <Fragment key={copy}>
+              {indices.map((ix) => {
+                const d = ix.price - ix.prev, pct = (d / ix.prev) * 100, up = d >= 0;
+                return (
+                  <div key={`${copy}-${ix.key}`} className="fn-q fn-q--idx" aria-hidden={copy === 1 || undefined}>
+                    <span className="fn-q-n">{t(`financeNews.idx.${ix.key}`)}</span>
+                    <span className="fn-q-v"><span className="fn-q-txt"><b>{fmtNum(ix.price, ix.dp)}</b><span className={up ? "up" : "down"}>{up ? "+" : "-"}{fmtNum(Math.abs(d), ix.dp)} {up ? "+" : "-"}{Math.abs(pct).toFixed(2)}%</span></span><Spark data={ix.pts} base={ix.prev} /></span>
+                  </div>
+                );
+              })}
               {glob && (
                 <div className="fn-q fn-q--glob" aria-hidden={copy === 1 || undefined}>
                   <span className="fn-q-n">{t("financeNews.mcap")}</span>
